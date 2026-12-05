@@ -65,7 +65,6 @@
                 types = [ "text" ];
               };
               biome.enable = true;
-              convco.enable = true;
               deadnix.enable = true;
               keep-sorted.enable = true;
               nil = {
