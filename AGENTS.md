@@ -1,7 +1,5 @@
 # AGENTS.md
 
-## Project
-
 Perfect Collection — works that enrich rather than diminish.
 
 - `README.md` — the collection itself: works grouped by medium.
@@ -19,6 +17,11 @@ Perfect Collection — works that enrich rather than diminish.
 
 - Regenerate the CJK font subsets whenever a work title introduces a new glyph: `pnpm run fonts:cjk`.
   Nothing else catches a missing glyph.
+
+## Git
+
+- Make atomic commits as you go, without asking.
+- After the whole task is committed, run `/code-review medium` once (never for docs or tests) and fix the real problems.
 
 ## Conventions
 
