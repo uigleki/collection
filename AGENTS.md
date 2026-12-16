@@ -22,8 +22,6 @@ Perfect Collection — works that enrich rather than diminish.
 
 ## Conventions
 
-- Test behavior, not implementation.
-- Keep tests hermetic and deterministic.
 - Refer to each work by its original-language title.
 - Write comments, documentation, and commit messages in plain, literal English.
 - Only write a code comment to state a constraint the code itself can't show - never to say what the next line does, or why your change is correct; that's you talking to the reviewer, not the next reader.
