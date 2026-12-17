@@ -43,7 +43,7 @@ export interface Review {
   subtitle: string;
   points: ReviewPoint[];
   /** the review's shortcomings, under the heading reviews.md gives them */
-  flaws?: { heading: string; points: ReviewPoint[] };
+  shortcomings?: { heading: string; points: ReviewPoint[] };
 }
 
 export interface Why {
@@ -176,13 +176,15 @@ export function parseReviews(md: string): Map<string, Review> {
     // reviews.md's own title and introduction
     if (!current) continue;
 
-    const heading = current.flaws ? null : listHeading(node);
+    const heading = current.shortcomings ? null : listHeading(node);
     if (heading !== null) {
-      current.flaws = { heading, points: [] };
+      current.shortcomings = { heading, points: [] };
     } else if (node.type === "paragraph" && !current.subtitle) {
       current.subtitle = plain(node.children);
     } else if (node.type === "list") {
-      (current.flaws ?? current).points.push(...node.children.map(point));
+      (current.shortcomings ?? current).points.push(
+        ...node.children.map(point),
+      );
     } else {
       throw new Error(`content: unexpected ${node.type} in a review`);
     }

@@ -180,16 +180,16 @@ function WorkPageBody({ entry }: { entry: WorkEntry }) {
             ))}
           </dl>
 
-          {work.flaws ? (
+          {work.shortcomings ? (
             <aside
               className="enter mt-14 border-l border-border pl-6"
               style={at(200 + work.review.length * 50)}
             >
               <h2 className="text-body font-medium text-muted">
-                {work.flaws.heading}
+                {work.shortcomings.heading}
               </h2>
               <dl className="mt-5 space-y-6">
-                {work.flaws.points.map((point) => (
+                {work.shortcomings.points.map((point) => (
                   <div key={point.label}>
                     <dt className="text-body font-medium text-muted">
                       {point.label}

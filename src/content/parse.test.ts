@@ -105,7 +105,7 @@ describe("parseReviews", () => {
         },
         { label: '"For River" and everything after', text: "Theme song." },
       ],
-      flaws: {
+      shortcomings: {
         heading: "Shortcomings",
         points: [
           {

@@ -40,7 +40,7 @@ export interface Work extends Titled {
   accent: string;
   readonly review: readonly ReviewPoint[];
   /** the review's shortcomings, under the heading reviews.md gives them */
-  readonly flaws?: {
+  readonly shortcomings?: {
     readonly heading: string;
     readonly points: readonly ReviewPoint[];
   };

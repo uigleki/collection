@@ -69,16 +69,16 @@ describe("assemble", () => {
     ]);
   });
 
-  it("sets flaws on a work only when its review has shortcomings", () => {
-    const flaws = {
+  it("sets shortcomings on a work only when its review has shortcomings", () => {
+    const shortcomings = {
       heading: "Shortcomings",
       points: [{ label: "Slow start", text: "It takes a while." }],
     };
-    const flawed = reviews();
-    flawed.set("化物語", { ...review("A subtitle"), flaws });
+    const withShortcomings = reviews();
+    withShortcomings.set("化物語", { ...review("A subtitle"), shortcomings });
     const [work] =
-      assemble(readme, flawed, catalog()).categories[0]?.works ?? [];
-    expect(work?.flaws).toEqual(flaws);
+      assemble(readme, withShortcomings, catalog()).categories[0]?.works ?? [];
+    expect(work?.shortcomings).toEqual(shortcomings);
   });
 
   it("throws for a work with no catalog entry", () => {

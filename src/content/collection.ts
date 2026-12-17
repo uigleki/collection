@@ -74,7 +74,11 @@ export function assemble(
         title,
         "catalog entry",
       );
-      const { subtitle, points, flaws } = take(unusedReviews, title, "review");
+      const { subtitle, points, shortcomings } = take(
+        unusedReviews,
+        title,
+        "review",
+      );
       if (HAN_OR_KANA.test(title) && !meta.lang)
         throw new Error(`content: say which language "${title}" is in`);
       return {
@@ -82,7 +86,7 @@ export function assemble(
         ...meta,
         subtitle,
         review: points,
-        ...(flaws && { flaws }),
+        ...(shortcomings && { shortcomings }),
       };
     }),
   }));
