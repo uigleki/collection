@@ -10,8 +10,11 @@ Perfect Collection — works that enrich rather than diminish.
 
 ## Commands
 
-- `package.json` holds the script list; run them with `pnpm run <script>`.
-- Refresh cover art: `node scripts/fetch-covers.ts` (not a `package.json` script).
+- Lint: `pnpm run lint`
+- Typecheck: `pnpm run typecheck`
+- Unit tests: `pnpm run test [file]`
+- E2E tests: `pnpm run test:e2e [spec] [--project chromium]`
+- Refresh cover art: `node scripts/fetch-covers.ts`
 
 ## Gotchas
 
