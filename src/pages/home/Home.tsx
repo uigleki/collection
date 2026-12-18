@@ -12,8 +12,7 @@ import { WorkRow } from "./WorkRow.tsx";
 export function Home() {
   const h1 = usePage();
   useSky({ dim: 0 });
-  // One band over everything after the works, so the moon is full wherever
-  // past them the reader lands, a jump to the end included.
+  // One band over everything after the works, so the moon is full wherever past them the reader lands, a jump to the end included.
   const tail = useNight<HTMLDivElement>(FULL_NIGHT);
 
   return (

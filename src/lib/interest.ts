@@ -46,8 +46,7 @@ export function supportInterestInvokers(): void {
   document.addEventListener("focusout", (e) => {
     if (hintOf(e.target) === open) hide();
   });
-  // Closed after the other keydown listeners have run, as the native hint
-  // is, so they can still see that Escape closed a hint (PageNav).
+  // Closed after the other keydown listeners have run, as the native hint is, so they can still see that Escape closed a hint (PageNav).
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && open) setTimeout(hide);
   });

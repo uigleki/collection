@@ -4,9 +4,8 @@ import { sky } from "@/scene/skyState.ts";
 
 type Cross = (visible: boolean) => void;
 
-// One IntersectionObserver per band (rootMargin), shared by every element
-// watching that band. An observer per element would run one callback per
-// element on each scroll, each holding its own component scope.
+// One IntersectionObserver per band (rootMargin), shared by every element watching that band.
+// An observer per element would run one callback per element on each scroll, each holding its own component scope.
 const bands = new Map<
   string,
   { io: IntersectionObserver; watchers: WeakMap<Element, Cross> }
@@ -84,10 +83,9 @@ interface SkyRequest {
   night?: number | undefined;
 }
 
-// The requests of every mounted page, oldest first. Pages overlap during a
-// page change, and the outgoing page removes its request after the incoming
-// page has added its own. So the newest request applies, not the most recent
-// call.
+// The requests of every mounted page, oldest first.
+// Pages overlap during a page change, and the outgoing page removes its request after the incoming page has added its own.
+// So the newest request applies, not the most recent call.
 const requests: SkyRequest[] = [];
 
 function applyNewest() {

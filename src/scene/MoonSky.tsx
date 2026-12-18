@@ -49,8 +49,8 @@ const vec3 DAY_PAGE  = ${vec3(background.light)};
 const vec3 NIGHT_HOR = vec3(0.102, 0.133, 0.204);  // horizon haze
 const vec3 MOON_C    = ${vec3(foreground.dark)};
 const vec3 WARM      = ${vec3(accent.dark)};
-// The light theme is bright: pastel periwinkle over pale gold, so dark
-// text is readable anywhere on it. Only the moon (GOLD) is saturated.
+// The light theme is bright: pastel periwinkle over pale gold, so dark text is readable anywhere on it.
+// Only the moon (GOLD) is saturated.
 const vec3 DUSK_TOP  = vec3(0.740, 0.750, 0.880);
 const vec3 DUSK_HOR  = vec3(0.985, 0.890, 0.720);
 const vec3 GOLD      = vec3(0.980, 0.760, 0.400);
@@ -102,7 +102,7 @@ vec3 skyGradient(vec2 uv) {
   vec3 dusk = mix(DUSK_HOR, DUSK_TOP, pow(h, 0.8));
   vec3 c = mix(night, dusk, uLightTheme);
 
-  // dawn: a faint warm band above the horizon near the end of the page
+  // dawn: a faint warm band above the horizon near the end of the page.
   float dawnBand = (1.0 - smoothstep(WATER, 0.62, uv.y)) * uDawn * (1.0 - uLightTheme);
   return mix(c, DAWN, dawnBand * 0.45);
 }
@@ -110,7 +110,7 @@ vec3 skyGradient(vec2 uv) {
 vec3 skyColor(vec2 uv, float aspect) {
   vec3 c = skyGradient(uv);
 
-  // stars: sparse, hashed, slow twinkle; gone by day and dawn
+  // stars: sparse, hashed, slow twinkle; gone by day and dawn.
   vec2 cell = uv * vec2(aspect, 1.0) * 42.0;
   vec2 id = floor(cell);
   vec2 gv = fract(cell) - 0.5 - (vec2(hash(id), hash(id + 7.3)) - 0.5) * 0.8;
@@ -118,7 +118,7 @@ vec3 skyColor(vec2 uv, float aspect) {
   float tw = 0.7 + 0.3 * sin(uTime * (0.4 + hash(id) * 0.8) + hash(id) * 6.28);
   float d = length(gv);
   float glow = star * tw * (1.0 - smoothstep(0.0, 0.12, d));
-  // no stars inside the moon's halo
+  // No stars inside the moon's halo
   float nearMoon = 1.0 - smoothstep(0.1, 0.34, distance(uv * vec2(aspect, 1.0), uMoon * vec2(aspect, 1.0)));
   glow *= (1.0 - nearMoon) * (1.0 - uLightTheme) * (1.0 - uDawn * 0.8);
   c += MOON_C * glow * 0.85;
@@ -129,11 +129,10 @@ vec3 moonLayer(vec3 base, vec2 uv, float aspect) {
   vec2 q = (uv - uMoon) * vec2(aspect, 1.0) / MOON_R;
   float r = length(q);
 
-  // In the music section the moon in the sky fades almost completely, and
-  // its reflection on the water stays.
+  // In the music section the moon in the sky fades almost completely, and its reflection on the water stays.
   float moonOpacity = 1.0 - uReflectionOnly * 0.92;
 
-  // halo: stronger the fuller the moon; gold in the light theme
+  // halo: stronger the fuller the moon; gold in the light theme.
   float illum = (1.0 - uPhase) * 0.5;
   float halo = exp(-max(r - 1.0, 0.0) * 3.2) * (0.10 + illum * 0.22);
   vec3 haloC = mix(mix(MOON_C, WARM, 0.35), GOLD, uLightTheme);
@@ -142,14 +141,14 @@ vec3 moonLayer(vec3 base, vec2 uv, float aspect) {
   if (r < 1.1) {
     float disc = 1.0 - smoothstep(0.985, 1.0, r);
     float lit = litMask(q);
-    // maria: faint dark patches, so the full moon is not a flat disc
+    // maria: faint dark patches, so the full moon is not a flat disc.
     float maria = fbm(q * 2.6 + 19.7) * 0.10 + fbm(q * 6.0 + 4.2) * 0.045;
     vec3 face = MOON_C * (1.0 - maria);
     face = mix(face, face * vec3(1.02, 1.0, 0.95), 0.25);
     // earthshine: the unlit part stays faintly visible
     vec3 dark = mix(base, MOON_C, 0.07);
     vec3 moon = mix(dark, face, lit);
-    // light theme: the moon is gold, to stand out against the pale sky
+    // Light theme: the moon is gold, to stand out against the pale sky.
     vec3 duskMoon = GOLD * (1.0 - maria * 0.5);
     moon = mix(moon, mix(mix(base, GOLD, 0.35), duskMoon, lit), uLightTheme);
     base = mix(base, moon, disc * moonOpacity);
@@ -177,14 +176,11 @@ vec2 screenOf(vec3 d, float aspect) {
   return vec2(0.5 + d.x / d.z * FOCAL / aspect, WATER + d.y / d.z * FOCAL);
 }
 
-// The surface slope at a point on the water: a sum of wind waves, from long
-// swells to short ripples. Each has its own direction, spread around the
-// wind, and the phase speed of a deep-water wave of its length
-// (w = sqrt(g k)). The slopes are summed analytically: no finite
-// differences, and no noise lattice that would repeat. A wave shorter than
-// the area one pixel covers cannot be drawn without aliasing. It is left
-// out, and the slope it would have added is returned as roughness instead,
-// which widens the moon's reflection as those unresolved ripples would.
+// The surface slope at a point on the water: a sum of wind waves, from long swells to short ripples.
+// Each has its own direction, spread around the wind, and the phase speed of a deep-water wave of its length (w = sqrt(g k)).
+// The slopes are summed analytically: no finite differences, and no noise lattice that would repeat.
+// A wave shorter than the area one pixel covers cannot be drawn without aliasing.
+// It is left out, and the slope it would have added is returned as roughness instead, which widens the moon's reflection as those unresolved ripples would.
 vec3 seaSlope(vec2 p, float footprint, float t) {
   vec2 slope = vec2(0.0);
   float rough = 0.0;
@@ -197,8 +193,7 @@ vec3 seaSlope(vec2 p, float footprint, float t) {
     float w = sqrt(9.81 * k);
     float steep = 0.05;                        // slope amplitude of each wave
     float phase = dot(dir, p) * k - w * t + fi * 1.7;
-    // how much of this wave the pixel can resolve: none once it is shorter
-    // than two footprints
+    // How much of this wave the pixel can resolve: none once it is shorter than two footprints.
     float seen = smoothstep(2.0, 4.0, len / footprint);
     slope += dir * cos(phase) * steep * seen;
     rough += steep * steep * 0.5 * (1.0 - seen);
@@ -211,8 +206,7 @@ vec3 waterColor(vec2 uv, float aspect) {
   vec3 ray = viewRay(uv, aspect);
   float dist = EYE / max(-ray.y, 1e-4);
   vec2 p = ray.xz * dist;
-  // The area one pixel covers on the water: it grows with distance, and
-  // stretches along the view direction at grazing angles.
+  // The area one pixel covers on the water: it grows with distance, and stretches along the view direction at grazing angles.
   float pixel = 1.0 / (uRes.y * FOCAL);
   float footprint = pixel * dist / max(-ray.y, 1e-3);
 
@@ -224,16 +218,12 @@ vec3 waterColor(vec2 uv, float aspect) {
   // The reflection: the sky, sampled along the reflected ray.
   vec3 sky = skyGradient(screenOf(r, aspect));
 
-  // The moon's reflection. The surface reflects the moon to the camera
-  // where its normal is halfway between the direction to the camera and
-  // the direction to the moon: need is the slope that does so, and miss is
-  // how far the actual slope is from it. The brightness is a Gaussian of
-  // miss, whose width comes from the moon's angular size plus the
-  // roughness of the unresolved ripples. It is normalized: a wider
-  // reflection is dimmer, so roughness spreads the light without adding
-  // any. Because this is measured in slope, not angle, the reflection
-  // narrows toward the horizon without extra code, as a real one does. No
-  // shape is drawn for it: it results from the slope at each pixel.
+  // The moon's reflection.
+  // The surface reflects the moon to the camera where its normal is halfway between the direction to the camera and the direction to the moon: need is the slope that does so, and miss is how far the actual slope is from it.
+  // The brightness is a Gaussian of miss, whose width comes from the moon's angular size plus the roughness of the unresolved ripples.
+  // It is normalized: a wider reflection is dimmer, so roughness spreads the light without adding any.
+  // Because this is measured in slope, not angle, the reflection narrows toward the horizon without extra code, as a real one does.
+  // No shape is drawn for it: it results from the slope at each pixel.
   vec3 moonDir = viewRay(uMoon, aspect);
   vec3 mid = normalize(moonDir - ray);
   vec2 need = -mid.xz / mid.y;
@@ -247,14 +237,13 @@ vec3 waterColor(vec2 uv, float aspect) {
   // light theme: constant, because the whole disc is visible there
   float shine = mix(0.15 + illum * 1.1, 0.8, uLightTheme) * (1.0 + uReflectionOnly * 0.8);
 
-  // Fresnel (Schlick's approximation for water): looking down, the water
-  // shows its own body color; toward the horizon it only reflects the sky.
+  // Fresnel (Schlick's approximation for water): looking down, the water shows its own body color; toward the horizon it only reflects the sky.
   float cosI = clamp(dot(-ray, n), 0.0, 1.0);
   float fresnel = 0.02 + 0.98 * pow(1.0 - cosI, 5.0);
   vec3 body = mix(vec3(0.010, 0.016, 0.034), vec3(0.80, 0.72, 0.60), uLightTheme);
   vec3 c = mix(body, sky, fresnel) + reflectionC * glint * shine * fresnel * 6.0;
 
-  // distant water fades into the horizon color: no hard edge at the horizon
+  // Distant water fades into the horizon color: no hard edge at the horizon.
   float haze = exp(-dist * 0.012);
   return mix(skyGradient(vec2(uv.x, WATER)), c, haze);
 }
@@ -271,11 +260,11 @@ void main() {
     col = waterColor(uv, aspect);
   }
 
-  // uDim: blend toward the page background so text is readable over it
+  // uDim: blend toward the page background so text is readable over it.
   vec3 background = mix(NIGHT_TOP, DAY_PAGE, uLightTheme);
   col = mix(col, background, uDim * 0.62);
 
-  // dither removes gradient banding in the night sky
+  // Dither removes gradient banding in the night sky
   col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
   gl_FragColor = vec4(col, 1.0);
 }
@@ -293,15 +282,11 @@ export function MoonSky() {
     const contextAttributes = {
       alpha: false,
       antialias: false,
-      // One triangle, no depth test: a depth buffer would be tens of MB
-      // of VRAM cleared every frame for nothing. The COLOR clear stays —
-      // on tiled mobile GPUs it is what lets the driver skip loading the
-      // previous frame back into tile memory.
+      // One triangle, no depth test: a depth buffer would be tens of MB of VRAM cleared every frame for nothing.
+      // The COLOR clear stays — on tiled mobile GPUs it is what lets the driver skip loading the previous frame back into tile memory.
       depth: false,
     };
-    // Check for a context here, before creating the renderer: OGL logs a
-    // console error for a canvas with no WebGL, and falling back to the CSS
-    // `.poster` background is not an error.
+    // Check for a context here, before creating the renderer: OGL logs a console error for a canvas with no WebGL, and falling back to the CSS `.poster` background is not an error.
     if (
       !canvas.getContext("webgl2", contextAttributes) &&
       !canvas.getContext("webgl", contextAttributes)
@@ -314,10 +299,9 @@ export function MoonSky() {
     });
     const gl = renderer.gl;
 
-    // Software rasterizers (SwiftShader, llvmpipe: headless CI, VMs without
-    // a GPU) would use up the main thread rendering this every frame. Those
-    // machines get the static `.poster` background instead. Tests that need
-    // the canvas opt back in with ?gl.
+    // Software rasterizers (SwiftShader, llvmpipe: headless CI, VMs without a GPU) would use up the main thread rendering this every frame.
+    // Those machines get the static `.poster` background instead.
+    // Tests that need the canvas opt back in with ?gl.
     const dbg = gl.getExtension("WEBGL_debug_renderer_info");
     const glName = String(
       dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : "",
@@ -340,8 +324,7 @@ export function MoonSky() {
       uDim: { value: 0 },
     };
     const program = new Program(gl, { vertex: VERT, fragment: FRAG, uniforms });
-    // If this driver fails to link the shader, fall back to the `.poster`
-    // background instead of breaking the page.
+    // If this driver fails to link the shader, fall back to the `.poster` background instead of breaking the page.
     if (!gl.getProgramParameter(program.program, gl.LINK_STATUS)) {
       gl.canvas.remove();
       gl.getExtension("WEBGL_lose_context")?.loseContext();
@@ -351,18 +334,15 @@ export function MoonSky() {
 
     const reduced = reducedMotion();
 
-    // Both of these are layout reads, and both only change when something
-    // resizes — measured here rather than in the frame loop, where they cost
-    // a forced style-and-layout flush sixty times a second.
+    // Both of these are layout reads, and both only change when something resizes — measured here rather than in the frame loop, where they cost a forced style-and-layout flush sixty times a second.
     let aspect = 1;
     let scrollRange = 0;
     const measure = () => {
       aspect = el.clientWidth / Math.max(el.clientHeight, 1);
       scrollRange = document.documentElement.scrollHeight - window.innerHeight;
     };
-    // `stale`: the canvas no longer matches the uniforms. A frame with no
-    // change is not drawn again; with reduced motion that is nearly every
-    // frame.
+    // `stale`: the canvas no longer matches the uniforms.
+    // A frame with no change is not drawn again; with reduced motion that is nearly every frame.
     let stale = true;
     let drew = false;
     const set = <K extends PropertyKey>(
@@ -387,26 +367,22 @@ export function MoonSky() {
     const resize = () => {
       size();
       measure();
-      // Observers run after this frame's draw: without a draw of its own,
-      // the frame would show the cleared canvas.
+      // Observers run after this frame's draw: without a draw of its own, the frame would show the cleared canvas.
       draw();
     };
     // The render scale adapts to this machine's frame times (governor.ts).
     const renderScale = governor({ max: maxDpr, min: Math.min(maxDpr, 0.6) });
     resize();
 
-    // The canvas fades in over the static `.poster` background once, at the
-    // start of the visit. The host is hidden by its class from first paint,
-    // not here: hiding it here would itself be transitioned and show the
-    // canvas while it faded out. The frame loop reveals it after the first
-    // drawn frame, because a canvas shown before that is black.
+    // The canvas fades in over the static `.poster` background once, at the start of the visit.
+    // The host is hidden by its class from first paint, not here: hiding it here would itself be transitioned and show the canvas while it faded out.
+    // The frame loop reveals it after the first drawn frame, because a canvas shown before that is black.
     if (!reduced.matches)
       el.style.transition = "opacity 1.8s cubic-bezier(0.16, 1, 0.3, 1)";
     let shown = false;
     const ro = new ResizeObserver(resize);
     ro.observe(el);
-    // The document's height changes without the canvas changing size: covers
-    // decode, entrance animations finish, a route replaces the whole page.
+    // The document's height changes without the canvas changing size: covers decode, entrance animations finish, a route replaces the whole page.
     const docRo = new ResizeObserver(measure);
     docRo.observe(document.body);
 
@@ -427,15 +403,12 @@ export function MoonSky() {
         size();
       }
       drew = false;
-      // Reduced motion: the wave and star time stops and values jump to
-      // their targets, but the moon still shows the phase for the current
-      // scroll position.
+      // Reduced motion: the wave and star time stops and values jump to their targets, but the moon still shows the phase for the current scroll position.
       const still = reduced.matches;
 
       const y = window.scrollY;
       const progress = scrollRange > 0 ? y / scrollRange : 0;
-      // The water animates on elapsed time only, never on scroll: waves that
-      // follow the scroll wheel look like a screen effect, not water.
+      // The water animates on elapsed time only, never on scroll: waves that follow the scroll wheel look like a screen effect, not water.
       if (!still) time += dt;
 
       night = still ? sky.targetNight : ease(night, sky.targetNight, 3.0, dt);
@@ -473,7 +446,7 @@ export function MoonSky() {
       cancelAnimationFrame(raf);
       if (!document.hidden) {
         last = performance.now();
-        // a browser may discard the canvas contents of a hidden tab
+        // A browser may discard the canvas contents of a hidden tab.
         stale = true;
         raf = requestAnimationFrame(frame);
       }

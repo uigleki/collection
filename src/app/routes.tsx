@@ -44,10 +44,8 @@ function RenderError() {
   );
 }
 
-// Each page's code is loaded when first needed, and prefetched once the
-// first page has loaded and the browser is idle (prefetchPages). The fixed
-// pages are keyed by their path in site.ts, so a page listed there without
-// code here, or the reverse, is a type error.
+// Each page's code is loaded when first needed, and prefetched once the first page has loaded and the browser is idle (prefetchPages).
+// The fixed pages are keyed by their path in site.ts, so a page listed there without code here, or the reverse, is a type error.
 const fixed = {
   "/": () => import("@/pages/home/Home.tsx"),
   "/why": () => import("@/pages/why/Why.tsx"),

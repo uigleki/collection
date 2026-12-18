@@ -38,12 +38,8 @@ export function Cover({
 }: CoverProps) {
   const { title, slug, lang } = work;
   const cover = coverFor(slug);
-  // An image already shown during this visit is in memory, so it paints at
-  // once and gets no fade-in: a cover animating onto a work page must be
-  // sharp from the start. A prerendered image gets no fade-in either: the
-  // browser started loading it before this code ran and may have finished
-  // (a load event that already fired is never delivered), and an image the
-  // reader can already see must not be hidden again.
+  // An image already shown during this visit is in memory, so it paints at once and gets no fade-in: a cover animating onto a work page must be sharp from the start.
+  // A prerendered image gets no fade-in either: the browser started loading it before this code ran and may have finished (a load event that already fired is never delivered), and an image the reader can already see must not be hidden again.
   const prerendered = usePrerendered();
   const [loaded, setLoaded] = useState(
     () => !!cover && (prerendered || shown.has(cover.url)),

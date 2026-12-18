@@ -24,7 +24,7 @@ async function roundTrip(
 ) {
   await row.click();
   await expect(page).toHaveURL(/girls-last-tour/);
-  // work pages open scrolled to the top (once the transition has finished)
+  // Work pages open scrolled to the top (once the transition has finished).
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(50);
 
   await page.getByRole("button", { name: "Back to the collection" }).click();
@@ -36,8 +36,7 @@ async function roundTrip(
     .toBeLessThan(tolerance);
 }
 
-// Playwright's touchscreen can only tap, so a swipe is dispatched as raw
-// pointer events: pointerdown, a series of pointermove, then pointerup.
+// Playwright's touchscreen can only tap, so a swipe is dispatched as raw pointer events: pointerdown, a series of pointermove, then pointerup.
 async function swipe(
   page: Page,
   dx: number,
@@ -90,7 +89,7 @@ test.describe("work pages", () => {
     await row(page, "化物語").click();
     await expect(page).toHaveURL(/\/works\/bakemonogatari$/);
     await expect(heading(page, "化物語")).toBeVisible();
-    // the home page may still be fading out; scope to the work page's main
+    // The home page may still be fading out; scope to the work page's main.
     await expect(page.getByRole("main").getByText("Anime 01")).toBeVisible();
     await expect(page).toHaveTitle(/化物語/);
   });
@@ -109,7 +108,7 @@ test.describe("work pages", () => {
       0,
     );
     await expect(page.getByRole("button", { name: /^Next:/ })).toHaveCount(1);
-    // the back button stays fixed in the viewport after a long scroll
+    // The back button stays fixed in the viewport after a long scroll.
     await page.mouse.wheel(0, 2000);
     await expect(
       page.getByRole("button", { name: "Back to the collection" }),
@@ -142,7 +141,7 @@ test.describe("work pages", () => {
     const at = async () => (await title.boundingBox())?.x ?? 0;
     const start = await at();
 
-    // held, not released: the page has moved with the pointer
+    // Held, not released: the page has moved with the pointer.
     await swipe(page, -120, 0, { release: false });
     await expect.poll(async () => (await at()) - start).toBeLessThan(-100);
     await release(page, -120, 0);
@@ -179,8 +178,7 @@ test.describe("work pages", () => {
     await link.scrollIntoViewIfNeeded();
     await link.click();
     await expect(heading(page, "化物語")).toBeAttached();
-    // No animation blocks scrolling: the wheel scrolls the page at once,
-    // even while the page transition is still running.
+    // No animation blocks scrolling: the wheel scrolls the page at once, even while the page transition is still running.
     const before = await page.evaluate(() => window.scrollY);
     await page.mouse.move(640, 400);
     await page.mouse.wheel(0, 400);
@@ -192,8 +190,7 @@ test.describe("work pages", () => {
   test("a back navigation the browser animated is not animated again", async ({
     page,
   }) => {
-    // What a phone's edge-swipe back reports: the browser has already
-    // animated the navigation.
+    // What a phone's edge-swipe back reports: the browser has already animated the navigation.
     await page.addInitScript(() =>
       window.addEventListener(
         "popstate",
@@ -216,7 +213,7 @@ test.describe("work pages", () => {
       }
       return counts;
     });
-    // the work page is removed at once: no outgoing page is kept to fade out
+    // The work page is removed at once: no outgoing page is kept to fade out.
     expect(Math.max(...layerCounts)).toBe(1);
   });
 
@@ -256,20 +253,16 @@ test.describe("work pages", () => {
   }) => {
     await page.goto("/");
     const link = row(page, "少女終末旅行");
-    // Scroll with the wheel until the row is in the viewport. Each check
-    // waits for the smooth scroll to stop first: after a fixed pause the
-    // page may still be moving, and on a loaded machine the row is then
-    // never seen in range, so the loop runs all thirty steps and the test
-    // ends up at the bottom of the page instead of at the row.
+    // Scroll with the wheel until the row is in the viewport.
+    // Each check waits for the smooth scroll to stop first: after a fixed pause the page may still be moving, and on a loaded machine the row is then never seen in range, so the loop runs all thirty steps and the test ends up at the bottom of the page instead of at the row.
     for (let i = 0; i < 30; i++) {
       const box = await link.boundingBox().catch(() => null);
       if (box && box.y > 80 && box.y < 480) break;
       await page.mouse.wheel(0, 400);
       await settledScrollY(page);
     }
-    // Playwright scrolls a target into view before clicking it, which would
-    // move the page after the position was sampled. So the row is scrolled
-    // into view first, and the position is sampled after that.
+    // Playwright scrolls a target into view before clicking it, which would move the page after the position was sampled.
+    // So the row is scrolled into view first, and the position is sampled after that.
     await link.scrollIntoViewIfNeeded();
     const before = await settledScrollY(page);
     expect(before).toBeGreaterThan(500);
@@ -301,7 +294,7 @@ test.describe("work pages", () => {
   test("choosing the system theme again follows the system after it changes", async ({
     page,
   }) => {
-    // the system scheme is dark (playwright.config.ts)
+    // The system scheme is dark (playwright.config.ts)
     await page.goto("/");
     const scheme = page.locator('meta[name="color-scheme"]');
     await page.getByRole("button", { name: "Switch to day" }).click();
@@ -328,8 +321,7 @@ test.describe("work pages", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    // The color the browser uses for its own UI (the first theme-color meta
-    // whose media query matches) and the page's background color.
+    // The color the browser uses for its own UI (the first theme-color meta whose media query matches) and the page's background color.
     const colors = () =>
       page.evaluate(() => {
         const meta = [
@@ -354,8 +346,7 @@ test.describe("work pages", () => {
     };
 
     await page.goto("/");
-    // the system scheme stays dark (playwright.config.ts): the light theme
-    // here is the visitor's own choice
+    // The system scheme stays dark (playwright.config.ts): the light theme here is the visitor's own choice.
     await page.getByRole("button", { name: "Switch to day" }).click();
     await expectTheme(page, "light");
     await expectSame();
@@ -384,17 +375,17 @@ test.describe("work pages", () => {
           return vt(...args);
         };
       button.click();
-      // wait for the first frame in which the background color has changed
+      // Wait for the first frame in which the background color has changed.
       let between = dark;
       for (let i = 0; i < 60 && between === dark; i++) {
         await new Promise(requestAnimationFrame);
         between = background();
       }
-      // toggle back before the light theme's color is reached
+      // Toggle back before the light theme's color is reached.
       button.click();
       return { dark, between, usedViewTransition };
     });
-    // no view transition (a snapshot of the page) runs while the colors change
+    // No view transition (a snapshot of the page) runs while the colors change.
     expect(seen.usedViewTransition).toBe(false);
     expect(seen.between).not.toBe(seen.dark);
     // …and it was sampled mid-transition, not already at the light value
@@ -414,9 +405,7 @@ test.describe("work pages", () => {
   test("a system theme change before the app script runs is applied", async ({
     page,
   }) => {
-    // Delay the app's script: the inline theme script has run, the listener
-    // that follows the system scheme is not attached yet, and the system
-    // scheme changes in between.
+    // Delay the app's script: the inline theme script has run, the listener that follows the system scheme is not attached yet, and the system scheme changes in between.
     let release = () => {};
     const held = new Promise<void>((resolve) => {
       release = resolve;
@@ -435,9 +424,9 @@ test.describe("work pages", () => {
 });
 
 test.describe("cover transition", () => {
-  // Runs in the page. Returns the rect of a work's cover on the page whose
-  // h1 is `page`, skipping the outgoing page (which is inert). Waits up to
-  // 30 frames for that page to exist.
+  // Runs in the page.
+  // Returns the rect of a work's cover on the page whose h1 is `page`, skipping the outgoing page (which is inert).
+  // Waits up to 30 frames for that page to exist.
   const script = `
     window.__cover = async (title, page) => {
       for (let i = 0; i < 30; i++) {
@@ -492,9 +481,7 @@ test.describe("cover transition", () => {
       async (link: HTMLElement) => {
         link.click();
         const seen: { opacity: number; visible: boolean }[] = [];
-        // Count frames from the first one with the cover on the work page,
-        // not from the click: the time the work page's code takes to load is
-        // not part of the transition.
+        // Count frames from the first one with the cover on the work page, not from the click: the time the work page's code takes to load is not part of the transition.
         for (let i = 0; i < 120 && seen.length < 8; i++) {
           await new Promise(requestAnimationFrame);
           const img = [
@@ -507,11 +494,10 @@ test.describe("cover transition", () => {
               img.closest("main")?.querySelector("h1")?.textContent ===
                 "化物語",
           );
-          // not yet on the work page
+          // Not yet on the work page
           if (!img) continue;
-          // effective opacity: the product of the opacities up to the
-          // popover. It is in the top layer, so opacity on its ancestors does
-          // not apply to it.
+          // Effective opacity: the product of the opacities up to the popover.
+          // It is in the top layer, so opacity on its ancestors does not apply to it.
           let opacity = 1;
           for (let el: Element | null = img; el; el = el.parentElement) {
             opacity *= Number(getComputedStyle(el).opacity);
@@ -535,12 +521,9 @@ test.describe("cover transition", () => {
   test("going back mid-transition reverses the cover from where it is", async ({
     page,
   }) => {
-    // The cover's on-screen box is sampled once per frame. Escape is pressed
-    // as soon as the cover has left its row, so even with the velocity it
-    // carries, the next frame cannot reach the work page's place by moving.
-    // A cover that jumps instead shows up at one of the two places the
-    // transition can wrongly restart from: its place in the row or its
-    // place on the work page.
+    // The cover's on-screen box is sampled once per frame.
+    // Escape is pressed as soon as the cover has left its row, so even with the velocity it carries, the next frame cannot reach the work page's place by moving.
+    // A cover that jumps instead shows up at one of the two places the transition can wrongly restart from: its place in the row or its place on the work page.
     const measure = () =>
       row(page, "化物語").evaluate(async (link: HTMLElement) => {
         type Box = { left: number; top: number; width: number };
@@ -555,8 +538,7 @@ test.describe("cover transition", () => {
             Math.abs(a.top - b.top),
             Math.abs(a.width - b.width),
           );
-        // the visible cover, and the box it moves toward (its parent's parent
-        // keeps the cover's place in the layout: coverTransition.ts)
+        // The visible cover, and the box it moves toward (its parent's parent keeps the cover's place in the layout: coverTransition.ts).
         const visible = () => {
           const img = [
             ...document.querySelectorAll<HTMLElement>(
@@ -607,9 +589,7 @@ test.describe("cover transition", () => {
           rowBox,
         };
       });
-    // A frame that runs long (Firefox, on a loaded machine) can carry the
-    // cover most of the way before Escape is pressed; that try says nothing
-    // about a jump, so it is repeated from the home page.
+    // A frame that runs long (Firefox, on a loaded machine) can carry the cover most of the way before Escape is pressed; that try says nothing about a jump, so it is repeated from the home page.
     let result = await measure();
     for (let i = 0; i < 2 && result.beforeFromWork <= result.span / 2; i++) {
       await page.goto("/");
@@ -617,12 +597,12 @@ test.describe("cover transition", () => {
       await settledScrollY(page);
       result = await measure();
     }
-    // Escape was pressed with most of the way still ahead
+    // Escape was pressed with most of the way still ahead.
     expect(result.beforeFromWork).toBeGreaterThan(result.span / 2);
     // …and the next frame shows the cover at neither end
     expect(result.afterFromRow).toBeGreaterThan(5);
     expect(result.afterFromWork).toBeGreaterThan(5);
-    // it then returns to its row
+    // It then returns to its row
     await expect
       .poll(async () => {
         const at = await page

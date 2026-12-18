@@ -1,10 +1,8 @@
 import { expect, row, test } from "./helpers.ts";
 
 test.describe("entrance animations", () => {
-  // The home page's entrance animations are scroll-driven and run on the
-  // compositor: the scroll position alone decides how far each has played.
-  // So after a jump (a restored position, a deep link, End) the content at
-  // that position is already fully shown; no timed animation has to finish.
+  // The home page's entrance animations are scroll-driven and run on the compositor: the scroll position alone decides how far each has played.
+  // So after a jump (a restored position, a deep link, End) the content at that position is already fully shown; no timed animation has to finish.
   test("a work jumped to by scrolling is already fully visible", async ({
     page,
   }) => {

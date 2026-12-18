@@ -65,18 +65,17 @@ function WorkPageBody({ entry }: { entry: WorkEntry }) {
     if (e.key === "ArrowLeft") goToNeighbor(-1);
   });
 
-  // A horizontal touch drag also goes to the previous or next work. The page
-  // follows the finger 1:1, with strong resistance past the first and last
-  // work. Released past the threshold, or flicked, the page keeps its
-  // velocity as it leaves; otherwise it springs back, and can be grabbed
-  // again mid-spring. Touch only: a mouse drag selects text. Vertical drags
-  // stay with the browser (touch-pan-y), so scrolling is never blocked.
+  // A horizontal touch drag also goes to the previous or next work.
+  // The page follows the finger 1:1, with strong resistance past the first and last work.
+  // Released past the threshold, or flicked, the page keeps its velocity as it leaves; otherwise it springs back, and can be grabbed again mid-spring.
+  // Touch only: a mouse drag selects text.
+  // Vertical drags stay with the browser (touch-pan-y), so scrolling is never blocked.
   const drag = useDragControls();
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === "touch") drag.start(e);
   };
   const onDragEnd = (_: unknown, { offset, velocity }: PanInfo) => {
-    // a mostly vertical drag was a scroll, however far it moved sideways
+    // A mostly vertical drag was a scroll, however far it moved sideways.
     if (Math.abs(offset.x) < Math.abs(offset.y)) return;
     const far = Math.min(100, window.innerWidth * 0.25);
     const flick = Math.abs(velocity.x) > 500 && Math.abs(offset.x) > 40;
@@ -85,9 +84,8 @@ function WorkPageBody({ entry }: { entry: WorkEntry }) {
     goToNeighbor(offset.x < 0 ? 1 : -1);
   };
 
-  // The article's parts animate in on mount, not on scroll: a work page
-  // opens at its top, so its content is in view at once. Each part starts a
-  // little later than the one before (index.css: .enter, .rise).
+  // The article's parts animate in on mount, not on scroll: a work page opens at its top, so its content is in view at once.
+  // Each part starts a little later than the one before (index.css: .enter, .rise).
   const at = (ms: number) => ({ "--at": `${ms}ms` });
 
   return (
@@ -246,8 +244,8 @@ function NeighborLink({ step, work }: { step: 1 | -1; work: Work }) {
   );
 }
 
-// Horizontal distance a page slides in from and out to. Far enough that a
-// page released from a drag keeps moving in the direction it was dragged.
+// Horizontal distance a page slides in from and out to.
+// Far enough that a page released from a drag keeps moving in the direction it was dragged.
 const slideDistance = () => window.innerWidth * 0.3;
 const SLIDE = {
   enter: (step: Step) => ({ x: step * slideDistance() }),

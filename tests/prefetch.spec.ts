@@ -1,9 +1,7 @@
 import { expect, HOME, heading, test } from "./helpers.ts";
 
-// Each page's code is small. Once the first page has loaded and the browser
-// is idle, the other pages' code is fetched, so later navigation does not
-// wait on the network: a visitor whose first page is a work page already
-// has the home page's code when they press the back button.
+// Each page's code is small.
+// Once the first page has loaded and the browser is idle, the other pages' code is fetched, so later navigation does not wait on the network: a visitor whose first page is a work page already has the home page's code when they press the back button.
 test("code for pages not yet visited is prefetched after load", async ({
   page,
 }) => {
@@ -11,7 +9,7 @@ test("code for pages not yet visited is prefetched after load", async ({
   await page.goto("/works/bakemonogatari");
   await home;
 
-  // once it is fetched, going back needs no further network requests
+  // Once it is fetched, going back needs no further network requests.
   await page.route(/\/assets\/.*\.js$/, (route) => route.abort());
   await page.getByRole("button", { name: "Back to the collection" }).click();
   await expect(heading(page, HOME)).toBeVisible();
@@ -31,7 +29,7 @@ test("nothing is prefetched when the Save-Data preference is set", async ({
   });
   await page.goto("/works/bakemonogatari");
   await expect(page).toHaveTitle(/^化物語/);
-  // by network idle, the page has fetched everything it fetches on its own
+  // By network idle, the page has fetched everything it fetches on its own.
   await page.waitForLoadState("networkidle");
   expect(fetched).toEqual([]);
 });

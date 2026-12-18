@@ -1,6 +1,4 @@
-// A separate module from works.ts: every route reads its title from here,
-// and routes like /why and /404 would otherwise import the works data (and
-// with it the cover placeholders) only for this.
+// A separate module from works.ts: every route reads its title from here, and routes like /why and /404 would otherwise import the works data (and with it the cover placeholders) only for this.
 export const siteTitle = "Perfect Collection";
 
 /**

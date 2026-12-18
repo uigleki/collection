@@ -13,14 +13,10 @@ export function scrollToTop(): void {
   });
 }
 
-// The scroll position the reader left each path at. Saved on every scroll
-// event rather than in an unmount cleanup: by cleanup time the incoming
-// page's shorter DOM has already clamped window.scrollY, and the clamped
-// value would be saved as the reader's position.
+// The scroll position the reader left each path at.
+// Saved on every scroll event rather than in an unmount cleanup: by cleanup time the incoming page's shorter DOM has already clamped window.scrollY, and the clamped value would be saved as the reader's position.
 
-// Read on first use, not at module scope: this file is in the eagerly loaded
-// graph, and a synchronous sessionStorage read there would delay first paint
-// for a value nothing needs until the first layout effect.
+// Read on first use, not at module scope: this file is in the eagerly loaded graph, and a synchronous sessionStorage read there would delay first paint for a value nothing needs until the first layout effect.
 let memory: Map<string, number> | null = null;
 function positions(): Map<string, number> {
   if (!memory) {
@@ -70,15 +66,11 @@ export function useScrollMemory(): void {
       const remembered = positions().get(pathname);
       const reachable =
         document.documentElement.scrollHeight - window.innerHeight;
-      // The same clamp, seen from the scroll event. Opening a work page
-      // replaces a page thousands of pixels tall with a shorter one. The
-      // browser clamps the scroll position and fires a scroll event, which
-      // WebKit dispatches while the outgoing page's listener is still
-      // attached (Chromium does not). Saving that value would overwrite the
-      // reader's position on every navigation. A saved position that the
-      // document is no longer tall enough to reach means the document just
-      // got shorter, so this scroll event came from layout, not from the
-      // reader, and is not saved.
+      // The same clamp, seen from the scroll event.
+      // Opening a work page replaces a page thousands of pixels tall with a shorter one.
+      // The browser clamps the scroll position and fires a scroll event, which WebKit dispatches while the outgoing page's listener is still attached (Chromium does not).
+      // Saving that value would overwrite the reader's position on every navigation.
+      // A saved position that the document is no longer tall enough to reach means the document just got shorter, so this scroll event came from layout, not from the reader, and is not saved.
       if (remembered !== undefined && reachable < remembered) return;
       positions().set(pathname, window.scrollY);
     };

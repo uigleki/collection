@@ -8,10 +8,8 @@ import {
 import { useLocation } from "react-router";
 import { origin, siteTitle } from "@/data/site.ts";
 
-// The location key of the previous page. Lets the hook tell a route change
-// (focus moves to the new h1, including on Back to the home page) from the
-// first render of a visit or a StrictMode re-run (focus is not moved, so
-// the first Tab reaches the skip link).
+// The location key of the previous page.
+// Lets the hook tell a route change (focus moves to the new h1, including on Back to the home page) from the first render of a visit or a StrictMode re-run (focus is not moved, so the first Tab reaches the skip link).
 let lastKey: string | null = null;
 
 /**
@@ -21,9 +19,7 @@ let lastKey: string | null = null;
  */
 export const PageHead = createContext<{ title?: string } | null>(null);
 
-// One canonical link element, updated on each route change: the one in
-// the prerendered HTML, or one created here on the development server,
-// whose HTML has none.
+// One canonical link element, updated on each route change: the one in the prerendered HTML, or one created here on the development server, whose HTML has none.
 let canonicalLink: HTMLLinkElement | null = null;
 
 function canonical(pathname: string) {
@@ -36,8 +32,7 @@ function canonical(pathname: string) {
     document.head.append(link);
   }
   canonicalLink = link;
-  // Always the site's own origin, not the current host: a preview
-  // deployment must not declare itself the canonical copy.
+  // Always the site's own origin, not the current host: a preview deployment must not declare itself the canonical copy.
   link.href = `${origin}${pathname}`;
 }
 

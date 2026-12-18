@@ -24,9 +24,8 @@ function decode(hash: string): string {
 }
 
 // The generated module holds only data; this index over it is built here.
-// The asset URL is resolved once when the index is built: both inputs are
-// fixed at build time, and Cover reads this on every render. A placeholder
-// is decoded on first access: a work page shows one, the credits page none.
+// The asset URL is resolved once when the index is built: both inputs are fixed at build time, and Cover reads this on every render.
+// A placeholder is decoded on first access: a work page shows one, the credits page none.
 const bySlug: ReadonlyMap<string, Cover> = new Map(
   covers.flatMap((cover) => {
     const files = cover.widths.map((w) => ({

@@ -3,9 +3,7 @@ import { covers } from "@/data/generated/covers.ts";
 import { coverFor } from "./covers.ts";
 
 describe("cover placeholders", () => {
-  // A placeholder stored as an image adds kilobytes per cover to every
-  // page; its hash is ~30 bytes, and the decoder costs about as much as one
-  // such image.
+  // A placeholder stored as an image adds kilobytes per cover to every page; its hash is ~30 bytes, and the decoder costs about as much as one such image.
   it("ships each placeholder as its thumbhash, not as an image", () => {
     for (const cover of covers) {
       expect(cover, cover.slug).not.toHaveProperty("placeholder");
@@ -20,8 +18,7 @@ describe("cover placeholders", () => {
 });
 
 describe("cover files", () => {
-  // A cover with a missing file is left out and its work shows the
-  // typographic panel instead, with no error.
+  // A cover with a missing file is left out and its work shows the typographic panel instead, with no error.
   it("finds every file of every fetched cover", () => {
     for (const { slug, widths, width } of covers) {
       const cover = coverFor(slug);

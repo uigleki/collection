@@ -14,9 +14,7 @@ async function skyShown(page: Page) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-// Reduced motion stops the shader's clock (uTime stays 0) and skips all
-// entrance animation, so the canvas is deterministic and the screenshots
-// need no masking.
+// Reduced motion stops the shader's clock (uTime stays 0) and skips all entrance animation, so the canvas is deterministic and the screenshots need no masking.
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
 });

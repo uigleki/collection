@@ -45,7 +45,7 @@ test.describe("sky with reduced motion", () => {
   }) => {
     const draws = await reducedMotionSky(page);
     const settled = await draws();
-    // thirty frames in which the sky could have drawn
+    // Thirty frames in which the sky could have drawn.
     await page.evaluate(async () => {
       for (let i = 0; i < 30; i++) await new Promise(requestAnimationFrame);
     });

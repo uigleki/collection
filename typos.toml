@@ -1,12 +1,12 @@
 [default]
 locale = "en-us"
 extend-ignore-re = [
-  # the band's own name
+  # The band's own name
   "Poppin'Party",
-  # the license's own title
+  # The license's own title
   "Ubuntu Font Licence",
 ]
 
 [default.extend-words]
-# the axe-core accessibility checker
+# The axe-core accessibility checker
 axe = "axe"

@@ -18,17 +18,15 @@ const OPEN_HINT = '[popover="hint"]:popover-open';
 export function PageNav({ children }: { children?: ReactNode }) {
   const navigate = useNavigate();
 
-  // Decide on the history index, not location.key: a replace navigation
-  // creates a new key but keeps idx 0 when the page was opened directly, and
-  // navigate(-1) from idx 0 would take the visitor off the site.
+  // Decide on the history index, not location.key: a replace navigation creates a new key but keeps idx 0 when the page was opened directly, and navigate(-1) from idx 0 would take the visitor off the site.
   const goBack = () => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (idx > 0) navigate(-1);
     else navigate("/");
   };
 
-  // Escape first closes an open hint (HintButton); only an Escape with no
-  // hint open goes back. The hint closes after this listener has run.
+  // Escape first closes an open hint (HintButton); only an Escape with no hint open goes back.
+  // The hint closes after this listener has run.
   useKeydown((e) => {
     if (e.key === "Escape" && !document.querySelector(OPEN_HINT)) goBack();
   });
@@ -72,9 +70,7 @@ export function EdgeButton({
 }) {
   const { title, lang } = work;
   const next = step === 1;
-  // Hidden on narrow screens, where a mid-height button would cover the
-  // text column: there the links are at the end of the article (NeighborLink,
-  // WorkPage.tsx).
+  // Hidden on narrow screens, where a mid-height button would cover the text column: there the links are at the end of the article (NeighborLink, WorkPage.tsx).
   return (
     <div className="hidden md:contents">
       <HintButton

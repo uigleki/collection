@@ -35,9 +35,7 @@ export function PageTransition() {
   const type = useNavigationType();
   const outlet = useOutlet();
 
-  // When the browser has already animated the change, nothing animates here:
-  // the new AnimatePresence key unmounts the exiting pages at once, and the
-  // new page gets no fade and no cover animation.
+  // When the browser has already animated the change, nothing animates here: the new AnimatePresence key unmounts the exiting pages at once, and the new page gets no fade and no cover animation.
   const instant = animatedByBrowser.has(location.key);
   const [presenceKey, setPresenceKey] = useState("");
   if (instant && presenceKey !== location.key) setPresenceKey(location.key);
@@ -62,10 +60,9 @@ export function PageTransition() {
   );
 }
 
-// A phone's edge swipe back or forward is animated by the browser, which
-// sets hasUAVisualTransition on the popstate event. Animating again here
-// would show the same change twice. Stored by the history entry's key, which
-// is the key of the location the router renders next.
+// A phone's edge swipe back or forward is animated by the browser, which sets hasUAVisualTransition on the popstate event.
+// Animating again here would show the same change twice.
+// Stored by the history entry's key, which is the key of the location the router renders next.
 const animatedByBrowser = new Set<string>();
 
 /**
@@ -87,8 +84,7 @@ export function trackBrowserTransitions(): void {
   );
 }
 
-// False until the first page has mounted: the first page of a visit renders
-// without a fade-in, later pages fade in.
+// False until the first page has mounted: the first page of a visit renders without a fade-in, later pages fade in.
 let firstPageMounted = false;
 
 /**
@@ -115,10 +111,7 @@ function PageLayer({
     () => ({ location, navigationType: type }),
     [location, type],
   );
-  // Read once in the state initializer, and `firstPageMounted` is set in an
-  // effect, not during render: React may render a component twice
-  // (StrictMode does, in development), and a flag set during render would
-  // already be true on the second render.
+  // Read once in the state initializer, and `firstPageMounted` is set in an effect, not during render: React may render a component twice (StrictMode does, in development), and a flag set during render would already be true on the second render.
   const [first] = useState(() => !firstPageMounted);
   useEffect(() => {
     firstPageMounted = true;
@@ -177,10 +170,9 @@ class PageChange extends Component<{
     ].map((layer) => ({ layer, box: layer.getBoundingClientRect() }));
     for (const { layer, box } of layers) {
       if (!layer.inert) Object.assign(layer.style, INCOMING_STYLE);
-      // Taken out of the flow at the position it was displayed. Its width is
-      // fixed too, so a scrollbar disappearing cannot reflow it while it
-      // fades. From here on the new page alone sets the document's height
-      // and scroll.
+      // Taken out of the flow at the position it was displayed.
+      // Its width is fixed too, so a scrollbar disappearing cannot reflow it while it fades.
+      // From here on the new page alone sets the document's height and scroll.
       else if (layer.style.position !== "fixed")
         Object.assign(layer.style, {
           ...OUTGOING_STYLE,
@@ -204,8 +196,7 @@ class PageChange extends Component<{
   }
 }
 
-// The new page is stacked above the old one: the animated cover belongs to
-// the new page.
+// The new page is stacked above the old one: the animated cover belongs to the new page.
 const INCOMING_STYLE = {
   position: "relative",
   zIndex: "1",

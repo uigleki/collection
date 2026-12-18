@@ -5,11 +5,8 @@ import { useSky } from "@/lib/sky.ts";
 import { usePage } from "@/lib/usePage.ts";
 import { TextPage } from "@/ui/TextPage.tsx";
 
-// Built by iterating allWorks in collection order and looking up each work's
-// cover, not by reading the generated covers file. A cover the fetch script
-// failed to produce leaves its work without a credit, and this page must
-// never omit a rights holder: works.test.ts checks that every work with an
-// art source has a credited cover.
+// Built by iterating allWorks in collection order and looking up each work's cover, not by reading the generated covers file.
+// A cover the fetch script failed to produce leaves its work without a credit, and this page must never omit a rights holder: works.test.ts checks that every work with an art source has a credited cover.
 const CREDITED = allWorks.flatMap(({ work }) => {
   const cover = coverFor(work.slug);
   return cover ? [{ work, cover }] : [];

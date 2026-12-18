@@ -1,8 +1,6 @@
 import { expect, heading, test } from "./helpers.ts";
 
-// Every project is a desktop browser (playwright.config.ts), and the layout
-// bugs this file checks for appear only at a narrow width, where the columns
-// collapse into one.
+// Every project is a desktop browser (playwright.config.ts), and the layout bugs this file checks for appear only at a narrow width, where the columns collapse into one.
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
 /**
@@ -33,10 +31,8 @@ test("each .link-draw underline is no wider than the link's text", async ({
   expect(Math.max(...overhang)).toBeLessThan(1);
 });
 
-// At this width the previous/next buttons at the screen edges would cover
-// the text column, so they are hidden. A swipe alone is not enough: it is a
-// path-based gesture, which some users cannot make and no screen reader
-// announces.
+// At this width the previous/next buttons at the screen edges would cover the text column, so they are hidden.
+// A swipe alone is not enough: it is a path-based gesture, which some users cannot make and no screen reader announces.
 test("narrow touch screen: bottom links go to the previous/next work", async ({
   page,
 }) => {
@@ -51,8 +47,7 @@ test("narrow touch screen: bottom links go to the previous/next work", async ({
   await expect(page).toHaveURL(/\/works\/hi-score-girl$/);
   await expect(heading(page, "ハイスコアガール")).toBeVisible();
 
-  // the previous work page was left scrolled to its bottom; opening it again
-  // by a link is a new visit, and a work page opens at its top
+  // The previous work page was left scrolled to its bottom; opening it again by a link is a new visit, and a work page opens at its top.
   await nav.getByRole("link", { name: /^Previous\b.*偽物語$/ }).tap();
   await expect(heading(page, "偽物語")).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(50);

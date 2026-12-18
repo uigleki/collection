@@ -78,8 +78,7 @@ async function process(slug: string, meta: Fetched): Promise<CoverMeta> {
   const widths = [
     ...new Set(WIDTHS.map((w) => Math.min(w, source.width ?? w))),
   ];
-  // The blurred placeholder is stored as its thumbhash; the page decodes it
-  // (src/lib/covers.ts; covers.test.ts next to it explains why).
+  // The blurred placeholder is stored as its thumbhash; the page decodes it (src/lib/covers.ts; covers.test.ts next to it explains why).
   const [small, ...files] = await Promise.all([
     image
       .clone()

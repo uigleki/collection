@@ -1,8 +1,7 @@
 import { expect, row, test } from "./helpers.ts";
 
-// Runs against the development server, where React's StrictMode unmounts
-// and remounts each component right after mounting it. These tests check
-// that the app also works there, not only in the production build.
+// Runs against the development server, where React's StrictMode unmounts and remounts each component right after mounting it.
+// These tests check that the app also works there, not only in the production build.
 
 test("in development mode the cover transition still runs", async ({
   page,
@@ -22,7 +21,7 @@ test("in development mode the cover transition still runs", async ({
     }
     return frames;
   });
-  // the transition lasts a few hundred milliseconds, not a single frame
+  // The transition lasts a few hundred milliseconds, not a single frame.
   expect(overlayFrames).toBeGreaterThan(8);
 });
 

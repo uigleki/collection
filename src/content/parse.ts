@@ -55,8 +55,7 @@ const MUSIC = "Music";
 /** README sections that are not part of the collection. */
 const OTHER_SECTIONS = new Set(["Documentation", "License"]);
 
-// A soft line break becomes a space: the files put one sentence per line
-// for the linter, and those breaks must not appear on the site.
+// A soft line break becomes a space: the files put one sentence per line for the linter, and those breaks must not appear on the site.
 const flat = (value: string) => value.replace(/\s*\n\s*/g, " ");
 
 /**

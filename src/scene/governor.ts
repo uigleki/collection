@@ -28,7 +28,7 @@ const WINDOWS_BEFORE_RAISE = 8;
 
 export function governor({ max, min }: { max: number; min: number }) {
   let scale = max;
-  // the display's refresh period, estimated from the shortest frames seen
+  // The display's refresh period, estimated from the shortest frames seen.
   let period = 1000 / 60;
   let sum = 0;
   let count = 0;

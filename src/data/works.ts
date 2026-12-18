@@ -38,10 +38,8 @@ export interface Section {
   readonly entries: readonly WorkEntry[];
 }
 
-// Build the entries per category and keep that grouping for the home page,
-// instead of flattening the list and regrouping it by category name: a
-// display string is not a reliable key. Nights are assigned in iteration
-// order, so a work's night follows its position in reading order.
+// Build the entries per category and keep that grouping for the home page, instead of flattening the list and regrouping it by category name: a display string is not a reliable key.
+// Nights are assigned in iteration order, so a work's night follows its position in reading order.
 let night = 2;
 export const sections: readonly Section[] = categories.map((category) => ({
   name: category.name,

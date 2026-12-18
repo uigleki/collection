@@ -14,9 +14,8 @@ export function WorkRow({ entry }: { entry: WorkEntry }) {
   const { work } = entry;
   const { title, slug, lang, accent } = work;
 
-  // Lift and tilt use the same spring settings (FOLLOW), so the cover rises
-  // and tilts toward the cursor as one movement. Skipped for reduced motion
-  // and for touch, which has no cursor.
+  // Lift and tilt use the same spring settings (FOLLOW), so the cover rises and tilts toward the cursor as one movement.
+  // Skipped for reduced motion and for touch, which has no cursor.
   const tiltX = useSpring(0, FOLLOW);
   const tiltY = useSpring(0, FOLLOW);
   const lift = useSpring(0, FOLLOW);

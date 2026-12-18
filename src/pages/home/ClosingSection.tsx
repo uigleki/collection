@@ -2,8 +2,8 @@ import { Link } from "react-router";
 import { contentLicense } from "@/data/site.ts";
 import { displayLines, meta } from "@/data/why.ts";
 
-// The essay's last sentence, verbatim (displayLines, data/why.ts). It answers
-// the question the hero shows and repeats its wording.
+// The essay's last sentence, verbatim (displayLines, data/why.ts).
+// It answers the question the hero shows and repeats its wording.
 const [question, answer] = displayLines.closing;
 
 /**

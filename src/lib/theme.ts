@@ -3,13 +3,9 @@ import { sky } from "@/scene/skyState.ts";
 
 type Theme = "dark" | "light";
 
-// The page follows the system theme in CSS alone (index.css: color-scheme,
-// light-dark()), and so do the browser-UI colors (index.html: the
-// color-scheme and theme-color metas), with or without JavaScript. Script
-// is needed only for a visitor's choice, which overrides the system theme:
-// the pre-paint script (index.html) applies a stored choice, and this module
-// handles every later change, from the toggle or from another tab. It also
-// tells the sky, which CSS cannot reach, which theme is showing.
+// The page follows the system theme in CSS alone (index.css: color-scheme, light-dark()), and so do the browser-UI colors (index.html: the color-scheme and theme-color metas), with or without JavaScript.
+// Script is needed only for a visitor's choice, which overrides the system theme: the pre-paint script (index.html) applies a stored choice, and this module handles every later change, from the toggle or from another tab.
+// It also tells the sky, which CSS cannot reach, which theme is showing.
 
 const listeners = new Set<() => void>();
 const systemQuery = "(prefers-color-scheme: light)";
@@ -42,9 +38,8 @@ function apply(choice: Theme | null) {
     'meta[name="color-scheme"]',
   );
   if (scheme) scheme.content = choice ?? "light dark";
-  // Each theme-color meta applies to one system theme (its media query) and
-  // keeps its own color in data-color. A choice gives both the chosen
-  // theme's color, so the browser UI matches whatever the system theme is.
+  // Each theme-color meta applies to one system theme (its media query) and keeps its own color in data-color.
+  // A choice gives both the chosen theme's color, so the browser UI matches whatever the system theme is.
   const metas = document.querySelectorAll<HTMLMetaElement>(
     'meta[name="theme-color"]',
   );

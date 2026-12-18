@@ -71,8 +71,7 @@ const isOutgoing = (el: HTMLElement) => el.closest("[inert]") !== null;
 function draw(el: HTMLElement, { parent, x, y, sx, sy }: TrackedCover) {
   const [dx, dy, kx, ky] = [x.get(), y.get(), sx.get(), sy.get()];
   if (dx === 0 && dy === 0 && kx === 1 && ky === 1) return returnToFlow(el);
-  // offsets are relative to the parent box's current position: if the reader
-  // scrolls during the transition, the parent box moves and the cover follows
+  // Offsets are relative to the parent box's current position: if the reader scrolls during the transition, the parent box moves and the cover follows.
   const to = parent.getBoundingClientRect();
   if (!el.matches(":popover-open")) {
     el.popover = "manual";
@@ -122,10 +121,8 @@ export function trackCover(slug: string) {
   return (el: HTMLElement | null) => {
     const parent = el?.parentElement;
     if (!el || !parent) return;
-    // React may detach a ref and attach it again immediately; StrictMode
-    // does so in development after every mount. The element was never
-    // removed, so a transition in progress continues: the same element gets
-    // the same TrackedCover back.
+    // React may detach a ref and attach it again immediately; StrictMode does so in development after every mount.
+    // The element was never removed, so a transition in progress continues: the same element gets the same TrackedCover back.
     const cover: TrackedCover = tracked.get(el) ?? {
       slug,
       parent,
@@ -136,7 +133,7 @@ export function trackCover(slug: string) {
       startFrame: 0,
     };
     tracked.set(el, cover);
-    // rendered once per frame, after all four values have updated
+    // Rendered once per frame, after all four values have updated.
     const render = () => draw(el, cover);
     const off = values(cover).map((v) =>
       v.on("change", () => frame.render(render)),
@@ -146,7 +143,7 @@ export function trackCover(slug: string) {
       for (const stop of off) stop();
       cancelFrame(render);
       attached.delete(el);
-      // reset only if the ref is still detached after React has finished
+      // Reset only if the ref is still detached after React has finished.
       queueMicrotask(() => {
         if (!attached.has(el)) reset(el, cover);
       });
@@ -166,7 +163,7 @@ export function snapshotCovers(): Map<string, CoverSnapshot> {
     if (isOutgoing(el)) continue;
     const r = el.getBoundingClientRect();
     if (!onScreen(r)) continue;
-    // the laid-out size: the scale velocities are fractions of it
+    // The laid-out size: the scale velocities are fractions of it.
     const w = el.offsetWidth;
     const h = el.offsetHeight;
     snapshots.set(cover.slug, {
@@ -203,7 +200,7 @@ export function animateCovers(
     el.style.visibility = "";
     if (!from) continue;
 
-    // the destination: the parent box, whatever transition is in progress
+    // The destination: the parent box, whatever transition is in progress.
     const to = cover.parent.getBoundingClientRect();
     reset(el, cover);
     if (instant || !onScreen(to) || to.width === 0 || to.height === 0) continue;
@@ -212,12 +209,10 @@ export function animateCovers(
     cover.y.jump(from.top - to.top);
     cover.sx.jump(from.width / to.width);
     cover.sy.jump(from.height / to.height);
-    // put at its start position before this frame is painted, not the next
+    // Put at its start position before this frame is painted, not the next.
     draw(el, cover);
-    // The spring starts only after the cover has been painted at its start
-    // position. The incoming page's first frame can take long to paint, and
-    // a spring started before it would already be partway to the
-    // destination when the cover is first visible.
+    // The spring starts only after the cover has been painted at its start position.
+    // The incoming page's first frame can take long to paint, and a spring started before it would already be partway to the destination when the cover is first visible.
     cover.startFrame = requestAnimationFrame(() => {
       cover.startFrame = requestAnimationFrame(() => {
         animate(cover.x, 0, { ...MOVE, velocity: from.vLeft });

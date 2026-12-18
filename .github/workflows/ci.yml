@@ -53,8 +53,7 @@ jobs:
       - name: Run E2E tests
         run: pnpm run test:e2e
 
-      # The E2E tests' web server builds dist/ first (playwright.config.ts),
-      # so the files deployed are the files tested.
+      # The E2E tests' web server builds dist/ first (playwright.config.ts), so the files deployed are the files tested.
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:

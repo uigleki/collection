@@ -30,7 +30,7 @@ describe("cssSpring", () => {
     const stiff = cssSpring({ stiffness: 500, damping: 40 }).duration;
     const soft = cssSpring({ stiffness: 60, damping: 18 }).duration;
     expect(stiff).toBeLessThan(soft);
-    // a soft spring takes long to settle, but it does settle
+    // A soft spring takes long to settle, but it does settle.
     expect(soft).toBeLessThan(3000);
   });
 });

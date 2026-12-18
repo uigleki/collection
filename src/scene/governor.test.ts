@@ -15,7 +15,7 @@ describe("governor", () => {
   it("lowers the scale when frames keep running late", () => {
     const g = governor({ max: 1.75, min: 0.6 });
     run(g, 1000 / 60, 60); // one window at the display's refresh period
-    // two seconds of 30fps on a 60Hz display
+    // Two seconds of 30fps on a 60Hz display
     expect(run(g, 1000 / 30, 60)).toBeLessThan(1.75);
   });
 
@@ -42,9 +42,9 @@ describe("governor", () => {
     const g = governor({ max: 1.75, min: 0.6 });
     run(g, 1000 / 60, 60);
     const low = run(g, 1000 / 20, 600);
-    // one on-time window does not raise the scale
+    // One on-time window does not raise the scale
     expect(run(g, 1000 / 60, 60)).toBe(low);
-    // a sustained run does
+    // A sustained run does
     expect(run(g, 1000 / 60, 1200)).toBeGreaterThan(low);
   });
 });

@@ -42,16 +42,12 @@ const FACES = [
   },
 ] as const;
 
-// The OpenType features src/styles/index.css uses: palt on CJK headings,
-// halt for text-spacing-trim, kern by default. Each kept feature adds its
-// alternate glyphs to the files, so only these are kept; a feature the
-// stylesheet starts using has to be added here.
+// The OpenType features src/styles/index.css uses: palt on CJK headings, halt for text-spacing-trim, kern by default.
+// Each kept feature adds its alternate glyphs to the files, so only these are kept; a feature the stylesheet starts using has to be added here.
 const FEATURES = ["halt", "kern", "palt"];
 
 // CJK / kana / full-width ranges — everything the CJK faces should cover.
-// Written as escapes: normalizing the file replaces a literal compatibility
-// ideograph (U+F900) with its unified form (U+8C48), which moves the start
-// of that range.
+// Written as escapes: normalizing the file replaces a literal compatibility ideograph (U+F900) with its unified form (U+8C48), which moves the start of that range.
 const CJK =
   /[\u3000-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/gu;
 
@@ -66,8 +62,7 @@ async function collectGlyphs(): Promise<string> {
     const text = await readFile(f, "utf8");
     for (const ch of text.match(CJK) ?? []) set.add(ch);
   }
-  // Always keep the full kana blocks so any Japanese title stays consistent
-  // even if a specific kana isn't currently on the site.
+  // Always keep the full kana blocks so any Japanese title stays consistent even if a specific kana isn't currently on the site.
   for (let c = 0x3040; c <= 0x30ff; c++) set.add(String.fromCodePoint(c));
   return [...set].sort().join("");
 }
@@ -92,8 +87,7 @@ async function main() {
   const glyphs = await collectGlyphs();
   console.log(`Collecting glyphs → ${[...glyphs].length} unique codepoints`);
   await mkdir(OUT_DIR, { recursive: true });
-  // Each face is a ~16 MB download, and the two share only the glyph set
-  // above, so they are built in parallel.
+  // Each face is a ~16 MB download, and the two share only the glyph set above, so they are built in parallel.
   await Promise.all(FACES.map((face) => build(glyphs, face)));
 }
 

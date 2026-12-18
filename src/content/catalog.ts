@@ -22,8 +22,7 @@ export const catalog = {
     偽物語: {
       slug: "nisemonogatari",
       lang: "ja",
-      // the Fire Sisters' 火 — between Karen's bee-yellow and Tsukihi's
-      // phoenix-red (dic.pixiv.net)
+      // The Fire Sisters' 火 — between Karen's bee-yellow and Tsukihi's phoenix-red (dic.pixiv.net).
       accent: "#f4653f",
       art: { kind: "anilist", search: "Nisemonogatari" },
     },
@@ -37,22 +36,21 @@ export const catalog = {
     少女終末旅行: {
       slug: "girls-last-tour",
       lang: "ja",
-      // the work is deliberately desaturated, so the accent is a muted
-      // slate (ANN, art-of interview)
+      // The work is deliberately desaturated, so the accent is a muted slate (ANN, art-of interview).
       accent: "#5b7a8c",
       art: { kind: "anilist", search: "Shoujo Shuumatsu Ryokou" },
     },
     "打ち上げ花火、下から見るか？横から見るか？": {
       slug: "fireworks",
       lang: "ja",
-      // the indigo of the fireworks night, lightened to work as an accent
+      // The indigo of the fireworks night, lightened to work as an accent.
       accent: "#3f7fd9",
       art: { kind: "anilist", search: "Uchiage Hanabi" },
     },
     "ペンギン・ハイウェイ": {
       slug: "penguin-highway",
       lang: "ja",
-      // the Ocean's blue (Studio Colorido)
+      // The Ocean's blue (Studio Colorido)
       accent: "#00a0e9",
       art: { kind: "anilist", search: "Penguin Highway" },
     },
@@ -63,7 +61,7 @@ export const catalog = {
     },
     "To the Moon": {
       slug: "to-the-moon",
-      // the moon's gold over Freebird's night navy
+      // The moon's gold over Freebird's night navy
       accent: "#f4d35e",
       art: { kind: "steam", appid: 206440 },
     },
@@ -75,7 +73,7 @@ export const catalog = {
     },
     "Finding Paradise": {
       slug: "finding-paradise",
-      // the warm "paradise" gold of Kan Gao's palette
+      // The warm "paradise" gold of Kan Gao's palette
       accent: "#f5a623",
       art: { kind: "steam", appid: 337340 },
     },
@@ -88,20 +86,20 @@ export const catalog = {
     "7年後で待ってる": {
       slug: "7-years-from-now",
       lang: "ja",
-      // the rooftop starlight teal
+      // The rooftop starlight teal
       accent: "#3aa3a3",
       art: { kind: "steam", appid: 1562920 },
     },
     "ASTLIBRA Revision": {
       slug: "astlibra",
-      // the golden scales (生きた証)
+      // The golden scales (生きた証)
       accent: "#d4af37",
       art: { kind: "steam", appid: 1718570 },
     },
     カントク: {
       slug: "kantoku",
       lang: "ja",
-      // his signature vivid pink (5年目の放課後)
+      // His signature vivid pink (5年目の放課後)
       accent: "#ff6fa5",
     },
   },

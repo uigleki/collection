@@ -1,7 +1,7 @@
 import { load } from "../src/content/load.ts";
 import { expect, HOME, heading, musicSection, rows, test } from "./helpers.ts";
 
-// The collection as README.md lists it.
+// The collection as README.md lists it
 const { categories, music } = load().collection;
 
 test.describe("home page", () => {

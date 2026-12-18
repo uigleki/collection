@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import { data, displayLines } from "./why.ts";
 
 // The essay is shown verbatim from docs/why.md (docs/adr/0003).
-// The home page's two split sentences (displayLines) are the only text typed
-// into the code instead of parsed from the essay, so they are the only text
-// that could differ from it. These tests compare them with the essay.
+// The home page's two split sentences (displayLines) are the only text typed into the code instead of parsed from the essay, so they are the only text that could differ from it.
+// These tests compare them with the essay.
 describe("displayLines", () => {
   it("opening equals the essay's first sentence", () => {
     expect(displayLines.opening.join(" ")).toBe(

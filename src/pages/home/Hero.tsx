@@ -3,7 +3,7 @@ import { displayLines } from "@/data/why.ts";
 import { useNight } from "@/lib/sky.ts";
 import { Line } from "@/ui/Line.tsx";
 
-// The essay's opening question, verbatim from docs/why.md.
+// The essay's opening question, verbatim from docs/why.md
 const [questionA, questionB] = displayLines.opening;
 
 /** The home page's first section. It shows no loader (DESIGN.md). */

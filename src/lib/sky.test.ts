@@ -17,8 +17,7 @@ describe("requestSky", () => {
     home();
   });
 
-  // Pages overlap during a page change, and the outgoing page removes its
-  // request last: that removal must not undo the incoming page's settings.
+  // Pages overlap during a page change, and the outgoing page removes its request last: that removal must not undo the incoming page's settings.
   it("keeps the newer request's settings when an older request is removed", () => {
     const first = requestSky({ dim: 1, night: 3 });
     const second = requestSky({ dim: 1, night: 4 });

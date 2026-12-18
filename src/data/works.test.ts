@@ -41,7 +41,7 @@ describe("works", () => {
     if (!first || !last) throw new Error("works missing");
     expect(neighbors(first.work.slug).prev).toBeNull();
     expect(neighbors(last.work.slug).next).toBeNull();
-    // across a category boundary: last anime → first movie
+    // Across a category boundary: last anime → first movie.
     const lastAnime = sections[0]?.entries.at(-1);
     if (!lastAnime) throw new Error("anime missing");
     expect(neighbors(lastAnime.work.slug).next?.category).toBe("Movies");
@@ -52,11 +52,8 @@ describe("works", () => {
     expect(new Set(names).size).toBe(music.length);
   });
 
-  // The credits page lists cover credits by looking up each work's cover, so
-  // a cover that scripts/fetch-covers.ts failed to fetch would leave its
-  // rights holder uncredited, with no error. Which works should have a
-  // cover is read from the catalog, so the test still holds when a work
-  // gains or loses a licensed source.
+  // The credits page lists cover credits by looking up each work's cover, so a cover that scripts/fetch-covers.ts failed to fetch would leave its rights holder uncredited, with no error.
+  // Which works should have a cover is read from the catalog, so the test still holds when a work gains or loses a licensed source.
   it("has a credited cover for exactly the works with an art source", () => {
     const sourced = new Set(
       Object.values(catalog.works as Record<string, WorkMeta>).flatMap((w) =>

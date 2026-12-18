@@ -40,8 +40,7 @@ test.describe("built site", () => {
     return headers;
   };
 
-  // A work page and the home page: together they use every kind of resource
-  // the Content-Security-Policy has to allow.
+  // A work page and the home page: together they use every kind of resource the Content-Security-Policy has to allow.
   const VISITS = ["/works/bakemonogatari", "/"] as const;
 
   test("the CSP has no 'unsafe-' source except for style attributes", () => {
@@ -55,9 +54,7 @@ test.describe("built site", () => {
     page,
   }) => {
     const violations: string[] = [];
-    // Listen for the securitypolicyviolation event as well as the console:
-    // Firefox reports a blocked style neither to the console Playwright
-    // listens to nor as a pageerror.
+    // Listen for the securitypolicyviolation event as well as the console: Firefox reports a blocked style neither to the console Playwright listens to nor as a pageerror.
     await page.exposeFunction("blocked", (what: string) => {
       violations.push(what);
     });
@@ -72,12 +69,8 @@ test.describe("built site", () => {
     });
     page.on("pageerror", (e) => violations.push(String(e)));
 
-    // Only the two document responses get the headers: the policy is sent
-    // with the document, and the browser applies it to everything the page
-    // loads. Routing subresources too would race every navigation (requests
-    // still pending when the next goto starts are disposed before they can
-    // be fulfilled) and pass every chunk, font and cover through the driver
-    // for no benefit.
+    // Only the two document responses get the headers: the policy is sent with the document, and the browser applies it to everything the page loads.
+    // Routing subresources too would race every navigation (requests still pending when the next goto starts are disposed before they can be fulfilled) and pass every chunk, font and cover through the driver for no benefit.
     await page.route(
       (url) => VISITS.some((path) => path === url.pathname),
       async (route) => {
@@ -89,9 +82,7 @@ test.describe("built site", () => {
       },
     );
 
-    // One visit that uses everything the policy must allow: the inline theme
-    // script, the shader, the self-hosted fonts, the data: cover
-    // placeholders, the accent styles, and a cover transition.
+    // One visit that uses everything the policy must allow: the inline theme script, the shader, the self-hosted fonts, the data: cover placeholders, the accent styles, and a cover transition.
     await page.goto(VISITS[0]);
     await expect(heading(page, "化物語")).toBeVisible();
     await page.goto(VISITS[1]);
@@ -187,8 +178,7 @@ test.describe("prerendered pages", () => {
       page,
     }) => {
       const errors: string[] = [];
-      // Only React's errors count: the missing page is requested on
-      // purpose, and the browser logs its 404 as a console error
+      // Only React's errors count: the missing page is requested on purpose, and the browser logs its 404 as a console error.
       const record = (text: string) => {
         if (/react|hydrat/i.test(text)) errors.push(text);
       };
@@ -199,8 +189,7 @@ test.describe("prerendered pages", () => {
       await page.emulateMedia({ reducedMotion: settings.reducedMotion });
       await presetTheme(page, settings.theme);
 
-      // The page's scripts are held back until released, so the page can be
-      // inspected before hydration.
+      // The page's scripts are held back until released, so the page can be inspected before hydration.
       let pending: (() => void)[] = [];
       let held = true;
       const releaseScripts = () => {
@@ -222,7 +211,7 @@ test.describe("prerendered pages", () => {
         ["/works/does-not-exist"] as const,
       ]) {
         held = true;
-        // not "load": the scripts are being held back, and load waits on them
+        // Not "load": the scripts are being held back, and load waits on them.
         await page.goto(path, { waitUntil: "commit" });
         const h1 = page.locator("h1");
         await expect(h1).toBeVisible();
@@ -233,7 +222,7 @@ test.describe("prerendered pages", () => {
 
         releaseScripts();
         await expect.poll(() => h1.evaluate(hydrated)).toBe(true);
-        // React hydrated the existing h1 element instead of replacing it
+        // React hydrated the existing h1 element instead of replacing it.
         expect(await h1.evaluate((el: Marked) => el.marked)).toBe(true);
       }
       expect(errors).toEqual([]);
@@ -243,8 +232,7 @@ test.describe("prerendered pages", () => {
   test("declare their charset within the first 1024 bytes", () => {
     for (const [path] of PRERENDERED) {
       const file = pageFile(path);
-      // The HTML spec has a browser determine the encoding from a page's
-      // first 1024 bytes, before parsing them
+      // The HTML spec has a browser determine the encoding from a page's first 1024 bytes, before parsing them.
       const firstBytes = Buffer.from(dist(file)).subarray(0, 1024);
       expect(firstBytes.toString("latin1"), file).toMatch(/<meta charset=/i);
     }
@@ -258,8 +246,7 @@ test.describe("prerendered pages", () => {
     expect(res?.status()).toBe(404);
     await expect(heading(page, NOT_FOUND)).toBeVisible();
     await expect(page).toHaveTitle(/^Not found — /);
-    // a request for a chunk from an old build must get a 404, not an HTML
-    // page that would be cached as a script for a year
+    // A request for a chunk from an old build must get a 404, not an HTML page that would be cached as a script for a year.
     expect((await request.get("/assets/gone-abc123.js")).status()).toBe(404);
   });
 });

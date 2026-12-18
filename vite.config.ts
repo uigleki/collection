@@ -19,8 +19,8 @@ import {
 import { cssSprings } from "./src/lib/motion.ts";
 
 const STYLES = resolve(import.meta.dirname, "src/styles/index.css");
-// Output directory of the server (prerender) build. It is not deployed: the
-// build runs it once to write the HTML pages into dist/.
+// Output directory of the server (prerender) build.
+// It is not deployed: the build runs it once to write the HTML pages into dist/.
 const PRERENDER_OUT = resolve(import.meta.dirname, "node_modules/.prerender");
 
 /**
@@ -142,21 +142,17 @@ function headers(html: string): string {
     "form-action 'none'",
     "frame-ancestors 'none'",
     "object-src 'none'",
-    // The site never passes a string to innerHTML or another DOM sink: the
-    // page is React and a shader, and neither writes markup. With this
-    // directive such a call throws, so DOM-sink XSS is blocked by the
-    // browser instead of having to be audited for.
+    // The site never passes a string to innerHTML or another DOM sink: the page is React and a shader, and neither writes markup.
+    // With this directive such a call throws, so DOM-sink XSS is blocked by the browser instead of having to be audited for.
     "require-trusted-types-for 'script'",
-    // No upgrade-insecure-requests: every URL the site emits is relative and
-    // same-origin, so it would change nothing in production. Over
-    // http://localhost, engines that do not exempt loopback would upgrade
+    // No upgrade-insecure-requests: every URL the site emits is relative and same-origin, so it would change nothing in production.
+    // Over http://localhost, engines that do not exempt loopback would upgrade.
     // the preview's own asset URLs to https, where they fail to load;
     // tests/shell.spec.ts catches that.
   ].join("; ");
 
-  // All three Cross-Origin-* headers are set, not just one. The site loads
-  // no cross-origin resources, so they cost nothing, and a cross-origin
-  // resource added later fails to load instead of shipping unnoticed.
+  // All three Cross-Origin-* headers are set, not just one.
+  // The site loads no cross-origin resources, so they cost nothing, and a cross-origin resource added later fails to load instead of shipping unnoticed.
   return `/*
   Content-Security-Policy: ${csp}
   X-Content-Type-Options: nosniff
@@ -233,12 +229,9 @@ async function writePages(dist: string): Promise<void> {
       page,
       `<title>${escapeHtml(title)}</title>`,
     );
-    // Request what the page shows before the scripts. The scripts load at
-    // the same priority as the page's main image and its text font, and a
-    // connection serves requests of equal priority in the order they were
-    // made, which in index.html's own order is scripts first.
-    // The preload carries the image's srcset and sizes, so it requests the
-    // same file the <img> will choose.
+    // Request what the page shows before the scripts.
+    // The scripts load at the same priority as the page's main image and its text font, and a connection serves requests of equal priority in the order they were made, which in index.html's own order is scripts first.
+    // The preload carries the image's srcset and sizes, so it requests the same file the <img> will choose.
     const img = html.match(/<img[^>]*fetchpriority="high"[^>]*>/i)?.[0];
     const attr = (name: string) =>
       img?.match(new RegExp(` ${name}="([^"]+)"`, "i"))?.[1];
@@ -292,9 +285,8 @@ function siteMetadata(): Plugin {
 
   return {
     name: "site-metadata",
-    // A placeholder with no value fails the build. Otherwise a typo in
-    // index.html would ship the literal text __SITE_TITLE__ to every
-    // crawler without any error.
+    // A placeholder with no value fails the build.
+    // Otherwise a typo in index.html would ship the literal text __SITE_TITLE__ to every crawler without any error.
     transformIndexHtml: {
       order: "pre",
       handler: (html) => {
@@ -333,9 +325,7 @@ function siteMetadata(): Plugin {
         });
       }
     },
-    // The pages are written from the built index.html, and the CSP hashes
-    // that file's inline script, so both run after the client build has
-    // written it to disk.
+    // The pages are written from the built index.html, and the CSP hashes that file's inline script, so both run after the client build has written it to disk.
     async buildApp(builder) {
       const { client, ssr } = builder.environments;
       if (!client || !ssr)
@@ -346,9 +336,8 @@ function siteMetadata(): Plugin {
       await builder.build(ssr);
       await writePages(resolve(client.config.root, client.config.build.outDir));
     },
-    // The host answers a path it has no file for with 404.html. The preview
-    // server would answer it with the home page, and the script would then
-    // hydrate that markup as a different page.
+    // The host answers a path it has no file for with 404.html.
+    // The preview server would answer it with the home page, and the script would then hydrate that markup as a different page.
     configurePreviewServer(server) {
       return () =>
         server.middlewares.use((req, res, next) => {
@@ -375,11 +364,8 @@ export default defineConfig({
   },
   css: {
     lightningcss: {
-      // The minifier would rewrite light-dark() into variables that only
-      // work where it also sees color-scheme declared. The palette relies on
-      // native light-dark(); where it is unsupported, each registered
-      // palette color falls back to its @property initial value, which is
-      // the dark theme's color.
+      // The minifier would rewrite light-dark() into variables that only work where it also sees color-scheme declared.
+      // The palette relies on native light-dark(); where it is unsupported, each registered palette color falls back to its @property initial value, which is the dark theme's color.
       exclude: Features.LightDark,
     },
   },
@@ -397,7 +383,7 @@ export default defineConfig({
       },
     },
   },
-  // every environment, not the client alone (siteMetadata's buildApp)
+  // Every environment, not the client alone (siteMetadata's buildApp)
   builder: {},
   server: {
     watch: {
