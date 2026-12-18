@@ -95,7 +95,7 @@ float litMask(vec2 q) {
   return smoothstep(uPhase * band - 0.04, uPhase * band + 0.04, q.x);
 }
 
-// The sky without its stars: the water reflects only this.
+// The sky without its stars: the water reflects only this
 vec3 skyGradient(vec2 uv) {
   float h = smoothstep(WATER, 1.0, uv.y);
   vec3 night = mix(NIGHT_HOR, NIGHT_TOP, h);
@@ -110,7 +110,7 @@ vec3 skyGradient(vec2 uv) {
 vec3 skyColor(vec2 uv, float aspect) {
   vec3 c = skyGradient(uv);
 
-  // stars: sparse, hashed, slow twinkle; gone by day and dawn.
+  // stars: sparse, hashed, slow twinkle; gone by day and dawn
   vec2 cell = uv * vec2(aspect, 1.0) * 42.0;
   vec2 id = floor(cell);
   vec2 gv = fract(cell) - 0.5 - (vec2(hash(id), hash(id + 7.3)) - 0.5) * 0.8;
@@ -215,7 +215,7 @@ vec3 waterColor(vec2 uv, float aspect) {
   vec3 r = reflect(ray, n);
   r.y = abs(r.y);                              // the reflected ray points up
 
-  // The reflection: the sky, sampled along the reflected ray.
+  // The reflection: the sky, sampled along the reflected ray
   vec3 sky = skyGradient(screenOf(r, aspect));
 
   // The moon's reflection.
@@ -370,7 +370,7 @@ export function MoonSky() {
       // Observers run after this frame's draw: without a draw of its own, the frame would show the cleared canvas.
       draw();
     };
-    // The render scale adapts to this machine's frame times (governor.ts).
+    // The render scale adapts to this machine's frame times (governor.ts)
     const renderScale = governor({ max: maxDpr, min: Math.min(maxDpr, 0.6) });
     resize();
 

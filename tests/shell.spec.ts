@@ -222,7 +222,7 @@ test.describe("prerendered pages", () => {
 
         releaseScripts();
         await expect.poll(() => h1.evaluate(hydrated)).toBe(true);
-        // React hydrated the existing h1 element instead of replacing it.
+        // React hydrated the existing h1 element instead of replacing it
         expect(await h1.evaluate((el: Marked) => el.marked)).toBe(true);
       }
       expect(errors).toEqual([]);

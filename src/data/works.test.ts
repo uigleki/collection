@@ -41,7 +41,7 @@ describe("works", () => {
     if (!first || !last) throw new Error("works missing");
     expect(neighbors(first.work.slug).prev).toBeNull();
     expect(neighbors(last.work.slug).next).toBeNull();
-    // Across a category boundary: last anime → first movie.
+    // Across a category boundary: last anime → first movie
     const lastAnime = sections[0]?.entries.at(-1);
     if (!lastAnime) throw new Error("anime missing");
     expect(neighbors(lastAnime.work.slug).next?.category).toBe("Movies");

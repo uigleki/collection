@@ -141,7 +141,7 @@ test.describe("work pages", () => {
     const at = async () => (await title.boundingBox())?.x ?? 0;
     const start = await at();
 
-    // Held, not released: the page has moved with the pointer.
+    // Held, not released: the page has moved with the pointer
     await swipe(page, -120, 0, { release: false });
     await expect.poll(async () => (await at()) - start).toBeLessThan(-100);
     await release(page, -120, 0);
@@ -381,7 +381,7 @@ test.describe("work pages", () => {
         await new Promise(requestAnimationFrame);
         between = background();
       }
-      // Toggle back before the light theme's color is reached.
+      // Toggle back before the light theme's color is reached
       button.click();
       return { dark, between, usedViewTransition };
     });
@@ -597,7 +597,7 @@ test.describe("cover transition", () => {
       await settledScrollY(page);
       result = await measure();
     }
-    // Escape was pressed with most of the way still ahead.
+    // Escape was pressed with most of the way still ahead
     expect(result.beforeFromWork).toBeGreaterThan(result.span / 2);
     // …and the next frame shows the cover at neither end
     expect(result.afterFromRow).toBeGreaterThan(5);

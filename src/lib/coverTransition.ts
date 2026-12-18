@@ -133,7 +133,7 @@ export function trackCover(slug: string) {
       startFrame: 0,
     };
     tracked.set(el, cover);
-    // Rendered once per frame, after all four values have updated.
+    // Rendered once per frame, after all four values have updated
     const render = () => draw(el, cover);
     const off = values(cover).map((v) =>
       v.on("change", () => frame.render(render)),
@@ -163,7 +163,7 @@ export function snapshotCovers(): Map<string, CoverSnapshot> {
     if (isOutgoing(el)) continue;
     const r = el.getBoundingClientRect();
     if (!onScreen(r)) continue;
-    // The laid-out size: the scale velocities are fractions of it.
+    // The laid-out size: the scale velocities are fractions of it
     const w = el.offsetWidth;
     const h = el.offsetHeight;
     snapshots.set(cover.slug, {
@@ -200,7 +200,7 @@ export function animateCovers(
     el.style.visibility = "";
     if (!from) continue;
 
-    // The destination: the parent box, whatever transition is in progress.
+    // The destination: the parent box, whatever transition is in progress
     const to = cover.parent.getBoundingClientRect();
     reset(el, cover);
     if (instant || !onScreen(to) || to.width === 0 || to.height === 0) continue;

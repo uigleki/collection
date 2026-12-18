@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 env:
-  # Same major version as the dev shell in flake.nix.
+  # Same major version as the dev shell in flake.nix
   NODE_VERSION: 24
 
 concurrency:

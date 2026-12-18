@@ -1,6 +1,6 @@
 import { test as base, expect, type Page } from "@playwright/test";
 
-// What the specs' init scripts put on the page's window.
+// What the specs' init scripts put on the page's window
 declare global {
   interface Window {
     __cover: (title: string, page: string) => Promise<DOMRect>;
