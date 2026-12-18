@@ -10,15 +10,13 @@ import { PageHead } from "@/lib/usePage.ts";
 import { routes } from "./routes.tsx";
 
 /**
- * URL of the font file used for body text on every page. A browser requests
- * a stylesheet's fonts only once a layout needs them; the build preloads
- * this one from the page's HTML (vite.config.ts).
+ * URL of the font file used for body text on every page.
+ * A browser requests a stylesheet's fonts only once a layout needs them; the build preloads this one from the page's HTML (vite.config.ts).
  */
 export { default as textFontUrl } from "@fontsource/ubuntu/files/ubuntu-latin-400-normal.woff2?url";
 
 /**
- * Renders one page for the build (vite.config.ts): the HTML that goes into
- * #root, and the title the page set through usePage.
+ * Renders one page for the build (vite.config.ts): the HTML that goes into #root, and the title the page set through usePage.
  */
 export async function render(
   path: string,

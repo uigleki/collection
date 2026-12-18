@@ -24,12 +24,9 @@ const STYLES = resolve(import.meta.dirname, "src/styles/index.css");
 const PRERENDER_OUT = resolve(import.meta.dirname, "node_modules/.prerender");
 
 /**
- * A palette color's value in each theme (--color-<name>), read from
- * src/styles/index.css. DESIGN.md defines the palette there and nowhere
- * else, but the browser-UI colors in the document head and the sky shader's
- * colors must be literal values. So they are read from the stylesheet at
- * build time instead of copied by hand, and a renamed token fails the build
- * instead of leaving the address bar or the sky the wrong color.
+ * A palette color's value in each theme (--color-<name>), read from src/styles/index.css.
+ * DESIGN.md defines the palette there and nowhere else, but the browser-UI colors in the document head and the sky shader's colors must be literal values.
+ * So they are read from the stylesheet at build time instead of copied by hand, and a renamed token fails the build instead of leaving the address bar or the sky the wrong color.
  */
 function paletteColor(name: string): { dark: string; light: string } {
   const css = readFileSync(STYLES, "utf8");
@@ -73,9 +70,8 @@ const manifest = () => {
 };
 
 /**
- * Every page of the site. The work pages are derived from the collection,
- * so every work is in the sitemap and gets a prerendered file, and a
- * renamed slug leaves no old URL in the sitemap.
+ * Every page of the site.
+ * The work pages are derived from the collection, so every work is in the sitemap and gets a prerendered file, and a renamed slug leaves no old URL in the sitemap.
  */
 const everyPage = (): { path: string; priority: string }[] => [
   ...pages,
@@ -99,19 +95,14 @@ const robots = () =>
   `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`;
 
 /**
- * The response headers. The site loads no third-party resources
- * (lighthouserc.json asserts a third-party count of zero), so the CSP
- * allows same-origin sources only. The one inline script (it sets the theme
- * before first paint) and the one inline stylesheet (inlineStyles) are each
- * allowed by hash. The hash is computed from the built HTML, not written by
- * hand, so an edit cannot leave a stale hash that blocks the theme script
- * or the stylesheet.
+ * The response headers.
+ * The site loads no third-party resources (lighthouserc.json asserts a third-party count of zero), so the CSP allows same-origin sources only.
+ * The one inline script (it sets the theme before first paint) and the one inline stylesheet (inlineStyles) are each allowed by hash.
+ * The hash is computed from the built HTML, not written by hand, so an edit cannot leave a stale hash that blocks the theme script or the stylesheet.
  *
- * Besides that stylesheet, the only inline styles allowed are style
- * attributes: the prerendered markup carries them (a cover's aspect ratio,
- * a work's accent, an entrance animation's delay). Any other <style>
- * element is blocked. Styles set by a script go through the CSSOM
- * (`el.style`), which the CSP does not restrict.
+ * Besides that stylesheet, the only inline styles allowed are style attributes: the prerendered markup carries them (a cover's aspect ratio, a work's accent, an entrance animation's delay).
+ * Any other <style> element is blocked.
+ * Styles set by a script go through the CSSOM (`el.style`), which the CSP does not restrict.
  */
 function headers(html: string): string {
   const inlineHash = (tag: "script" | "style") => {
@@ -170,9 +161,8 @@ function headers(html: string): string {
 }
 
 /**
- * Inline the stylesheet into the page. A prerendered page waits only on the
- * stylesheet for its first paint, and on a phone that extra request costs
- * more than sending these few kilobytes with every page.
+ * Inline the stylesheet into the page.
+ * A prerendered page waits only on the stylesheet for its first paint, and on a phone that extra request costs more than sending these few kilobytes with every page.
  */
 function inlineStyles(dist: string, shell: string): string {
   const link = shell.match(/<link rel="stylesheet"[^>]*href="\/([^"]+)"[^>]*>/);
@@ -190,15 +180,10 @@ const escapeHtml = (text: string) =>
   text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
- * Prerender every page to its own HTML file, so the response already
- * contains the page: it is readable at once on a slow phone, and complete
- * where scripts never run. The client build's index.html is the template
- * each page is inserted into; the server build is the same app, rendered
- * here once per page (src/app/prerender.tsx).
+ * Prerender every page to its own HTML file, so the response already contains the page: it is readable at once on a slow phone, and complete where scripts never run.
+ * The client build's index.html is the template each page is inserted into; the server build is the same app, rendered here once per page (src/app/prerender.tsx).
  *
- * A file per page also allows a real 404: with a 404.html and no catch-all
- * rewrite, the host answers a path it has no file for with that page and
- * status 404.
+ * A file per page also allows a real 404: with a 404.html and no catch-all rewrite, the host answers a path it has no file for with that page and status 404.
  */
 async function writePages(dist: string): Promise<void> {
   const { render, textFontUrl } = (await import(
@@ -266,12 +251,9 @@ async function writePages(dist: string): Promise<void> {
 }
 
 /**
- * The site's name is defined once in src/data/site.ts, its colors in
- * src/styles/index.css, and its description and works in README.md. This
- * plugin copies them into the outputs the app cannot write at runtime: the
- * HTML a reader or a crawler gets before any JavaScript runs, the manifest,
- * the sitemap, robots.txt and the response headers. These outputs therefore
- * cannot differ from the site itself.
+ * The site's name is defined once in src/data/site.ts, its colors in src/styles/index.css, and its description and works in README.md.
+ * This plugin copies them into the outputs the app cannot write at runtime: the HTML a reader or a crawler gets before any JavaScript runs, the manifest, the sitemap, robots.txt and the response headers.
+ * These outputs therefore cannot differ from the site itself.
  */
 function siteMetadata(): Plugin {
   const generated = {

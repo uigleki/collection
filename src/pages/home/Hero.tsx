@@ -6,7 +6,10 @@ import { Line } from "@/ui/Line.tsx";
 // The essay's opening question, verbatim from docs/why.md
 const [questionA, questionB] = displayLines.opening;
 
-/** The home page's first section. It shows no loader (DESIGN.md). */
+/**
+ * The home page's first section.
+ * It shows no loader (DESIGN.md).
+ */
 export function Hero({ h1 }: { h1: RefObject<HTMLHeadingElement | null> }) {
   const section = useNight(1);
 

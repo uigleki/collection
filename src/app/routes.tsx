@@ -55,8 +55,8 @@ const work = () => import("@/pages/work/WorkPage.tsx");
 const notFound = () => import("@/pages/NotFound.tsx");
 
 /**
- * The route table. Used by the build, which prerenders every page to a file
- * (prerender.tsx), and by the browser, which hydrates that page (main.tsx).
+ * The route table.
+ * Used by the build, which prerenders every page to a file (prerender.tsx), and by the browser, which hydrates that page (main.tsx).
  */
 export const routes: RouteObject[] = [
   {
@@ -71,11 +71,10 @@ export const routes: RouteObject[] = [
 ];
 
 /**
- * Prefetch every page's code once the first page has loaded. The chunks are
- * small (all work pages share one), and a page change that waits on the
- * network stutters. Nothing is prefetched when the browser reports
- * Save-Data. A failed prefetch is ignored: navigating to that page requests
- * the chunk again.
+ * Prefetch every page's code once the first page has loaded.
+ * The chunks are small (all work pages share one), and a page change that waits on the network stutters.
+ * Nothing is prefetched when the browser reports Save-Data.
+ * A failed prefetch is ignored: navigating to that page requests the chunk again.
  */
 export function prefetchPages(): void {
   const connection = (navigator as { connection?: { saveData?: boolean } })

@@ -23,12 +23,10 @@ import { savedScrollY } from "@/lib/scroll.ts";
 import { stepOf } from "@/lib/step.ts";
 
 /**
- * Renders page changes. The View Transitions API is not used: it replaces
- * the page with snapshots until the transition ends, so the page cannot be
- * scrolled, clicked or navigated back mid-transition. Here both pages stay
- * in the DOM: the old page fades out in place, the new page is interactive
- * at once, and the cover animates between them (coverTransition.ts). A
- * navigation that starts mid-transition continues from the current state.
+ * Renders page changes.
+ * The View Transitions API is not used: it replaces the page with snapshots until the transition ends, so the page cannot be scrolled, clicked or navigated back mid-transition.
+ * Here both pages stay in the DOM: the old page fades out in place, the new page is interactive at once, and the cover animates between them (coverTransition.ts).
+ * A navigation that starts mid-transition continues from the current state.
  */
 export function PageTransition() {
   const location = useLocation();
@@ -66,10 +64,8 @@ export function PageTransition() {
 const animatedByBrowser = new Set<string>();
 
 /**
- * Record which history changes the browser animated itself. Must be called
- * before the router is created (main.tsx): window listeners run in the
- * order they were added, and React renders the new page inside the router's
- * listener, so a listener added later would run after that render.
+ * Record which history changes the browser animated itself.
+ * Must be called before the router is created (main.tsx): window listeners run in the order they were added, and React renders the new page inside the router's listener, so a listener added later would run after that render.
  */
 export function trackBrowserTransitions(): void {
   window.addEventListener(
@@ -88,10 +84,9 @@ export function trackBrowserTransitions(): void {
 let firstPageMounted = false;
 
 /**
- * One page. It provides the location it was rendered for to its subtree, so
- * an exiting page keeps using its own location (for its title, sky state
- * and scroll position) instead of the new one. An exiting page is inert:
- * visible while it fades out, but not interactive.
+ * One page.
+ * It provides the location it was rendered for to its subtree, so an exiting page keeps using its own location (for its title, sky state and scroll position) instead of the new one.
+ * An exiting page is inert: visible while it fades out, but not interactive.
  */
 function PageLayer({
   location,
@@ -101,7 +96,7 @@ function PageLayer({
 }: {
   location: Location;
   type: NavigationType;
-  /** the browser animated this change: no fade-in */
+  /** The browser animated this change: no fade-in. */
   instant: boolean;
   children: ReactNode;
 }) {
@@ -140,14 +135,11 @@ interface PageSnapshot {
 }
 
 /**
- * Runs the page change synchronously, so no frame is painted between its
- * steps: measure the old page as displayed (before React changes the DOM);
- * then, with the new page in the DOM, fix the old page in place, restore
- * the scroll position and start the cover animations.
+ * Runs the page change synchronously, so no frame is painted between its steps: measure the old page as displayed (before React changes the DOM); then, with the new page in the DOM, fix the old page in place, restore the scroll position and start the cover animations.
  */
 class PageChange extends Component<{
   pathname: string;
-  /** reached by a history navigation, not a link: restore its scroll */
+  /** Reached by a history navigation, not a link: restore its scroll. */
   restoreScroll: boolean;
   instant: boolean;
   children: ReactNode;

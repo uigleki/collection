@@ -6,10 +6,8 @@ import type { Track, Work } from "./types.ts";
 export const { categories, music } = collection;
 
 /**
- * A track's full name. The title alone is not unique (two different artists
- * each have a song called LIFE), so the performer and the title together
- * identify a track: as the list key in MusicSection, and in the test that
- * checks no two tracks share a name.
+ * A track's full name.
+ * The title alone is not unique (two different artists each have a song called LIFE), so the performer and the title together identify a track: as the list key in MusicSection, and in the test that checks no two tracks share a name.
  */
 export const trackName = (track: Track) => `${track.artist} · ${track.title}`;
 
@@ -24,11 +22,10 @@ export const entryLabel = ({ category, ordinal }: WorkEntry) =>
 export interface WorkEntry {
   readonly work: Work;
   readonly category: string;
-  /** 1-based position within the work's own medium */
+  /** 1-based position within the work's own medium. */
   readonly ordinal: number;
   /**
-   * The work's night number in the lunar month (see lib/moon.ts): the first
-   * work is night 2 and the last is the full-moon night.
+   * The work's night number in the lunar month (see lib/moon.ts): the first work is night 2 and the last is the full-moon night.
    */
   readonly night: number;
 }
@@ -60,9 +57,8 @@ export const workBySlug: ReadonlyMap<string, WorkEntry> = new Map(
 );
 
 /**
- * The previous and next work across the whole collection, in reading
- * order. Every category uses the same page format, so the sequence runs
- * from the first work to the last without stopping at category boundaries.
+ * The previous and next work across the whole collection, in reading order.
+ * Every category uses the same page format, so the sequence runs from the first work to the last without stopping at category boundaries.
  */
 export function neighbors(slug: string): {
   prev: WorkEntry | null;

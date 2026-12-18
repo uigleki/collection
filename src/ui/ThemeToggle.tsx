@@ -3,13 +3,10 @@ import { HintButton } from "./HintButton.tsx";
 import { Icon } from "./Icon.tsx";
 
 /**
- * Shows the theme a press switches to: a sun in the dark theme, a moon in
- * the light theme. Both icons are always rendered and one is rotated away
- * and faded out, so a press rotates one out and the other in, on a spring
- * that can reverse mid-rotation. The stylesheet picks the visible icon from
- * the theme showing (index.css: --light), not this component: the page is
- * prerendered and painted before this code runs, and the correct icon must
- * already be showing. The page's colors change on their own transition.
+ * Shows the theme a press switches to: a sun in the dark theme, a moon in the light theme.
+ * Both icons are always rendered and one is rotated away and faded out, so a press rotates one out and the other in, on a spring that can reverse mid-rotation.
+ * The stylesheet picks the visible icon from the theme showing (index.css: --light), not this component: the page is prerendered and painted before this code runs, and the correct icon must already be showing.
+ * The page's colors change on their own transition.
  */
 export function ThemeToggle() {
   const label = useTheme() === "dark" ? "Switch to day" : "Switch to night";

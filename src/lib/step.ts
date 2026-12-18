@@ -4,9 +4,9 @@ import type { Location, NavigationType } from "react-router";
 export type Step = -1 | 0 | 1;
 
 /**
- * The step by which a work page was reached. A previous/next navigation
- * records its step in the navigation state. A history navigation (POP) to
- * such an entry is not a previous/next step, so it counts as none.
+ * The step by which a work page was reached.
+ * A previous/next navigation records its step in the navigation state.
+ * A history navigation (POP) to such an entry is not a previous/next step, so it counts as none.
  */
 export function stepOf(location: Location, type: NavigationType): Step {
   if (type === "POP") return 0;

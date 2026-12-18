@@ -8,33 +8,29 @@ import {
 import { MOVE } from "./motion.ts";
 
 /**
- * The shared-element transition for covers: a cover appears to move as one
- * element between its home-page row and its work page, in both directions.
+ * The shared-element transition for covers: a cover appears to move as one element between its home-page row and its work page, in both directions.
  *
- * Every cover that can take part registers here. When the page changes, the
- * outgoing page's covers are measured at their on-screen position, including
- * mid-transition. The incoming page's cover for the same work starts at that
- * position and springs to its own place (FLIP: first, last, invert, play).
- * Its velocity is carried over too, so when the reader goes back halfway,
- * the cover turns around instead of stopping and restarting.
+ * Every cover that can take part registers here.
+ * When the page changes, the outgoing page's covers are measured at their on-screen position, including mid-transition.
+ * The incoming page's cover for the same work starts at that position and springs to its own place (FLIP: first, last, invert, play).
+ * Its velocity is carried over too, so when the reader goes back halfway, the cover turns around instead of stopping and restarting.
  *
- * While it moves, the cover is in the top layer (a manual popover). The
- * page it belongs to is still fading in, and that page's opacity,
- * transforms and stacking must not affect the cover. The cover's parent box
- * stays in the page as the position it moves to.
+ * While it moves, the cover is in the top layer (a manual popover).
+ * The page it belongs to is still fading in, and that page's opacity, transforms and stacking must not affect the cover.
+ * The cover's parent box stays in the page as the position it moves to.
  */
 
 interface TrackedCover {
   slug: string;
-  /** the cover's parent box, which stays in the page while the cover moves */
+  /** The cover's parent box, which stays in the page while the cover moves. */
   parent: HTMLElement;
-  /** offset of the on-screen box from the laid-out one, px */
+  /** Offset of the on-screen box from the laid-out one, px. */
   x: MotionValue<number>;
   y: MotionValue<number>;
-  /** on-screen size divided by laid-out size */
+  /** On-screen size divided by laid-out size. */
   sx: MotionValue<number>;
   sy: MotionValue<number>;
-  /** id of the animation frame the transition waits for before it starts */
+  /** Id of the animation frame the transition waits for before it starts. */
   startFrame: number;
 }
 
@@ -44,7 +40,7 @@ export interface CoverSnapshot {
   top: number;
   width: number;
   height: number;
-  /** px/s of the on-screen box's left, top, width, height */
+  /** px/s of the on-screen box's left, top, width, height. */
   vLeft: number;
   vTop: number;
   vWidth: number;
@@ -113,9 +109,8 @@ const IN_FLOW_STYLE = {
 };
 
 /**
- * Ref callback for a cover that takes part in the transition. Attach it to
- * the cover element; the element's parent is the box it moves to (React 19:
- * returns its cleanup).
+ * Ref callback for a cover that takes part in the transition.
+ * Attach it to the cover element; the element's parent is the box it moves to (React 19: returns its cleanup).
  */
 export function trackCover(slug: string) {
   return (el: HTMLElement | null) => {
@@ -152,10 +147,9 @@ export function trackCover(slug: string) {
 }
 
 /**
- * Called before the page changes. Returns the on-screen box and velocity of
- * every cover on the current page. Covers outside the viewport are skipped:
- * a transition that starts off-screen would show a cover entering from
- * outside the viewport.
+ * Called before the page changes.
+ * Returns the on-screen box and velocity of every cover on the current page.
+ * Covers outside the viewport are skipped: a transition that starts off-screen would show a cover entering from outside the viewport.
  */
 export function snapshotCovers(): Map<string, CoverSnapshot> {
   const snapshots = new Map<string, CoverSnapshot>();
@@ -181,10 +175,9 @@ export function snapshotCovers(): Map<string, CoverSnapshot> {
 }
 
 /**
- * Called after the page changed and the scroll position was restored. Each
- * cover on the incoming page that has a snapshot starts at the snapshot's
- * box. The same work's cover on the outgoing page is hidden, so only one
- * copy is visible.
+ * Called after the page changed and the scroll position was restored.
+ * Each cover on the incoming page that has a snapshot starts at the snapshot's box.
+ * The same work's cover on the outgoing page is hidden, so only one copy is visible.
  */
 export function animateCovers(
   snapshots: Map<string, CoverSnapshot>,

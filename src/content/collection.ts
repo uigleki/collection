@@ -1,9 +1,6 @@
 /**
- * Assembles the collection: the items the README lists, in its order, each
- * joined to its review in reviews.md and to its catalog.ts entry (the data
- * the Markdown does not contain). The three sources must agree on every
- * name: a work that is listed but not reviewed, reviewed but not listed, or
- * missing from the catalog fails the build.
+ * Assembles the collection: the items the README lists, in its order, each joined to its review in reviews.md and to its catalog.ts entry (the data the Markdown does not contain).
+ * The three sources must agree on every name: a work that is listed but not reviewed, reviewed but not listed, or missing from the catalog fails the build.
  */
 import type { TitleLang, Track, Work, WorkCategory } from "../data/types.ts";
 import type { Readme, Review } from "./parse.ts";
@@ -14,23 +11,23 @@ export type CoverSource =
   | { kind: "steam"; appid: number };
 
 export interface WorkMeta {
-  /** used in the work page's URL and as the cover asset's file name */
+  /** Used in the work page's URL and as the cover asset's file name. */
   slug: string;
   lang?: TitleLang;
   accent: string;
-  /** absent without a licensed source: the work gets a typographic panel */
+  /** Absent without a licensed source: the work gets a typographic panel. */
   art?: CoverSource;
 }
 
 export interface SongMeta {
   lang?: TitleLang;
-  /** a performer's name can be in a different language from the song */
+  /** A performer's name can be in a different language from the song. */
   artistLang?: TitleLang;
 }
 
 export interface Catalog {
   works: Record<string, WorkMeta>;
-  /** keyed "artist - title", exactly as the README writes the song */
+  /** Keyed "artist - title", exactly as the README writes the song. */
   songs: Record<string, SongMeta>;
 }
 

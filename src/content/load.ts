@@ -1,6 +1,6 @@
 /**
- * Reads the collection from disk. Build time only: the Vite plugin serves
- * the result to the app, and the tests run it against the real files.
+ * Reads the collection from disk.
+ * Build time only: the Vite plugin serves the result to the app, and the tests run it against the real files.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -18,7 +18,7 @@ export const SOURCES = {
 } as const;
 
 export interface Content {
-  /** the README's opening sentence, which is the site's description */
+  /** The README's opening sentence, which is the site's description. */
   tagline: string;
   collection: Collection;
   why: Why;

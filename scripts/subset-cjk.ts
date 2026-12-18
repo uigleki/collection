@@ -1,20 +1,13 @@
 /**
- * Builds minimal self-hosted CJK font subsets, so the collection's Chinese
- * and Japanese text renders in the same PingFang-grade gothic on every
- * device (not only Apple or Noto machines) instead of an OS-dependent
- * fallback.
+ * Builds minimal self-hosted CJK font subsets, so the collection's Chinese and Japanese text renders in the same PingFang-grade gothic on every device (not only Apple or Noto machines) instead of an OS-dependent fallback.
  *
- * Two faces are built from the same glyph set, because Han unification
- * means one codepoint (e.g. 直, 骨, 今) has different correct shapes in
- * Chinese and Japanese. The site shows titles in their original language,
- * so a Japanese title must not render in Simplified-Chinese letterforms:
+ * Two faces are built from the same glyph set, because Han unification means one codepoint (e.g. 直, 骨, 今) has different correct shapes in Chinese and Japanese.
+ * The site shows titles in their original language, so a Japanese title must not render in Simplified-Chinese letterforms:
  *   - CollectionCJK    ← Noto Sans CJK SC  (default; Chinese text: song titles)
  *   - CollectionCJK-JP ← Noto Sans CJK JP  (served to :lang(ja) nodes — titles)
  *
- * Only glyphs used on the site are kept (collected from src/ and the
- * Markdown each time the script runs), so each output is a few dozen KB. A
- * glyph the subset lacks falls back to the system CJK fonts per glyph, so
- * no character renders as a missing-glyph box.
+ * Only glyphs used on the site are kept (collected from src/ and the Markdown each time the script runs), so each output is a few dozen KB.
+ * A glyph the subset lacks falls back to the system CJK fonts per glyph, so no character renders as a missing-glyph box.
  */
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";

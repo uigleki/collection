@@ -3,8 +3,7 @@ import { useLocation } from "react-router";
 import { reducedMotion } from "./motion.ts";
 
 /**
- * Scroll to the top with the browser's native smooth scroll: it runs off
- * the main thread, and wheel or touch input interrupts it immediately.
+ * Scroll to the top with the browser's native smooth scroll: it runs off the main thread, and wheel or touch input interrupts it immediately.
  */
 export function scrollToTop(): void {
   window.scrollTo({
@@ -37,10 +36,8 @@ export function savedScrollY(pathname: string): number {
 }
 
 /**
- * Save the scroll position per path. Restoring it is done in
- * PageTransition.tsx: it has to happen between the page change and the cover
- * transition (coverTransition.ts), which measures the incoming page at its
- * restored scroll position.
+ * Save the scroll position per path.
+ * Restoring it is done in PageTransition.tsx: it has to happen between the page change and the cover transition (coverTransition.ts), which measures the incoming page at its restored scroll position.
  */
 export function useScrollMemory(): void {
   const { pathname } = useLocation();

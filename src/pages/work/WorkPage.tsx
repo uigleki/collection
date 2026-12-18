@@ -219,8 +219,8 @@ function WorkPageBody({ entry }: { entry: WorkEntry }) {
 }
 
 /**
- * A link to the previous or next work, at the end of the article. Shown
- * only on narrow screens, which have no space at the edges for EdgeButton.
+ * A link to the previous or next work, at the end of the article.
+ * Shown only on narrow screens, which have no space at the edges for EdgeButton.
  */
 function NeighborLink({ step, work }: { step: 1 | -1; work: Work }) {
   const isNext = step === 1;

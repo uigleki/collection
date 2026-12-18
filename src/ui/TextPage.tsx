@@ -2,8 +2,7 @@ import type { ReactNode } from "react";
 import { PageNav } from "./PageNav.tsx";
 
 /**
- * Layout for a page that is only text: one narrow column, with PageNav's
- * back button and clickable margins.
+ * Layout for a page that is only text: one narrow column, with PageNav's back button and clickable margins.
  */
 export function TextPage({ children }: { children: ReactNode }) {
   return (

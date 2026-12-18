@@ -13,8 +13,7 @@ function backToTop() {
 }
 
 /**
- * Shown only once the page is scrolled more than a viewport down: before
- * that it has no use.
+ * Shown only once the page is scrolled more than a viewport down: before that it has no use.
  */
 export function BackToTop() {
   const [shown, setShown] = useState(false);

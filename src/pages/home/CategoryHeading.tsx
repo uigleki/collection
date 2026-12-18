@@ -1,10 +1,9 @@
 import { twoDigits } from "@/data/works.ts";
 
 /**
- * The heading before each medium's group of works. Its tall, mostly empty
- * block is deliberate spacing between groups. The Music heading follows
- * EpigraphSection, which already provides that space, so the spacing can be
- * overridden through `className`.
+ * The heading before each medium's group of works.
+ * Its tall, mostly empty block is deliberate spacing between groups.
+ * The Music heading follows EpigraphSection, which already provides that space, so the spacing can be overridden through `className`.
  */
 export function CategoryHeading({
   name,

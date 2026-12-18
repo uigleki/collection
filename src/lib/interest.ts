@@ -1,11 +1,7 @@
 /**
- * Interest invokers where the browser has none (Firefox and Safari, as of
- * late 2026): a button's `interestfor` hint opens while a mouse is over the
- * button or the button has keyboard focus, stays open while the pointer is
- * over the hint, and closes on Escape. This is only what HintButton uses,
- * not the whole feature: no delays, and no touch long-press, which has no
- * hover to show. The `interestfor` polyfill package is not used because it
- * inserts <style> elements, which the site's CSP blocks.
+ * Interest invokers where the browser has none (Firefox and Safari, as of late 2026): a button's `interestfor` hint opens while a mouse is over the button or the button has keyboard focus, stays open while the pointer is over the hint, and closes on Escape.
+ * This is only what HintButton uses, not the whole feature: no delays, and no touch long-press, which has no hover to show.
+ * The `interestfor` polyfill package is not used because it inserts <style> elements, which the site's CSP blocks.
  */
 export function supportInterestInvokers(): void {
   if ("interestForElement" in HTMLButtonElement.prototype) return;

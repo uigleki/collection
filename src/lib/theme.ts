@@ -57,9 +57,7 @@ function syncSky() {
 }
 
 /**
- * A choice that matches the system theme is not stored: the visitor is
- * undoing an earlier choice, and storing it would pin the page to that
- * theme after the system theme changes.
+ * A choice that matches the system theme is not stored: the visitor is undoing an earlier choice, and storing it would pin the page to that theme after the system theme changes.
  */
 function choose(theme: Theme) {
   const choice = theme === systemTheme() ? null : theme;
@@ -73,17 +71,15 @@ function choose(theme: Theme) {
 }
 
 /**
- * Switch to the other theme. The current theme is read from the document at
- * call time, not from the control's last render: two presses within one
- * frame must switch the theme and switch it back.
+ * Switch to the other theme.
+ * The current theme is read from the document at call time, not from the control's last render: two presses within one frame must switch the theme and switch it back.
  */
 export function toggleTheme() {
   choose(current() === "dark" ? "light" : "dark");
 }
 
 /**
- * Sync the sky on load and after every system theme change, and apply a
- * choice made in another tab.
+ * Sync the sky on load and after every system theme change, and apply a choice made in another tab.
  */
 export function initTheme(): () => void {
   sky.lightTheme = current() === "light" ? 1 : 0;

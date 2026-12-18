@@ -1,9 +1,7 @@
 /**
- * A spring expressed as a CSS easing. `linear()` takes any curve as a list
- * of points, so a damped spring can drive a plain CSS transition. The
- * transition runs on the compositor, and one retargeted partway starts from
- * the current value: the two things a hover or a press needs that a
- * cubic-bezier of fixed duration cannot give.
+ * A spring expressed as a CSS easing.
+ * `linear()` takes any curve as a list of points, so a damped spring can drive a plain CSS transition.
+ * The transition runs on the compositor, and one retargeted partway starts from the current value: the two things a hover or a press needs that a cubic-bezier of fixed duration cannot give.
  */
 export interface Spring {
   stiffness: number;
@@ -17,7 +15,7 @@ const REST_SPEED = 0.01;
 
 export function cssSpring({ stiffness, damping, mass = 1 }: Spring): {
   easing: string;
-  /** milliseconds until the spring is at rest */
+  /** Milliseconds until the spring is at rest. */
   duration: number;
 } {
   const dt = 1 / 1000;

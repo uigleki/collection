@@ -1,24 +1,21 @@
 /**
  * The only state shared between the pages and the sky canvas.
  *
- * Pages mutate this plain object (no React state, no re-renders); the canvas
- * loop reads it every frame and eases toward the targets. Scrolling therefore
- * causes no React render, and a slow React render does not block the shader.
+ * Pages mutate this plain object (no React state, no re-renders); the canvas loop reads it every frame and eases toward the targets.
+ * Scrolling therefore causes no React render, and a slow React render does not block the shader.
  */
 export const sky = {
   /**
-   * the night (moon phase) the page asks for: home sets it from the work
-   * being read, a work page sets its own night
+   * The night (moon phase) the page asks for: home sets it from the work being read, a work page sets its own night.
    */
   targetNight: 1,
   /**
-   * 0..1, 1 while the music section is in view (lib/sky.ts): brightens the
-   * moon's reflection on the water
+   * 0..1, 1 while the music section is in view (lib/sky.ts): brightens the moon's reflection on the water.
    */
   reflectionOnly: 0,
-  /** how far the sky is dimmed behind the page content, 0..1 */
+  /** How far the sky is dimmed behind the page content, 0..1. */
   dim: 0,
-  /** 0 in the dark theme, 1 in the light theme; eased in the loop */
+  /** 0 in the dark theme, 1 in the light theme; eased in the loop. */
   lightTheme: 0,
   targetLightTheme: 0,
 };

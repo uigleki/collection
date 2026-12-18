@@ -1,26 +1,20 @@
 /**
  * Adaptive render scale for the sky canvas.
  *
- * The sky is one full-screen shader, so its cost is its pixel count. A big
- * high-density screen on a slow GPU cannot draw it at full resolution
- * within a frame, and a late frame makes everything the reader does
- * stutter. The governor measures frame times and lowers the scale quickly
- * when frames are late, and raises it slowly once they are on time again,
- * so the scale settles instead of oscillating. The sky is soft gradients
- * and water: drawn slightly below the screen's density and scaled up, it
- * looks the same.
+ * The sky is one full-screen shader, so its cost is its pixel count.
+ * A big high-density screen on a slow GPU cannot draw it at full resolution within a frame, and a late frame makes everything the reader does stutter.
+ * The governor measures frame times and lowers the scale quickly when frames are late, and raises it slowly once they are on time again, so the scale settles instead of oscillating.
+ * The sky is soft gradients and water: drawn slightly below the screen's density and scaled up, it looks the same.
  */
 
 /** Frames per measurement window: about a second on most screens. */
 const WINDOW = 60;
 /**
- * A frame longer than this (ms) was a pause, such as a hidden tab or a
- * garbage collection, and does not measure render cost.
+ * A frame longer than this (ms) was a pause, such as a hidden tab or a garbage collection, and does not measure render cost.
  */
 const PAUSE_MS = 100;
 /**
- * A frame shorter than this (ms) is two callbacks in one frame, not the
- * display's refresh period.
+ * A frame shorter than this (ms) is two callbacks in one frame, not the display's refresh period.
  */
 const MIN_PERIOD_MS = 1000 / 240;
 /** Consecutive on-time windows needed before the scale is raised. */

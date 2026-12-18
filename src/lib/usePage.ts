@@ -14,8 +14,8 @@ let lastKey: string | null = null;
 
 /**
  * Receives a page's title while the build prerenders it (prerender.tsx).
- * Effects do not run there, so the title is set during render. In the
- * browser there is no provider, and the value is null.
+ * Effects do not run there, so the title is set during render.
+ * In the browser there is no provider, and the value is null.
  */
 export const PageHead = createContext<{ title?: string } | null>(null);
 
@@ -37,11 +37,8 @@ function canonical(pathname: string) {
 }
 
 /**
- * Per-route page setup: a deterministic document title (React 19's <title>
- * hoisting races the static one on lazy routes), the canonical URL, and
- * focus moved to the h1 so keyboard and screen-reader users start at the new
- * content, not on the link they activated. The title is the page's `name`
- * followed by the site's; the home page has no name of its own.
+ * Per-route page setup: a deterministic document title (React 19's <title> hoisting races the static one on lazy routes), the canonical URL, and focus moved to the h1 so keyboard and screen-reader users start at the new content, not on the link they activated.
+ * The title is the page's `name` followed by the site's; the home page has no name of its own.
  */
 export function usePage(name?: string): RefObject<HTMLHeadingElement | null> {
   const title = name ? `${name} — ${siteTitle}` : siteTitle;

@@ -4,10 +4,9 @@ import { expect, heading, test } from "./helpers.ts";
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
 /**
- * `.link-draw` draws its underline as a background across the full width of
- * the link's box (styles/index.css). For an inline link that is the width of
- * the text. If a container stretches the link's box, the underline extends
- * past the text and marks empty space as part of the link.
+ * `.link-draw` draws its underline as a background across the full width of the link's box (styles/index.css).
+ * For an inline link that is the width of the text.
+ * If a container stretches the link's box, the underline extends past the text and marks empty space as part of the link.
  */
 test("each .link-draw underline is no wider than the link's text", async ({
   page,

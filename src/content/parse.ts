@@ -1,11 +1,8 @@
 /**
- * Parses the collection's three Markdown files (README.md, docs/reviews.md
- * and docs/why.md) into plain data. The site shows their text verbatim and
- * adds none of its own, so this module never changes a word; it only
- * locates each part.
+ * Parses the collection's three Markdown files (README.md, docs/reviews.md and docs/why.md) into plain data.
+ * The site shows their text verbatim and adds none of its own, so this module never changes a word; it only locates each part.
  *
- * Runs at build time (see ./plugin.ts): the parser is not shipped to the
- * browser.
+ * Runs at build time (see ./plugin.ts): the parser is not shipped to the browser.
  */
 import type {
   Heading,
@@ -42,7 +39,7 @@ export interface Readme {
 export interface Review {
   subtitle: string;
   points: ReviewPoint[];
-  /** the review's shortcomings, under the heading reviews.md gives them */
+  /** The review's shortcomings, under the heading reviews.md gives them. */
   shortcomings?: { heading: string; points: ReviewPoint[] };
 }
 
@@ -59,10 +56,8 @@ const OTHER_SECTIONS = new Set(["Documentation", "License"]);
 const flat = (value: string) => value.replace(/\s*\n\s*/g, " ");
 
 /**
- * Inline text with its strong emphasis kept as `**…**`, the only inline
- * mark the site renders (src/lib/emphasis.tsx). Italics apply only to whole
- * paragraphs (the epigraph, the sign-off), never to part of one, so their
- * markers are dropped.
+ * Inline text with its strong emphasis kept as `**…**`, the only inline mark the site renders (src/lib/emphasis.tsx).
+ * Italics apply only to whole paragraphs (the epigraph, the sign-off), never to part of one, so their markers are dropped.
  */
 function markup(nodes: readonly PhrasingContent[], strong = true): string {
   return nodes
@@ -129,8 +124,7 @@ export function parseReadme(md: string): Readme {
 }
 
 /**
- * A paragraph that starts with a bold label and a colon: **The trick**: …
- * `strong` is whether the text after the colon keeps its own bold markers.
+ * A paragraph that starts with a bold label and a colon: **The trick**: … `strong` is whether the text after the colon keeps its own bold markers.
  */
 function labeled(node: Paragraph, strong = true): ReviewPoint | null {
   const [label, next, ...rest] = node.children;
@@ -218,9 +212,8 @@ function chapters(nodes: readonly RootContent[], depth: number) {
 }
 
 /**
- * One section of the essay: an intro, its concepts and an outro. The outro
- * has no heading of its own: it is the last paragraph under the last
- * concept's heading.
+ * One section of the essay: an intro, its concepts and an outro.
+ * The outro has no heading of its own: it is the last paragraph under the last concept's heading.
  */
 function section({
   title,
@@ -254,9 +247,8 @@ function section({
 }
 
 /**
- * Parses docs/why.md. Expected structure: the title and its epigraph; then
- * chapters, of which the first is the opening, the last is the closing and
- * each one between is a section; then a thematic break and the sign-off.
+ * Parses docs/why.md.
+ * Expected structure: the title and its epigraph; then chapters, of which the first is the opening, the last is the closing and each one between is a section; then a thematic break and the sign-off.
  */
 export function parseWhy(md: string): Why {
   const nodes = parse(md);

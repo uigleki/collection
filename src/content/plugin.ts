@@ -2,10 +2,7 @@ import type { Plugin } from "vite";
 import { load, SOURCES } from "./load.ts";
 
 /**
- * Serves the collection to the app as modules, parsed from the Markdown at
- * build time: `virtual:collection` (README.md and docs/reviews.md: the works
- * and the songs), `virtual:why` (docs/why.md) and `virtual:work-count` (the
- * number of works, for code that must not import their text).
+ * Serves the collection to the app as modules, parsed from the Markdown at build time: `virtual:collection` (README.md and docs/reviews.md: the works and the songs), `virtual:why` (docs/why.md) and `virtual:work-count` (the number of works, for code that must not import their text).
  */
 const MODULES = {
   "virtual:collection": () => load().collection,

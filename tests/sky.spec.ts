@@ -2,11 +2,8 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers.ts";
 
 /**
- * Loads the home page with reduced motion and returns a counter of WebGL
- * draw calls. ?gl keeps the sky running on a software rasterizer, where
- * MoonSky would otherwise leave only the `.poster` fallback
- * (src/scene/MoonSky.tsx). A browser with no WebGL at all has no canvas to
- * count draws on, so the test is skipped.
+ * Loads the home page with reduced motion and returns a counter of WebGL draw calls. ?gl keeps the sky running on a software rasterizer, where MoonSky would otherwise leave only the `.poster` fallback (src/scene/MoonSky.tsx).
+ * A browser with no WebGL at all has no canvas to count draws on, so the test is skipped.
  */
 async function reducedMotionSky(page: Page): Promise<() => Promise<number>> {
   await page.emulateMedia({ reducedMotion: "reduce" });

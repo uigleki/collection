@@ -30,10 +30,8 @@ function band(rootMargin: string) {
 }
 
 /**
- * Observe an element; `onCross` fires when it enters or leaves the band,
- * but only while its page is the current one. An outgoing page's elements
- * still cross the viewport while it fades out, and they must not change
- * the sky.
+ * Observe an element; `onCross` fires when it enters or leaves the band, but only while its page is the current one.
+ * An outgoing page's elements still cross the viewport while it fades out, and they must not change the sky.
  */
 function useBand<T extends HTMLElement>(rootMargin: string, onCross: Cross) {
   const ref = useRef<T>(null);
@@ -56,9 +54,8 @@ function useBand<T extends HTMLElement>(rootMargin: string, onCross: Cross) {
 }
 
 /**
- * When the observed element enters the middle band of the viewport, its
- * night becomes the sky's target. This is how scrolling advances the moon's
- * phase: one night per work, matching the work in the middle of the screen.
+ * When the observed element enters the middle band of the viewport, its night becomes the sky's target.
+ * This is how scrolling advances the moon's phase: one night per work, matching the work in the middle of the screen.
  */
 export function useNight<T extends HTMLElement = HTMLElement>(night: number) {
   return useBand<T>("-40% 0px -40% 0px", (visible) => {
@@ -67,8 +64,7 @@ export function useNight<T extends HTMLElement = HTMLElement>(night: number) {
 }
 
 /**
- * Brightens the moon's reflection on the water while the music section is
- * in the middle of the viewport.
+ * Brightens the moon's reflection on the water while the music section is in the middle of the viewport.
  */
 export function useReflectionOnly() {
   return useBand("-30% 0px -30% 0px", (visible) => {
@@ -77,9 +73,9 @@ export function useReflectionOnly() {
 }
 
 interface SkyRequest {
-  /** how far the sky is dimmed behind the page content, 0..1 */
+  /** How far the sky is dimmed behind the page content, 0..1. */
   dim?: number | undefined;
-  /** the night the page sets when it becomes the current page */
+  /** The night the page sets when it becomes the current page. */
   night?: number | undefined;
 }
 

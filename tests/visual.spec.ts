@@ -3,10 +3,8 @@ import { expect, test } from "./helpers.ts";
 
 /**
  * Waits until the sky has drawn its first frame and the fonts have loaded.
- * The sky adds its canvas while the page hydrates, which `goto` waits for
- * (helpers.ts), so a page with no canvas by then shows the static poster:
- * this browser has no WebGL. The canvas's host is shown after the first
- * drawn frame, at once under reduced motion.
+ * The sky adds its canvas while the page hydrates, which `goto` waits for (helpers.ts), so a page with no canvas by then shows the static poster: this browser has no WebGL.
+ * The canvas's host is shown after the first drawn frame, at once under reduced motion.
  */
 async function skyShown(page: Page) {
   if ((await page.locator("canvas").count()) > 0)

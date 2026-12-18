@@ -9,12 +9,9 @@ type HintPlacement =
   | "middle-right";
 
 /**
- * A fixed, round icon button (.icon-button) whose label is shown as a hint
- * next to it on hover or keyboard focus. The hint is a `popover="hint"`
- * opened by the button's `interestfor`, so the browser shows it, keeps it
- * open while the pointer is over it, and closes it on Escape; where interest
- * invokers are unsupported, src/lib/interest.ts does the same. The hint is
- * also the button's accessible name, so its text is the label.
+ * A fixed, round icon button (.icon-button) whose label is shown as a hint next to it on hover or keyboard focus.
+ * The hint is a `popover="hint"` opened by the button's `interestfor`, so the browser shows it, keeps it open while the pointer is over it, and closes it on Escape; where interest invokers are unsupported, src/lib/interest.ts does the same.
+ * The hint is also the button's accessible name, so its text is the label.
  */
 export function HintButton({
   hint,

@@ -1,12 +1,10 @@
 /**
- * Fetches true-color cover art from official sources that need no API key,
- * and writes the optimized assets ahead of the build, so the Vite build
- * needs no native dependencies.
+ * Fetches true-color cover art from official sources that need no API key, and writes the optimized assets ahead of the build, so the Vite build needs no native dependencies.
  *
  *   AniList (anime + anime films) · Steam CDN (games)
  *
- * Each work's `art` in src/content/catalog.ts names its source; a work
- * without one keeps its typographic panel. For each work it writes:
+ * Each work's `art` in src/content/catalog.ts names its source; a work without one keeps its typographic panel.
+ * For each work it writes:
  *   src/assets/works/<slug>-<width>.avif — the cover at each of WIDTHS
  *   src/data/generated/covers.ts         — its sizes, placeholder hash, credit
  */
@@ -65,10 +63,9 @@ function steam(appid: number): Fetched {
 }
 
 /**
- * The widths each cover is encoded at, capped at the source's own width. A
- * home-page row shows a cover at most 13rem wide, which 320px covers at
- * 1.5x density and 640px at 2x; a work page shows it up to 24rem wide, at
- * 640px. The page's `sizes` attribute (src/ui/Cover.tsx) picks one.
+ * The widths each cover is encoded at, capped at the source's own width.
+ * A home-page row shows a cover at most 13rem wide, which 320px covers at 1.5x density and 640px at 2x; a work page shows it up to 24rem wide, at 640px.
+ * The page's `sizes` attribute (src/ui/Cover.tsx) picks one.
  */
 const WIDTHS = [320, 640];
 

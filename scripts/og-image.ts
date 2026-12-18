@@ -1,7 +1,5 @@
 /**
- * Generates the social card (og:image) as a screenshot of the home page's
- * hero, with the real shader and fonts, so the card cannot differ from the
- * site's design.
+ * Generates the social card (og:image) as a screenshot of the home page's hero, with the real shader and fonts, so the card cannot differ from the site's design.
  *
  * Run with the preview server up on :4173:
  *   pnpm run preview &  node scripts/og-image.ts

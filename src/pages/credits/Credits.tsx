@@ -13,8 +13,7 @@ const CREDITED = allWorks.flatMap(({ work }) => {
 });
 
 /**
- * The colophon page: credits for the cover art sources, the fonts and the
- * libraries.
+ * The colophon page: credits for the cover art sources, the fonts and the libraries.
  */
 export function Credits() {
   const h1 = usePage("Colophon");

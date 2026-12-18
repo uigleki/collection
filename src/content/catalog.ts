@@ -1,14 +1,12 @@
 import type { Catalog } from "./collection.ts";
 
 /**
- * Data the Markdown does not contain for each name it lists: a work's slug,
- * the language of its name, its accent color and the source of its cover
- * art. Keyed by the name exactly as the README writes it.
+ * Data the Markdown does not contain for each name it lists: a work's slug, the language of its name, its accent color and the source of its cover art.
+ * Keyed by the name exactly as the README writes it.
  *
- * Accents were researched on the web and adjusted by hand; confidence
- * varies, and git history has a fuller table with sources. A work without
- * `art` has no licensed image source and gets a typographic panel. That is
- * intended, not a missing entry.
+ * Accents were researched on the web and adjusted by hand; confidence varies, and git history has a fuller table with sources.
+ * A work without `art` has no licensed image source and gets a typographic panel.
+ * That is intended, not a missing entry.
  */
 export const catalog = {
   works: {

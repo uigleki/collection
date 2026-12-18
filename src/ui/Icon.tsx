@@ -2,8 +2,7 @@ import type { ReactNode } from "react";
 
 /**
  * The SVG wrapper for every button icon, so they share one size and stroke.
- * Every icon is decorative: the control that contains it has the label, so
- * the icon is always hidden from the accessibility tree.
+ * Every icon is decorative: the control that contains it has the label, so the icon is always hidden from the accessibility tree.
  */
 export function Icon({
   children,

@@ -17,10 +17,9 @@ const dist = (file: string) =>
   readFileSync(resolve(import.meta.dirname, "..", "dist", file), "utf8");
 
 /**
- * The response headers are in dist/_headers, which only Cloudflare applies:
- * vite preview ignores the file. So these tests read the headers from the
- * build and add them to the page responses themselves. Otherwise a wrong
- * header would fail only in production, unnoticed.
+ * The response headers are in dist/_headers, which only Cloudflare applies: vite preview ignores the file.
+ * So these tests read the headers from the build and add them to the page responses themselves.
+ * Otherwise a wrong header would fail only in production, unnoticed.
  */
 test.describe("built site", () => {
   /** The headers in the `/*` section of dist/_headers: sent with every page. */
@@ -122,9 +121,8 @@ test.describe("built site", () => {
 });
 
 /**
- * Every page is prerendered to its own HTML file at build time
- * (vite.config.ts), so it can be read before its script runs. On a phone
- * that can be seconds before the script has been parsed.
+ * Every page is prerendered to its own HTML file at build time (vite.config.ts), so it can be read before its script runs.
+ * On a phone that can be seconds before the script has been parsed.
  */
 test.describe("prerendered pages", () => {
   const PRERENDERED = [

@@ -5,9 +5,9 @@ import { trackCover } from "@/lib/coverTransition.ts";
 
 interface CoverProps {
   work: Work;
-  /** eager-load with high fetch priority (a work page's cover is its LCP) */
+  /** Eager-load with high fetch priority (a work page's cover is its LCP). */
   priority?: boolean;
-  /** the <img> sizes attribute: the width the cover is shown at */
+  /** The <img> sizes attribute: the width the cover is shown at. */
   sizes: string;
   className?: string;
 }
@@ -25,10 +25,8 @@ const usePrerendered = () =>
 
 /**
  * A work's cover in its original colors: no filter and no tint (DESIGN.md).
- * The thumbhash placeholder is painted at once at the exact aspect ratio,
- * so the page's height is stable before the image decodes (no CLS, no
- * scroll-restoration drift). A work without licensed art gets a panel with
- * the first character of its title instead.
+ * The thumbhash placeholder is painted at once at the exact aspect ratio, so the page's height is stable before the image decodes (no CLS, no scroll-restoration drift).
+ * A work without licensed art gets a panel with the first character of its title instead.
  */
 export function Cover({
   work,

@@ -7,11 +7,9 @@ import { ease, sky } from "./skyState.ts";
 
 /**
  * The sky: one fixed WebGL canvas that stays mounted for the whole visit.
- * It draws a moon with an accurate phase (same terminator math as
- * lib/moon.ts), stars, and water that reflects them. Scrolling the home
- * page advances the phase, work pages dim the canvas, and the light theme
- * uses a dusk palette. Without WebGL only the CSS `.poster` background
- * shows.
+ * It draws a moon with an accurate phase (same terminator math as lib/moon.ts), stars, and water that reflects them.
+ * Scrolling the home page advances the phase, work pages dim the canvas, and the light theme uses a dusk palette.
+ * Without WebGL only the CSS `.poster` background shows.
  */
 
 /** A #rrggbb color as a GLSL vec3 literal. */

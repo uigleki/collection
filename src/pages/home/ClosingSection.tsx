@@ -7,8 +7,8 @@ import { displayLines, meta } from "@/data/why.ts";
 const [question, answer] = displayLines.closing;
 
 /**
- * The home page's last section. It is deliberately calm, not a climax
- * (DESIGN.md); the sky brightens toward dawn here.
+ * The home page's last section.
+ * It is deliberately calm, not a climax (DESIGN.md); the sky brightens toward dawn here.
  */
 export function ClosingSection() {
   return (

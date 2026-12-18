@@ -9,11 +9,11 @@ const urls = import.meta.glob<string>("../assets/works/*.avif", {
 });
 
 interface Cover extends CoverMeta {
-  /** the largest file */
+  /** The largest file. */
   url: string;
-  /** every file, as an <img> srcset */
+  /** Every file, as an <img> srcset. */
   srcset: string;
-  /** the blurred placeholder, as a data URL */
+  /** The blurred placeholder, as a data URL. */
   readonly placeholder: string;
 }
 

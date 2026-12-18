@@ -13,8 +13,7 @@ import {
 } from "./helpers.ts";
 
 /**
- * Open a work page from the home page, go back, and expect the home page's
- * scroll position to be restored.
+ * Open a work page from the home page, go back, and expect the home page's scroll position to be restored.
  */
 async function roundTrip(
   page: Page,
