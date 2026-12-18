@@ -12,7 +12,9 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   // Two reporters in CI: `github` annotates the failure on the diff, and only
   // `html` writes the playwright-report/ directory the workflow uploads.
-  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "html",
+  reporter: process.env.CI
+    ? [["github"], ["html", { open: "never" }]]
+    : [["dot"], ["html", { open: "never" }]],
 
   // Longer than Playwright's default of five seconds: every route change is
   // a spring animation, and three engines sharing one machine can delay its
