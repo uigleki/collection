@@ -14,7 +14,7 @@ declare global {
 /**
  * Every page is prerendered at build time (vite.config.ts) and hydrated a moment after it loads; until then no key press, swipe or history change is handled.
  * So a test's `goto` returns only once the page is hydrated.
- * The signal is `history.scrollRestoration === "manual"`: the app sets it (src/lib/scroll.ts) in the same pass that attaches every listener, and that effect runs last.
+ * The signal is `history.scrollRestoration === "manual"`: the app sets it (src/app/PageTransition.tsx) in an effect, in the same pass that attaches every listener.
  * A test about the page before hydration opts out by passing its own `waitUntil`.
  */
 export const test = base.extend({

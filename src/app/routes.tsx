@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import type { RouteObject } from "react-router";
 import { pages, workPath } from "@/data/site.ts";
-import { useScrollMemory } from "@/lib/scroll.ts";
 import { initTheme } from "@/lib/theme.ts";
 import { MoonSky } from "@/scene/MoonSky.tsx";
 import { BackToTop } from "@/ui/BackToTop.tsx";
@@ -10,8 +9,6 @@ import { ThemeToggle } from "@/ui/ThemeToggle.tsx";
 import { PageTransition } from "./PageTransition.tsx";
 
 function Root() {
-  useScrollMemory();
-
   useEffect(() => initTheme(), []);
 
   return (

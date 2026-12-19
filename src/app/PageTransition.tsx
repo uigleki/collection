@@ -4,7 +4,14 @@ import {
   useIsPresent,
   useReducedMotion,
 } from "motion/react";
-import { Component, type ReactNode, useEffect, useMemo, useState } from "react";
+import {
+  Component,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+} from "react";
 import {
   type Location,
   type NavigationType,
@@ -19,7 +26,6 @@ import {
   snapshotCovers,
 } from "@/lib/coverTransition.ts";
 import { PAGE_FADE, reducedMotion } from "@/lib/motion.ts";
-import { savedScrollY } from "@/lib/scroll.ts";
 import { stepOf } from "@/lib/step.ts";
 
 /**
@@ -32,6 +38,7 @@ export function PageTransition() {
   const location = useLocation();
   const type = useNavigationType();
   const outlet = useOutlet();
+  useScrollRestoration(location.pathname);
 
   // When the browser has already animated the change, nothing animates here: the new AnimatePresence key unmounts the exiting pages at once, and the new page gets no fade and no cover animation.
   const instant = animatedByBrowser.has(location.key);
@@ -129,13 +136,79 @@ function PageLayer({
   );
 }
 
+// The scroll position the reader left each path at.
+// Read on first use, not at module scope: this file is in the eagerly loaded graph, and a synchronous sessionStorage read there would delay first paint for a value nothing needs until the first page change.
+let memory: Map<string, number> | null = null;
+function positions(): Map<string, number> {
+  if (!memory) {
+    try {
+      memory = new Map(
+        JSON.parse(sessionStorage.getItem("scroll-memory") ?? "[]"),
+      );
+    } catch {
+      memory = new Map();
+    }
+  }
+  return memory;
+}
+
+/**
+ * Divides scroll restoration between this module and the browser.
+ * A page change within the site is restored by PageChange.
+ * A reload, or a return from another site, is restored by the browser, which can do it before the scripts have run.
+ * WebKit does not restore an entry that was ever "manual", even when it is "auto" again by the time the page is left, so there the saved position is restored here.
+ */
+function useScrollRestoration(pathname: string): void {
+  // The path of the page shown, not window.location: the URL changes before the new page replaces the old one.
+  const savePosition = useEffectEvent(() => {
+    positions().set(pathname, window.scrollY);
+  });
+  const savedPosition = useEffectEvent(() => positions().get(pathname) ?? 0);
+
+  useEffect(() => {
+    const take = () => {
+      window.history.scrollRestoration = "manual";
+    };
+    const handOver = () => {
+      window.history.scrollRestoration = "auto";
+      savePosition();
+      try {
+        sessionStorage.setItem(
+          "scroll-memory",
+          JSON.stringify([...positions()]),
+        );
+      } catch {
+        /* storage may be unavailable; the in-memory map still works */
+      }
+    };
+    const [visit] = performance.getEntriesByType("navigation");
+    const returned =
+      visit instanceof PerformanceNavigationTiming &&
+      (visit.type === "reload" || visit.type === "back_forward");
+    // Any other position was restored by the browser or chosen by the reader.
+    if (returned && window.scrollY === 0)
+      window.scrollTo({
+        top: savedPosition(),
+        behavior: "instant",
+      });
+    take();
+    // A page kept in the back/forward cache returns without running its effects again.
+    window.addEventListener("pageshow", take);
+    window.addEventListener("pagehide", handOver);
+    return () => {
+      window.removeEventListener("pageshow", take);
+      window.removeEventListener("pagehide", handOver);
+    };
+  }, []);
+}
+
 interface PageSnapshot {
   covers: Map<string, CoverSnapshot>;
   scrollY: number;
 }
 
 /**
- * Runs the page change synchronously, so no frame is painted between its steps: measure the old page as displayed (before React changes the DOM); then, with the new page in the DOM, fix the old page in place, restore the scroll position and start the cover animations.
+ * Runs the page change synchronously, so no frame is painted between its steps: measure the old page as displayed and save its scroll position (before React changes the DOM); then, with the new page in the DOM, fix the old page in place, restore the scroll position and start the cover animations.
  */
 class PageChange extends Component<{
   pathname: string;
@@ -148,7 +221,10 @@ class PageChange extends Component<{
     pathname: string;
   }): PageSnapshot | null {
     if (prev.pathname === this.props.pathname) return null;
-    return { covers: snapshotCovers(), scrollY: window.scrollY };
+    // Saved here and not from scroll events or an unmount cleanup: once the DOM has changed, the browser may have clamped the position to the new page's height.
+    const { scrollY } = window;
+    positions().set(prev.pathname, scrollY);
+    return { covers: snapshotCovers(), scrollY };
   }
 
   override componentDidUpdate(
@@ -174,7 +250,9 @@ class PageChange extends Component<{
         });
     }
     window.scrollTo({
-      top: this.props.restoreScroll ? savedScrollY(this.props.pathname) : 0,
+      top: this.props.restoreScroll
+        ? (positions().get(this.props.pathname) ?? 0)
+        : 0,
       behavior: "instant",
     });
     animateCovers(

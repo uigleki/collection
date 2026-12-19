@@ -8,6 +8,7 @@ import {
   heading,
   NOT_FOUND,
   row,
+  rows,
   settledScrollY,
   test,
 } from "./helpers.ts";
@@ -33,6 +34,23 @@ async function roundTrip(
       Math.abs((await page.evaluate(() => window.scrollY)) - before),
     )
     .toBeLessThan(tolerance);
+}
+
+/** How far the page can scroll. */
+const scrollRange = (page: Page) =>
+  page.evaluate(
+    () => document.documentElement.scrollHeight - window.innerHeight,
+  );
+
+const expectScrollY = (page: Page, y: number) =>
+  expect
+    .poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - y))
+    .toBeLessThan(5);
+
+/** Reload, and wait until the page is hydrated. */
+async function reload(page: Page) {
+  await page.reload();
+  await page.waitForFunction(() => history.scrollRestoration === "manual");
 }
 
 // Playwright's touchscreen can only tap, so a swipe is dispatched as raw pointer events: pointerdown, a series of pointermove, then pointerup.
@@ -266,6 +284,85 @@ test.describe("work pages", () => {
     const before = await settledScrollY(page);
     expect(before).toBeGreaterThan(500);
     await roundTrip(page, link, before, 50);
+  });
+
+  // The work page can scroll as far as the position left on the home page, so nothing about its height shows that the position is not its own.
+  test("going back restores a position the work page can also reach", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const link = rows(page).first();
+    await link.scrollIntoViewIfNeeded();
+    const before = await settledScrollY(page);
+    expect(before).toBeGreaterThan(100);
+
+    await link.click();
+    await expect(page).toHaveURL(/\/works\//);
+    await expect(page.locator("[data-page-layer]")).toHaveCount(1);
+    expect(await scrollRange(page)).toBeGreaterThan(before);
+    await page.goBack();
+    await expect(heading(page, HOME)).toBeVisible();
+    await expectScrollY(page, before);
+  });
+
+  test("going back restores the last position after the page became shorter", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+    const deepest = await settledScrollY(page);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect.poll(() => scrollRange(page)).toBeLessThan(deepest);
+    const link = row(page, "少女終末旅行");
+    await link.scrollIntoViewIfNeeded();
+    const before = await settledScrollY(page);
+    await roundTrip(page, link, before, 5);
+  });
+
+  test("reloading keeps the scroll position", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => window.scrollTo(0, 3000));
+    expect(await settledScrollY(page)).toBe(3000);
+    await reload(page);
+    await expectScrollY(page, 3000);
+  });
+
+  test("going back after reloading a work page restores the home page's position", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const link = row(page, "少女終末旅行");
+    await link.scrollIntoViewIfNeeded();
+    const before = await settledScrollY(page);
+    await link.click();
+    await expect(heading(page, "少女終末旅行")).toBeVisible();
+    await reload(page);
+    await page.goBack();
+    await expect(heading(page, HOME)).toBeVisible();
+    await expectScrollY(page, before);
+  });
+
+  // Playwright's browsers do not keep pages in the back/forward cache, so its events are dispatched by hand.
+  test("the browser restores the scroll position only while the page is hidden", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const modes = await page.evaluate(() =>
+      ["pagehide", "pageshow"].map((type) => {
+        window.dispatchEvent(
+          new PageTransitionEvent(type, { persisted: true }),
+        );
+        return history.scrollRestoration;
+      }),
+    );
+    expect(modes).toEqual(["auto", "manual"]);
   });
 
   test("an unknown URL shows the not-found page and a link home", async ({
