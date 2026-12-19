@@ -32,9 +32,9 @@
   "//biome": "@biomejs/biome is pinned to the exact version nixpkgs provides to the pre-commit hook. Biome runs from nix before a commit and from pnpm in CI; if the two versions differ they format differently, and one of the two checks fails. Update it together with nixpkgs.",
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@biomejs/biome": "2.6.4",
+    "@biomejs/biome": "2.6.10",
     "@lhci/cli": "^0.18.0",
-    "@playwright/test": "~1.64.1",
+    "@playwright/test": "~1.65.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/mdast": "^4.0.4",
     "@types/node": "^24.19.5",
