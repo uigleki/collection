@@ -18,8 +18,7 @@ Perfect Collection — works that enrich rather than diminish.
 
 ## Gotchas
 
-- Regenerate the CJK font subsets whenever a work title introduces a new glyph: `pnpm run fonts:cjk`.
-  Nothing else catches a missing glyph.
+- When the unit tests report a CJK character missing from the fonts, regenerate the font subsets: `pnpm run fonts:cjk`.
 
 ## Git
 

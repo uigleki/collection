@@ -9,14 +9,13 @@
  * Only glyphs used on the site are kept (collected from src/ and the Markdown each time the script runs), so each output is a few dozen KB.
  * A glyph the subset lacks falls back to the system CJK fonts per glyph, so no character renders as a missing-glyph box.
  */
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import subsetFont from "subset-font";
-import { SOURCES as MARKDOWN } from "../src/content/load.ts";
+import { siteCharacters } from "./cjk-characters.ts";
 import { download } from "./download.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
-const SRC = resolve(ROOT, "src");
 const OUT_DIR = resolve(ROOT, "src/assets/fonts");
 
 const BASE = "https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/OTF";
@@ -39,22 +38,8 @@ const FACES = [
 // Each kept feature adds its alternate glyphs to the files, so only these are kept; a feature the stylesheet starts using has to be added here.
 const FEATURES = ["halt", "kern", "palt"];
 
-// CJK / kana / full-width ranges — everything the CJK faces should cover.
-// Written as escapes: normalizing the file replaces a literal compatibility ideograph (U+F900) with its unified form (U+8C48), which moves the start of that range.
-const CJK =
-  /[\u3000-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/gu;
-
 async function collectGlyphs(): Promise<string> {
-  const source = (await readdir(SRC, { recursive: true }))
-    .filter((name) => /\.tsx?$/.test(name))
-    .map((name) => resolve(SRC, name));
-  // The site's text comes from the Markdown files as well as from src/.
-  const files = [...source, ...Object.values(MARKDOWN)];
-  const set = new Set<string>();
-  for (const f of files) {
-    const text = await readFile(f, "utf8");
-    for (const ch of text.match(CJK) ?? []) set.add(ch);
-  }
+  const set = await siteCharacters();
   // Always keep the full kana blocks so any Japanese title stays consistent even if a specific kana isn't currently on the site.
   for (let c = 0x3040; c <= 0x30ff; c++) set.add(String.fromCodePoint(c));
   return [...set].sort().join("");

@@ -381,6 +381,6 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["{scripts,src}/**/*.test.{ts,tsx}"],
   },
 });
