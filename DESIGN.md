@@ -37,7 +37,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
   Dark is moonlit, bright enough to read as night rather than gloom; light is a golden-hour sky over warm paper.
   Only the moon disc is strongly saturated.
 - A work's accent belongs to that work: it appears on its row, its page and its cover (title underline, cover border and glow, review labels), and nowhere else in the UI.
-- Each accent is the color the work is known for (Senjougahara's purple), adjusted by hand for contrast; 少女終末旅行's is muted because the work's own palette is.
+- Each accent is the color the work is known for (Senjougahara's purple), adjusted by hand for contrast; the one for 少女終末旅行 is muted because the work's own palette is.
 - Cover art shows in its original colors, unfiltered.
 - Text meets WCAG AA in both themes.
 

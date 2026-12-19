@@ -1,3 +1,5 @@
+<!-- rumdl-disable MD036 -->
+
 # Why These Works
 
 _The finger pointing at the moon is not the moon._

@@ -5,7 +5,7 @@ const README = `# Perfect Collection
 
 Works that enrich rather than diminish — created from love, not manipulation.
 
-<!-- markdownlint-disable MD013 -->
+<!-- rumdl-disable MD013 MD089 -->
 
 ## 📺 Anime
 
@@ -21,7 +21,7 @@ Works that enrich rather than diminish — created from love, not manipulation.
 - COP feat. 洛天依 - 世末积雨云 (重新混缩)
 - Capchii feat. 凛々咲 - Letters From Heaven
 
-<!-- markdownlint-enable MD013 -->
+<!-- rumdl-enable MD013 MD089 -->
 
 ## Documentation
 
@@ -56,7 +56,7 @@ describe("parseReadme", () => {
   });
 });
 
-const REVIEWS = `<!-- markdownlint-disable MD026 -->
+const REVIEWS = `<!-- rumdl-disable MD082 -->
 
 # Reviews
 
