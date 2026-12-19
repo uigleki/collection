@@ -8,6 +8,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
 
 - The home page is one lunar month: it opens on a new moon, each work is one night, and scrolling advances the phase to the full moon at the last work.
   A work's night is its position in the list.
+  The phase depends only on the scroll position: between two works the moon keeps the phase of the one before.
 - At the full moon the page shows "The finger pointing at the moon is not the moon" and links to /why.
   The music list follows, over the sea: the moon in the sky fades almost out and its reflection brightens.
 - The page opens with the first sentence of docs/why.md and ends with its last.
@@ -63,7 +64,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - One spring per kind of motion, defined once in `src/lib/motion.ts` and shared by script and CSS.
 - Motion moves transform and opacity only.
 - Scrolling is native and never held back.
-  A page reached through history restores its scroll position; a page opened by a link starts at the top.
+  A page reached through history, or reloaded, restores its scroll position; a page opened by a link starts at the top.
 - Scroll reveals follow the scroll position and reverse with it; where unsupported, the content simply shows.
 - Between a row and its work page the cover travels as one element while the pages cross-fade.
   A navigation the browser already animated changes page without a second animation.

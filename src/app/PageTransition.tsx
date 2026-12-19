@@ -26,6 +26,7 @@ import {
   snapshotCovers,
 } from "@/lib/coverTransition.ts";
 import { PAGE_FADE, reducedMotion } from "@/lib/motion.ts";
+import { PageSkyContext, useCreatePageSky } from "@/lib/sky.ts";
 import { stepOf } from "@/lib/step.ts";
 
 /**
@@ -109,6 +110,7 @@ function PageLayer({
 }) {
   const present = useIsPresent();
   const reduced = useReducedMotion();
+  const pageSky = useCreatePageSky();
   const locationContext = useMemo(
     () => ({ location, navigationType: type }),
     [location, type],
@@ -130,7 +132,9 @@ function PageLayer({
         exit={{ opacity: 0 }}
         transition={reduced ? { duration: 0 } : PAGE_FADE}
       >
-        {children}
+        <PageSkyContext.Provider value={pageSky}>
+          {children}
+        </PageSkyContext.Provider>
       </motion.div>
     </UNSAFE_LocationContext.Provider>
   );

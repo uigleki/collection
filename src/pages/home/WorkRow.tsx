@@ -6,8 +6,10 @@ import { FOLLOW } from "@/lib/motion.ts";
 import { useNight } from "@/lib/sky.ts";
 import { Cover } from "@/ui/Cover.tsx";
 
-/** One work; the whole row is a single link. While the row is in the
- * middle of the viewport, its `night` is the sky's target (useNight). */
+/**
+ * One work; the whole row is a single link.
+ * From the row to the next one, its `night` is the sky's target (useNight).
+ */
 export function WorkRow({ entry }: { entry: WorkEntry }) {
   const reduced = useReducedMotion();
   const ref = useNight(entry.night);
