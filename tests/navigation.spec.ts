@@ -349,6 +349,56 @@ test.describe("work pages", () => {
     await expectScrollY(page, before);
   });
 
+  test("two visits to one page each keep their own scroll position", async ({
+    page,
+  }) => {
+    const back = async () => {
+      await page.goBack();
+      await page.waitForFunction(() => history.scrollRestoration === "manual");
+    };
+    await page.goto("/");
+    await page.goto("/credits");
+    await page.goto("/");
+    await page.evaluate(() => window.scrollTo(0, 3000));
+    expect(await settledScrollY(page)).toBe(3000);
+    await page.goto("/credits");
+    await back();
+    await expectScrollY(page, 3000);
+    await back();
+    await back();
+    await expect(heading(page, HOME)).toBeVisible();
+    expect(await settledScrollY(page)).toBe(0);
+  });
+
+  test("a reload while a page is loading does not give it the old page's position", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    // The work page's code never arrives, so Forward changes the URL but not the page.
+    // Its history entry is added by hand: visiting the page would leave its code in the browser's cache.
+    const chunk = /\/assets\/WorkPage-[^/]*\.js$/;
+    await page.route(chunk, () => {});
+    await page.goto("/");
+    await page.evaluate(async () => {
+      history.pushState(null, "", "/works/girls-last-tour");
+      const returned = new Promise((r) =>
+        addEventListener("popstate", r, { once: true }),
+      );
+      history.back();
+      await returned;
+    });
+    await page.evaluate(() => window.scrollTo(0, 600));
+    expect(await settledScrollY(page)).toBe(600);
+    await page.evaluate(() => history.forward());
+    await expect(page).toHaveURL(/girls-last-tour/);
+    await expect(heading(page, HOME)).toBeAttached();
+
+    await page.unroute(chunk);
+    await reload(page);
+    await expect(heading(page, "少女終末旅行")).toBeVisible();
+    expect(await settledScrollY(page)).toBe(0);
+  });
+
   // Playwright's browsers do not keep pages in the back/forward cache, so its events are dispatched by hand.
   test("the browser restores the scroll position only while the page is hidden", async ({
     page,
