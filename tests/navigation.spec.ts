@@ -794,3 +794,36 @@ test.describe("control hints", () => {
     await expect(heading(page, HOME)).toBeVisible();
   });
 });
+
+test("a swipe on a work page goes to the next work", async ({ page }) => {
+  await page.goto("/works/bakemonogatari");
+  await expect(page).toHaveTitle(/^化物語/);
+
+  await page.locator("h1").evaluate(async (h1) => {
+    const box = h1.getBoundingClientRect();
+    const y = box.top + box.height / 2;
+    const fire = (type: string, x: number) =>
+      h1.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 1,
+          pointerType: "touch",
+          isPrimary: true,
+          button: type === "pointermove" ? -1 : 0,
+          buttons: type === "pointerup" ? 0 : 1,
+          clientX: x,
+          clientY: y,
+        }),
+      );
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    fire("pointerdown", 300);
+    for (let x = 280; x >= 60; x -= 20) {
+      await frame();
+      fire("pointermove", x);
+    }
+    await frame();
+    fire("pointerup", 60);
+  });
+  await expect(page).not.toHaveURL(/bakemonogatari/);
+});

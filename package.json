@@ -20,36 +20,36 @@
     "fonts:cjk": "node scripts/subset-cjk.ts"
   },
   "dependencies": {
-    "@fontsource/ubuntu": "^5.3.0",
-    "@fontsource/ubuntu-mono": "^5.3.0",
-    "motion": "^14.14.0",
+    "@fontsource/ubuntu": "^5.3.1",
+    "@fontsource/ubuntu-mono": "^5.3.1",
+    "motion": "^15.0.3",
     "ogl": "^1.0.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.1"
+    "react-router": "^8.5.5"
   },
   "//": "@playwright/test is pinned to its minor version because the browsers come from nixpkgs (playwright-driver.browsers in flake.nix, version fixed by flake.lock). Each Playwright minor needs the browser builds of its own release, and with a mismatched minor every e2e run fails at launch. Update it together with nixpkgs.",
   "//biome": "@biomejs/biome is pinned to the exact version nixpkgs provides to the pre-commit hook. Biome runs from nix before a commit and from pnpm in CI; if the two versions differ they format differently, and one of the two checks fails. Update it together with nixpkgs.",
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "2.6.4",
-    "@lhci/cli": "^0.16.1",
+    "@lhci/cli": "^0.18.0",
     "@playwright/test": "~1.64.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/mdast": "^4.0.4",
-    "@types/node": "^24.19.2",
-    "@types/react": "^19.3.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "lightningcss": "^1.33.0",
     "mdast-util-from-markdown": "^2.1.0",
-    "sharp": "^0.35.5",
-    "subset-font": "^2.9.0",
+    "sharp": "^0.35.6",
+    "subset-font": "^2.10.0",
     "tailwindcss": "^4.3.5",
     "thumbhash": "^0.1.1",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.0"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   },
   "license": "AGPL-3.0-only"
 }

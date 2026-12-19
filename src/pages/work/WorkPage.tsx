@@ -1,9 +1,10 @@
+// motion/react loads the drag code after the page, and loses a swipe made before it arrives.
 import {
   motion,
   type PanInfo,
   useDragControls,
   useReducedMotion,
-} from "motion/react";
+} from "motion/react-sync";
 import {
   Link,
   useLocation,
