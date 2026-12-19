@@ -1,5 +1,3 @@
-<!-- rumdl-disable MD082 -->
-
 # Reviews
 
 Brief impressions designed to aid memory and recognition while avoiding spoilers.
@@ -137,7 +135,6 @@ Fate's ultimate decree
 - **Slow initial pacing**: Extended slice-of-life foundation requiring patience through narrative setup.
 - **Cryptic true ending requirements**: Key decision points designed with excessive subtlety, nearly demanding outside guidance.
 
-<!-- rumdl-disable-next-line MD089 -->
 ### 7年後で待ってる
 
 "I'll be waiting for you, 7 years from now"
@@ -231,7 +228,6 @@ Thank you for singing with me, let's move forward together
 
 You exist to understand others, to hold the hands that matter
 
-<!-- rumdl-disable-next-line MD089 -->
 ### JUSF周存 feat. 洛天依 - 心跳同步的时光 (Memory Ver.)
 
 I'll treasure this moment when our hearts beat as one
@@ -276,7 +272,6 @@ Everything shines brighter when you're beside me
 
 Dreams don't wait for nightfall
 
-<!-- rumdl-disable-next-line MD089 -->
 ### Soda纯白 feat. 星尘 - 海棠仙 (Album Version)
 
 I crossed a thousand years just to understand your wait
@@ -369,7 +364,6 @@ My light may blur with distance but never disappears
 
 Joy preserved in a music box sounds like longing
 
-<!-- rumdl-disable-next-line MD089 -->
 ### 竹達彩奈 & 巽悠衣子 - バランスKISS
 
 Happiness needs no explanation to those who feel it

@@ -2,7 +2,7 @@
 
 Works that enrich rather than diminish — created from love, not manipulation.
 
-<!-- rumdl-disable MD013 MD089 -->
+<!-- rumdl-disable MD013 -->
 
 ## 📺 Anime
 
@@ -86,7 +86,7 @@ Works that enrich rather than diminish — created from love, not manipulation.
 
 <!-- keep-sorted end -->
 
-<!-- rumdl-enable MD013 MD089 -->
+<!-- rumdl-enable MD013 -->
 
 ## Documentation
 
