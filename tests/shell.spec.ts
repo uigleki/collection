@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { origin, pageFile } from "../src/data/site.ts";
+import { covers } from "../src/data/generated/covers.ts";
+import { origin, pageFile, workPath } from "../src/data/site.ts";
 import {
   expect,
   expectTheme,
@@ -132,6 +133,27 @@ test.describe("prerendered pages", () => {
     ["/why", / — Perfect Collection$/],
     ["/credits", /^Colophon — /],
   ] as const;
+
+  // The build finds the cover by its fetchpriority attribute and adds no preload when it finds none, which is right only for a page without a cover.
+  // So the pages that have one are listed from the cover data.
+  test("every work page with a cover preloads it before the scripts", () => {
+    expect(covers.length).toBeGreaterThan(0);
+    for (const { slug } of covers) {
+      const html = dist(pageFile(workPath(slug)));
+      const beforeScripts = html.slice(
+        0,
+        html.indexOf('<script type="module"'),
+      );
+      const preload = beforeScripts.match(
+        /<link rel="preload" as="image"[^>]* imagesrcset="([^"]+)"/,
+      );
+      const image = html.match(
+        /<img[^>]* srcset="([^"]+)"[^>]* alt="Cover art of /i,
+      );
+      expect(image?.[1], `${slug}: cover image`).toContain(slug);
+      expect(preload?.[1], `${slug}: preload`).toBe(image?.[1]);
+    }
+  });
 
   test("render with JavaScript disabled", async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
