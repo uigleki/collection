@@ -1,7 +1,5 @@
-# For statix, which skips git's global excludes
+# Nix
 .direnv/
-
-# For biome, which skips them too and follows this link into the nix store.
 /.pre-commit-config.yaml
 
 node_modules/
