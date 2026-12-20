@@ -45,9 +45,6 @@
             ];
 
             shellHook = ''
-              # git-hooks.nix sets core.hooksPath to .git/hooks, so linked worktrees skip every hook.
-              git config --local --unset-all core.hooksPath || true
-
               export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
               export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
             '';
