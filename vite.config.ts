@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { FontaineTransform } from "fontaine";
 import { Features } from "lightningcss";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
@@ -336,7 +337,21 @@ function siteMetadata(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [content(), siteMetadata(), react(), tailwindcss()],
+  plugins: [
+    // Before tailwindcss(), which inlines the @import rules: fontaine then sees each subset's @font-face and writes one fallback per subset.
+    FontaineTransform.vite({
+      fallbacks: {
+        Ubuntu: ["Arial", "Liberation Sans", "Arimo"],
+        "Ubuntu Mono": ["Courier New", "Liberation Mono", "Cousine"],
+      },
+      // The CJK faces fall back to the system CJK fonts in --font-sans, not to Arial.
+      skipFontFaceGeneration: (name) => !name.startsWith("Ubuntu"),
+    }),
+    content(),
+    siteMetadata(),
+    react(),
+    tailwindcss(),
+  ],
   define: {
     __PALETTE__: JSON.stringify({
       background: paletteColor("background"),
