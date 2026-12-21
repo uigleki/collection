@@ -11,14 +11,14 @@ test("in development mode the cover transition still runs", async ({
   const link = row(page, "化物語");
   await link.scrollIntoViewIfNeeded();
   const overlayFrames = await link.evaluate(async (el: HTMLElement) => {
+    const shown = () =>
+      !!document.querySelector(":popover-open img[alt='Cover art of 化物語']");
     el.click();
+    // The development server compiles the work page's code on the first visit, so the transition starts some frames after the click.
     let frames = 0;
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 600 && !(frames > 0 && !shown()); i++) {
       await new Promise(requestAnimationFrame);
-      if (
-        document.querySelector(":popover-open img[alt='Cover art of 化物語']")
-      )
-        frames++;
+      if (shown()) frames++;
     }
     return frames;
   });
