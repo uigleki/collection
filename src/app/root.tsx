@@ -1,7 +1,13 @@
 import "@/styles/index.css";
 import textFontUrl from "@fontsource/ubuntu/files/ubuntu-latin-400-normal.woff2?url";
 import { type ReactNode, useEffect } from "react";
-import { Links, type LinksFunction, Meta, Scripts } from "react-router";
+import {
+  Links,
+  type LinksFunction,
+  Meta,
+  Scripts,
+  ScrollRestoration,
+} from "react-router";
 import { origin, siteTitle } from "@/data/site.ts";
 import { initTheme } from "@/lib/theme.ts";
 import { MoonSky } from "@/scene/MoonSky.tsx";
@@ -68,6 +74,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </head>
       <body style={__SPRINGS__}>
         {children}
+        <ScrollRestoration />
         <Scripts />
       </body>
     </html>
