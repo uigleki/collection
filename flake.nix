@@ -61,7 +61,10 @@
                 entry = "${lib.getExe pkgs.betterleaks} dir --redact --no-banner --verbose";
                 types = [ "text" ];
               };
-              biome.enable = true;
+              biome = {
+                enable = true;
+                args = [ "--error-on-warnings" ];
+              };
               deadnix.enable = true;
               keep-sorted.enable = true;
               nil = {
