@@ -74,15 +74,45 @@ export function Layout({ children }: { children: ReactNode }) {
       </head>
       <body style={__SPRINGS__}>
         {children}
-        <ScrollRestoration />
+        <ScrollRestoration storageKey={SCROLL_STORAGE_KEY} />
         <Scripts />
       </body>
     </html>
   );
 }
 
+const SCROLL_STORAGE_KEY = "scroll-positions";
+
+/**
+ * WebKit restores its own position for a reloaded or revisited entry after ScrollRestoration's script has scrolled, and the entry was "manual" while the page was open, so the position it restores is the top.
+ * So once hydrated, a page left at the top that has a saved position is scrolled there again.
+ */
+function useWebKitScrollFix() {
+  useEffect(() => {
+    const [visit] = performance.getEntriesByType("navigation");
+    if (
+      !(visit instanceof PerformanceNavigationTiming) ||
+      (visit.type !== "reload" && visit.type !== "back_forward") ||
+      window.scrollY !== 0
+    )
+      return;
+    try {
+      const saved: Record<string, number> = JSON.parse(
+        sessionStorage.getItem(SCROLL_STORAGE_KEY) ?? "{}",
+      );
+      const key = (window.history.state as { key?: string } | null)?.key;
+      const y = key === undefined ? undefined : saved[key];
+      if (typeof y === "number")
+        window.scrollTo({ top: y, behavior: "instant" });
+    } catch {
+      /* storage may be unavailable */
+    }
+  }, []);
+}
+
 export default function App() {
   useEffect(() => initTheme(), []);
+  useWebKitScrollFix();
 
   return (
     <>
