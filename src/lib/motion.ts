@@ -1,4 +1,4 @@
-import { cssSpring, type Spring } from "./spring.ts";
+import { type SpringOptions, spring } from "motion";
 
 /**
  * The site's spring constants.
@@ -15,10 +15,10 @@ export const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /** Display text (the largest type) sliding up into place behind its mask. */
-const RISE = { stiffness: 60, damping: 18 } as const satisfies Spring;
+const RISE = { stiffness: 60, damping: 18 } as const satisfies SpringOptions;
 
 /** A block of body content entering when its page mounts. */
-const ENTER = { stiffness: 70, damping: 20 } as const satisfies Spring;
+const ENTER = { stiffness: 70, damping: 20 } as const satisfies SpringOptions;
 
 /** Live cursor tracking: stiff enough to feel attached to the pointer. */
 export const FOLLOW = { stiffness: 160, damping: 20 } as const;
@@ -41,15 +41,14 @@ export const PAGE_FADE = {
 } as const;
 
 /** Hover on a control: a small overshoot, then rest. */
-const HOVER = { stiffness: 300, damping: 24 } as const satisfies Spring;
+const HOVER = { stiffness: 300, damping: 24 } as const satisfies SpringOptions;
 
 /** A press: stiff, so the control responds immediately. */
-const PRESS = { stiffness: 900, damping: 50 } as const satisfies Spring;
+const PRESS = { stiffness: 900, damping: 50 } as const satisfies SpringOptions;
 
 /**
- * The springs CSS uses, as custom properties (index.css reads.
- * --spring-<name> and --spring-<name>-ms), so a CSS entrance or hover and a
- * Motion spring share one definition.
+ * The springs CSS uses, as custom properties (index.css reads --spring-<name>), so a CSS entrance or hover and a Motion spring share one definition.
+ * Each value is a duration and a linear() easing, so it fills the duration and easing of a transition or animation shorthand.
  * The build sets them on <body> (vite.config.ts), because a page is painted and its entrance animations start before any script runs.
  * On <body>, not <html>: they are kilobytes long, and before <head> they would push the page's charset declaration past where a browser looks for it.
  */
@@ -62,9 +61,9 @@ export function cssSprings(): string {
       ["press", PRESS],
     ] as const
   )
-    .map(([name, spring]) => {
-      const { easing, duration } = cssSpring(spring);
-      return `--spring-${name}: ${easing}; --spring-${name}-ms: ${duration}ms`;
-    })
+    .map(
+      ([name, options]) =>
+        `--spring-${name}: ${spring({ keyframes: [0, 1], ...options })}`,
+    )
     .join("; ");
 }

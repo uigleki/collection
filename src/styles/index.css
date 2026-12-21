@@ -545,20 +545,25 @@ a:focus-visible .link-draw {
 @media (prefers-reduced-motion: no-preference) {
   .icon-button,
   .pill {
-    transition-property: border-color, color, opacity, scale;
-    transition-duration: 0.3s, 0.3s, 0.3s, var(--spring-hover-ms, 0.3s);
-    transition-timing-function: ease, ease, ease, var(--spring-hover, ease);
+    transition:
+      border-color 0.3s,
+      color 0.3s,
+      opacity 0.3s,
+      scale var(--spring-hover, 0.3s ease);
   }
   .icon-button:active,
   .pill:active {
-    transition-duration: 0.3s, 0.3s, 0.3s, var(--spring-press-ms, 0.1s);
-    transition-timing-function: ease, ease, ease, var(--spring-press, ease);
+    transition:
+      border-color 0.3s,
+      color 0.3s,
+      opacity 0.3s,
+      scale var(--spring-press, 0.1s ease);
   }
   .glyph {
     transition:
       opacity 0.3s,
-      rotate var(--spring-hover-ms, 0.3s) var(--spring-hover, ease),
-      scale var(--spring-hover-ms, 0.3s) var(--spring-hover, ease);
+      rotate var(--spring-hover, 0.3s ease),
+      scale var(--spring-hover, 0.3s ease);
   }
   .link-draw {
     transition: background-size 0.45s var(--ease-out-quint);
@@ -672,12 +677,10 @@ a:focus-visible .link-draw {
    animation. */
 @media (prefers-reduced-motion: no-preference) {
   .rise {
-    animation: rise var(--spring-rise-ms, 1s) var(--spring-rise, ease-out)
-      var(--at, 0ms) both;
+    animation: rise var(--spring-rise, 1s ease-out) var(--at, 0ms) both;
   }
   .enter {
-    animation: enter var(--spring-enter-ms, 0.8s) var(--spring-enter, ease-out)
-      var(--at, 0ms) both;
+    animation: enter var(--spring-enter, 0.8s ease-out) var(--at, 0ms) both;
   }
   @supports (animation-timeline: view()) {
     .reveal,
