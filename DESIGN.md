@@ -22,7 +22,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - The moon's reflection comes from wave facets that reflect it toward the camera, so it narrows toward the horizon.
   The sea moves on its own clock, independent of scrolling.
 - The CSS poster shows first and the sky fades in over it; there is no loader.
-  Without a GPU the poster stays; when frames run late, the sky lowers its resolution.
+  Without a GPU the poster stays.
 - The end of the page is calm, with no climax effect.
 
 ## Content

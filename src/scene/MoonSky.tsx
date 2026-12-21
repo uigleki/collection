@@ -2,7 +2,6 @@ import { Mesh, Program, Renderer, Triangle } from "ogl";
 import { useEffect, useRef } from "react";
 import { FULL_NIGHT, terminator } from "@/lib/moon.ts";
 import { reducedMotion } from "@/lib/motion.ts";
-import { governor } from "./governor.ts";
 import { ease, sky } from "./skyState.ts";
 
 /**
@@ -275,7 +274,6 @@ export function MoonSky() {
     const el = host.current;
     if (!el) return;
 
-    const maxDpr = Math.min(window.devicePixelRatio, 1.75);
     const canvas = document.createElement("canvas");
     const contextAttributes = {
       alpha: false,
@@ -297,7 +295,7 @@ export function MoonSky() {
       return;
     const renderer = new Renderer({
       canvas,
-      dpr: maxDpr,
+      dpr: Math.min(window.devicePixelRatio, 1.75),
       ...contextAttributes,
     });
     const gl = renderer.gl;
@@ -334,7 +332,6 @@ export function MoonSky() {
     // `stale`: the canvas no longer matches the uniforms.
     // A frame with no change is not drawn again; with reduced motion that is nearly every frame.
     let stale = true;
-    let drew = false;
     const set = <K extends PropertyKey>(
       on: Record<K, number>,
       key: K,
@@ -347,7 +344,6 @@ export function MoonSky() {
     const draw = () => {
       renderer.render({ scene: mesh });
       stale = false;
-      drew = true;
     };
     const size = () => {
       renderer.setSize(el.clientWidth, el.clientHeight);
@@ -360,8 +356,6 @@ export function MoonSky() {
       // Observers run after this frame's draw: without a draw of its own, the frame would show the cleared canvas.
       draw();
     };
-    // The render scale adapts to this machine's frame times (governor.ts)
-    const renderScale = governor({ max: maxDpr, min: Math.min(maxDpr, 0.6) });
     resize();
 
     // The canvas fades in over the static `.poster` background once, at the start of the visit.
@@ -384,15 +378,8 @@ export function MoonSky() {
     let night = 1;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      const ms = now - last;
-      const dt = Math.min(ms / 1000, 0.1);
+      const dt = Math.min((now - last) / 1000, 0.1);
       last = now;
-      // Only frames that drew are timed: others do not measure render cost.
-      if (drew && renderScale.frame(ms)) {
-        renderer.dpr = renderScale.scale;
-        size();
-      }
-      drew = false;
       // Reduced motion: the wave and star time stops and values jump to their targets, but the moon still shows the phase for the current scroll position.
       const still = reduced.matches;
 
