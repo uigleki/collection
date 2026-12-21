@@ -15,8 +15,11 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 import type {
   PageMeta,
   ReviewPoint,
+  RichText,
+  Span,
   WhyConcept,
   WhyData,
+  WhyPoint,
   WhySection,
 } from "../data/types.ts";
 
@@ -56,26 +59,41 @@ const OTHER_SECTIONS = new Set(["Documentation", "License"]);
 const flat = (value: string) => value.replace(/\s*\n\s*/g, " ");
 
 /**
- * Inline text with its strong emphasis kept as `**…**`, the only inline mark the site renders (src/lib/emphasis.tsx).
- * Italics apply only to whole paragraphs (the epigraph, the sign-off), never to part of one, so their markers are dropped.
+ * Inline text as runs, each marked when it is inside strong emphasis.
+ * Italics apply only to whole paragraphs (the epigraph, the sign-off), never to part of one, so they are not marked.
  */
-function markup(nodes: readonly PhrasingContent[], strong = true): string {
-  return nodes
-    .map((node) => {
-      if (node.type === "text") return flat(node.value);
-      if (node.type === "break") return " ";
-      if (node.type === "emphasis") return markup(node.children, strong);
-      if (node.type === "strong") {
-        const inner = markup(node.children, strong);
-        return strong ? `**${inner}**` : inner;
-      }
-      throw new Error(`content: no way to typeset inline ${node.type}`);
-    })
-    .join("");
+function rich(nodes: readonly PhrasingContent[], strong = false): Span[] {
+  const spans: Span[] = [];
+  const add = ({ text, strong }: Span) => {
+    const last = spans.at(-1);
+    if (last && last.strong === strong) last.text += text;
+    else spans.push(strong ? { text, strong } : { text });
+  };
+  const own = (text: string) => add(strong ? { text, strong } : { text });
+  for (const node of nodes) {
+    if (node.type === "text") own(flat(node.value));
+    else if (node.type === "break") own(" ");
+    else if (node.type === "emphasis") rich(node.children, strong).forEach(add);
+    else if (node.type === "strong") rich(node.children, true).forEach(add);
+    else throw new Error(`content: no way to typeset inline ${node.type}`);
+  }
+  return spans;
 }
 
-/** The text of the nodes with every emphasis marker removed. */
-const plain = (nodes: readonly PhrasingContent[]) => markup(nodes, false);
+/** The text of the nodes, without its emphasis. */
+const plain = (nodes: readonly PhrasingContent[]) =>
+  rich(nodes)
+    .map((span) => span.text)
+    .join("");
+
+/** The runs with the whitespace at either end removed. */
+function trimmed(spans: Span[]): RichText {
+  const first = spans[0];
+  if (first) first.text = first.text.trimStart();
+  const last = spans.at(-1);
+  if (last) last.text = last.text.trimEnd();
+  return spans.filter((span) => span.text !== "");
+}
 
 const parse = (md: string): RootContent[] =>
   fromMarkdown(md).children.filter((node) => node.type !== "html");
@@ -124,32 +142,44 @@ export function parseReadme(md: string): Readme {
 }
 
 /**
- * A paragraph that starts with a bold label and a colon: **The trick**: … `strong` is whether the text after the colon keeps its own bold markers.
+ * A paragraph that starts with a bold label and a colon: **The trick**: …
+ * Returns the label and the inline content after the colon.
  */
-function labeled(node: Paragraph, strong = true): ReviewPoint | null {
+function labeled(
+  node: Paragraph,
+): { label: string; rest: PhrasingContent[] } | null {
   const [label, next, ...rest] = node.children;
   if (label?.type !== "strong" || next?.type !== "text") return null;
   if (!next.value.startsWith(":")) return null;
-  const text = markup(
-    [{ ...next, value: next.value.slice(1) }, ...rest],
-    strong,
-  );
-  return { label: plain(label.children), text: text.trim() };
+  return {
+    label: plain(label.children),
+    rest: [{ ...next, value: next.value.slice(1) }, ...rest],
+  };
+}
+
+/** A labeled paragraph of a review, as plain text. */
+function reviewPoint(node: Paragraph): ReviewPoint | null {
+  const found = labeled(node);
+  return found && { label: found.label, text: plain(found.rest).trim() };
+}
+
+/** A labeled paragraph of the essay, keeping its bold runs. */
+function whyPoint(node: Paragraph): WhyPoint | null {
+  const found = labeled(node);
+  return found && { label: found.label, text: trimmed(rich(found.rest)) };
 }
 
 function point(item: ListItem): ReviewPoint {
   const [para, ...rest] = item.children;
   const found =
-    para?.type === "paragraph" && rest.length === 0
-      ? labeled(para, false)
-      : null;
+    para?.type === "paragraph" && rest.length === 0 ? reviewPoint(para) : null;
   if (!found) throw new Error("content: a review point is **Label**: text");
   return found;
 }
 
 /** A bold label and its colon with no text after: the heading of a list. */
 function listHeading(node: RootContent): string | null {
-  const found = node.type === "paragraph" ? labeled(node, false) : null;
+  const found = node.type === "paragraph" ? reviewPoint(node) : null;
   return found?.text === "" ? found.label : null;
 }
 
@@ -234,15 +264,15 @@ function section({
     (part): WhyConcept => ({
       title: part.title,
       explanation: paragraphs(part.body, part.title).map(
-        (p) => labeled(p) ?? markup(p.children),
+        (p) => whyPoint(p) ?? rich(p.children),
       ),
     }),
   );
   return {
     title,
-    intro: markup(intro.children),
+    intro: rich(intro.children),
     concepts,
-    outro: markup(outro.children),
+    outro: rich(outro.children),
   };
 }
 
@@ -268,7 +298,7 @@ export function parseWhy(md: string): Why {
   if (before.length > 0 || !first || !last)
     throw new Error("content: the essay is an opening, arguments, a close");
   const lines = (part: { title: string; body: RootContent[] }) =>
-    paragraphs(part.body, part.title).map((p) => markup(p.children));
+    paragraphs(part.body, part.title).map((p) => rich(p.children));
 
   return {
     meta: { title: plain(head.children), description, footer },

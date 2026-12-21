@@ -171,31 +171,45 @@ describe("parseWhy", () => {
 
   it("takes the opening from the first chapter and the closing from the last", () => {
     expect(why.data.opening).toEqual([
-      "**If we're here to experience beauty, what beauty is worth our finite time?**",
-      "These works. Only these.",
+      [
+        {
+          text: "If we're here to experience beauty, what beauty is worth our finite time?",
+          strong: true,
+        },
+      ],
+      [{ text: "These works. Only these." }],
     ]);
-    expect(why.data.closing).toEqual(["They did. They're here."]);
+    expect(why.data.closing).toEqual([[{ text: "They did. They're here." }]]);
   });
 
   it("reads each chapter between them as a section, its last paragraph the outro", () => {
     expect(why.data.sections).toEqual([
       {
         title: "The Shortcuts to False Impact",
-        intro:
-          "Most acclaimed works achieve their effect through psychological exploitation.",
+        intro: [
+          {
+            text: "Most acclaimed works achieve their effect through psychological exploitation.",
+          },
+        ],
         concepts: [
           {
             title: "Negativity Bias",
             explanation: [
-              "Humans evolved to remember threats.",
+              [{ text: "Humans evolved to remember threats." }],
               {
                 label: "The trick",
-                text: "Kill the beloved character. **Life affirms itself through creation, not destruction.**",
+                text: [
+                  { text: "Kill the beloved character. " },
+                  {
+                    text: "Life affirms itself through creation, not destruction.",
+                    strong: true,
+                  },
+                ],
               },
             ],
           },
         ],
-        outro: "Not what haunts you, but what heals you.",
+        outro: [{ text: "Not what haunts you, but what heals you." }],
       },
     ]);
   });

@@ -71,20 +71,35 @@ export interface Track extends Titled {
   artistLang?: TitleLang;
 }
 
+/** A run of the essay's text, and whether the essay sets it in bold. */
+export interface Span {
+  text: string;
+  strong?: true;
+}
+
+/** A paragraph of the essay as runs of text: bold is the only inline mark the site renders. */
+export type RichText = readonly Span[];
+
+/** A paragraph that starts with a bold label: **The trick**: … */
+export interface WhyPoint {
+  label: string;
+  text: RichText;
+}
+
 export interface WhyConcept {
   title: string;
-  readonly explanation: readonly (string | ReviewPoint)[];
+  readonly explanation: readonly (RichText | WhyPoint)[];
 }
 
 export interface WhySection {
   title: string;
-  intro: string;
+  intro: RichText;
   readonly concepts: readonly WhyConcept[];
-  outro: string;
+  outro: RichText;
 }
 
 export interface WhyData {
-  readonly opening: readonly string[];
+  readonly opening: readonly RichText[];
   readonly sections: readonly WhySection[];
-  readonly closing: readonly string[];
+  readonly closing: readonly RichText[];
 }

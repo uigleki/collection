@@ -1,6 +1,5 @@
-import type { ReviewPoint } from "@/data/types.ts";
-import { data, meta } from "@/data/why.ts";
-import { renderEmphasis } from "@/lib/emphasis.tsx";
+import type { RichText, WhyPoint } from "@/data/types.ts";
+import { data, meta, textOf } from "@/data/why.ts";
 import { FULL_NIGHT } from "@/lib/moon.ts";
 import { useSky } from "@/lib/sky.ts";
 import { usePage } from "@/lib/usePage.ts";
@@ -28,11 +27,11 @@ export function Why() {
       <div className="mt-8 space-y-6">
         {data.opening.map((line, i) => (
           <p
-            key={line}
+            key={textOf(line)}
             className="enter text-lead leading-relaxed"
             style={{ "--at": `${200 + i * 100}ms` }}
           >
-            {renderEmphasis(line)}
+            <Rich text={line} />
           </p>
         ))}
       </div>
@@ -42,7 +41,9 @@ export function Why() {
           <h2 className="max-w-xl text-title font-light tracking-tight">
             {section.title}
           </h2>
-          <p className="mt-4 text-body text-muted">{section.intro}</p>
+          <p className="mt-4 text-body text-muted">
+            <Rich text={section.intro} />
+          </p>
 
           <div className="mt-12 space-y-14">
             {section.concepts.map((concept) => (
@@ -50,12 +51,12 @@ export function Why() {
                 <h3 className="text-lead font-medium">{concept.title}</h3>
                 <div className="mt-4 space-y-4">
                   {concept.explanation.map((item) =>
-                    typeof item === "string" ? (
-                      <p key={item} className="text-body text-muted">
-                        {renderEmphasis(item)}
-                      </p>
-                    ) : (
+                    "label" in item ? (
                       <LabeledPoint key={item.label} point={item} />
+                    ) : (
+                      <p key={textOf(item)} className="text-body text-muted">
+                        <Rich text={item} />
+                      </p>
                     ),
                   )}
                 </div>
@@ -64,15 +65,15 @@ export function Why() {
           </div>
 
           <p className="reveal-fade mt-14 text-center text-lead text-muted italic">
-            {section.outro}
+            <Rich text={section.outro} />
           </p>
         </section>
       ))}
 
       <div className="mt-28 space-y-6 md:mt-36">
         {data.closing.map((line) => (
-          <p key={line} className="reveal text-lead leading-relaxed">
-            {renderEmphasis(line)}
+          <p key={textOf(line)} className="reveal text-lead leading-relaxed">
+            <Rich text={line} />
           </p>
         ))}
       </div>
@@ -84,11 +85,23 @@ export function Why() {
   );
 }
 
-function LabeledPoint({ point }: { point: ReviewPoint }) {
+function Rich({ text }: { text: RichText }) {
+  return text.map((span, i) =>
+    span.strong ? (
+      <strong key={i} className="font-medium text-foreground">
+        {span.text}
+      </strong>
+    ) : (
+      span.text
+    ),
+  );
+}
+
+function LabeledPoint({ point }: { point: WhyPoint }) {
   return (
     <p className="text-body text-muted">
       <strong className="font-medium text-foreground">{point.label}: </strong>
-      {renderEmphasis(point.text)}
+      <Rich text={point.text} />
     </p>
   );
 }
