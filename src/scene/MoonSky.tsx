@@ -283,6 +283,11 @@ export function MoonSky() {
       // One triangle, no depth test: a depth buffer would be tens of MB of VRAM cleared every frame for nothing.
       // The COLOR clear stays — on tiled mobile GPUs it is what lets the driver skip loading the previous frame back into tile memory.
       depth: false,
+      // Software rasterizers (SwiftShader, llvmpipe: headless CI, VMs without a GPU) would use up the main thread rendering this every frame, so those machines get the static `.poster` background.
+      // Tests that need the canvas opt back in with ?gl.
+      failIfMajorPerformanceCaveat: !new URLSearchParams(location.search).has(
+        "gl",
+      ),
     };
     // Check for a context here, before creating the renderer: OGL logs a console error for a canvas with no WebGL, and falling back to the CSS `.poster` background is not an error.
     if (
@@ -296,19 +301,6 @@ export function MoonSky() {
       ...contextAttributes,
     });
     const gl = renderer.gl;
-
-    // Software rasterizers (SwiftShader, llvmpipe: headless CI, VMs without a GPU) would use up the main thread rendering this every frame.
-    // Those machines get the static `.poster` background instead.
-    // Tests that need the canvas opt back in with ?gl.
-    const dbg = gl.getExtension("WEBGL_debug_renderer_info");
-    const glName = String(
-      dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : "",
-    );
-    const software = /swiftshader|llvmpipe|software/i.test(glName);
-    if (software && !new URLSearchParams(location.search).has("gl")) {
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
-      return;
-    }
     el.appendChild(gl.canvas);
 
     const uniforms = {
