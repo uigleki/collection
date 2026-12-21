@@ -432,20 +432,8 @@ export function MoonSky() {
     };
     raf = requestAnimationFrame(frame);
 
-    const onVisibility = () => {
-      cancelAnimationFrame(raf);
-      if (!document.hidden) {
-        last = performance.now();
-        // A browser may discard the canvas contents of a hidden tab.
-        stale = true;
-        raf = requestAnimationFrame(frame);
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-
     return () => {
       cancelAnimationFrame(raf);
-      document.removeEventListener("visibilitychange", onVisibility);
       ro.disconnect();
       docRo.disconnect();
       gl.getExtension("WEBGL_lose_context")?.loseContext();

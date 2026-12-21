@@ -51,15 +51,6 @@ test.describe("sky with reduced motion", () => {
     await page.getByRole("button", { name: "Switch to day" }).click();
     await expect.poll(draws).toBeGreaterThan(settled);
   });
-
-  test("redraws on visibilitychange", async ({ page }) => {
-    const draws = await reducedMotionSky(page);
-    const settled = await draws();
-    await page.evaluate(() =>
-      document.dispatchEvent(new Event("visibilitychange")),
-    );
-    await expect.poll(draws).toBeGreaterThan(settled);
-  });
 });
 
 test("logs no error when WebGL is unavailable", async ({ page }) => {
