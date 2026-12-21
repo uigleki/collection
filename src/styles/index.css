@@ -301,11 +301,6 @@ a:focus-visible .link-draw {
     color 0.3s,
     opacity 0.3s;
 }
-.icon-button:focus-visible,
-.pill:focus-visible {
-  border-color: var(--color-border);
-}
-
 .icon-button {
   display: flex;
   height: var(--control-size);
@@ -315,6 +310,7 @@ a:focus-visible .link-draw {
   backdrop-filter: blur(8px);
 }
 .icon-button:focus-visible {
+  border-color: var(--color-border);
   color: var(--color-foreground);
   scale: 1.1;
 }
@@ -392,6 +388,7 @@ a:focus-visible .link-draw {
   backdrop-filter: blur(4px);
 }
 .pill:focus-visible {
+  border-color: var(--color-border);
   scale: 1.04;
 }
 
