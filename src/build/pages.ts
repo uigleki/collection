@@ -121,9 +121,7 @@ function cspMeta(html: string): string {
     "base-uri 'none'",
     "form-action 'none'",
     "object-src 'none'",
-    // The site never passes a string to innerHTML or another DOM sink: the page is React and a shader, and neither writes markup.
-    // With this directive such a call throws, so DOM-sink XSS is blocked by the browser instead of having to be audited for.
-    "require-trusted-types-for 'script'",
+    // No require-trusted-types-for: React renders the document's inline scripts, and when a hydration mismatch makes it render the document again on the client, it writes them through innerHTML.
   ].join("; ");
   return `<meta http-equiv="Content-Security-Policy" content="${csp}"/>`;
 }

@@ -109,6 +109,23 @@ test.describe("built site", () => {
     expect(violations).toEqual([]);
   });
 
+  // A translation tool or extension that edits the text before hydration makes React render the whole document again on the client.
+  test("a page whose text changed before hydration still renders", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      new MutationObserver((_, observer) => {
+        const h1 = document.querySelector("h1");
+        if (!h1) return;
+        h1.append(" (translated)");
+        observer.disconnect();
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto("/why");
+    await page.waitForFunction(() => history.scrollRestoration === "manual");
+    await expect(heading(page, "Why These Works")).toBeVisible();
+  });
+
   test("every URL in sitemap.xml resolves to a page", async ({ page }) => {
     const paths = [...dist("sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map(
       (m) => new URL(m[1] ?? "").pathname,
