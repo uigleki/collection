@@ -77,7 +77,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - Platform code follows <https://github.com/GoogleChrome/modern-web-guidance>; `pnpx modern-web-guidance legacy-scan .` reports no findings.
 - Browser support: Baseline widely available features need no fallback.
   Newer features are progressive enhancements; where one carries function rather than decoration, the site ships its own small fallback (as `src/lib/interest.ts` does for interest invokers) and loads no polyfill that would need the CSP loosened.
-- A link prefetches its page's code on hover, focus or touch, and a page with a back button prefetches the home page's; nothing is prefetched under Save-Data.
+- A link prefetches its page's code on hover, focus or touch; nothing is prefetched under Save-Data.
 - Zero axe violations in both themes and full keyboard access, alongside the budgets in `lighthouserc.json`.
   After changing the shader or the entry bundle, run `pnpm run lighthouse`.
 - The site stays free of loaders, scroll-jacking, autoplay audio, cookie banners and trackers.
