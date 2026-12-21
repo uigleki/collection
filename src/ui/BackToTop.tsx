@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
-import { scrollToTop } from "@/lib/scroll.ts";
+import { reducedMotion } from "@/lib/motion.ts";
 import { HintButton } from "./HintButton.tsx";
 import { Icon } from "./Icon.tsx";
 
 // The button becomes inert at the top of the page, which would drop its focus to the document body.
 // Focus goes to the current page's h1 instead, where the reader now is.
 function backToTop() {
-  scrollToTop();
+  window.scrollTo({
+    top: 0,
+    behavior: reducedMotion().matches ? "instant" : "smooth",
+  });
   document
     .querySelector<HTMLElement>("[data-page-layer]:not([inert]) h1")
     ?.focus({ preventScroll: true });
