@@ -10,7 +10,6 @@ import {
   useLocation,
   useNavigate,
   useNavigationType,
-  useParams,
 } from "react-router";
 import { workPath } from "@/data/site.ts";
 import type { Work } from "@/data/types.ts";
@@ -21,10 +20,10 @@ import {
   workBySlug,
 } from "@/data/works.ts";
 import { MOVE } from "@/lib/motion.ts";
+import { PageHead, usePage } from "@/lib/page.tsx";
 import { useSky } from "@/lib/sky.ts";
 import { type Step, stepOf } from "@/lib/step.ts";
 import { useKeydown } from "@/lib/useKeydown.ts";
-import { usePage } from "@/lib/usePage.ts";
 import { Cover } from "@/ui/Cover.tsx";
 import { Chevron } from "@/ui/Icon.tsx";
 import { Line } from "@/ui/Line.tsx";
@@ -32,7 +31,8 @@ import { EdgeButton, PageNav } from "@/ui/PageNav.tsx";
 import { NotFound } from "../NotFound.tsx";
 
 export function WorkPage() {
-  const { slug = "" } = useParams();
+  // The route's path is the work's own (src/app/routes.ts).
+  const slug = useLocation().pathname.split("/")[2] ?? "";
   const entry = workBySlug.get(slug);
 
   if (!entry) return <NotFound />;
@@ -44,7 +44,7 @@ function WorkPageBody({ entry }: { entry: WorkEntry }) {
   const navigate = useNavigate();
   const { work, night } = entry;
   const { title, slug, lang, accent } = work;
-  const h1 = usePage(title);
+  const h1 = usePage();
   const { prev, next } = neighbors(slug);
   const sides = [
     [-1, prev],
@@ -96,6 +96,7 @@ function WorkPageBody({ entry }: { entry: WorkEntry }) {
       style={{ "--work-accent": accent }}
       className="relative mx-auto max-w-6xl touch-pan-y px-5 md:px-12"
     >
+      <PageHead name={title} />
       <PageNav>
         {sides.map(([step, to]) =>
           to ? (
@@ -254,4 +255,4 @@ const SLIDE = {
   exit: (step: Step) => ({ x: -step * slideDistance() }),
 };
 
-export { WorkPage as Component };
+export default WorkPage;

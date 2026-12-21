@@ -394,8 +394,10 @@ test.describe("work pages", () => {
     await expect(heading(page, HOME)).toBeAttached();
 
     await page.unroute(chunk);
-    await reload(page);
+    // The reload cancels the pending chunk request, and React Router answers the failed import with a second reload, which would abort page.reload().
+    await page.evaluate(() => location.reload());
     await expect(heading(page, "少女終末旅行")).toBeVisible();
+    await page.waitForFunction(() => history.scrollRestoration === "manual");
     expect(await settledScrollY(page)).toBe(0);
   });
 
@@ -442,13 +444,16 @@ test.describe("work pages", () => {
   }) => {
     // The system scheme is dark (playwright.config.ts)
     await page.goto("/");
-    const scheme = page.locator('meta[name="color-scheme"]');
+    const root = page.locator("html");
     await page.getByRole("button", { name: "Switch to day" }).click();
-    await expect(scheme).toHaveAttribute("content", "light");
+    await expect(root).toHaveCSS("color-scheme", "light");
     await page.reload();
-    await expect(scheme).toHaveAttribute("content", "light");
+    await expect(root).toHaveCSS("color-scheme", "light");
+    // A stored choice changes the color metas before hydration; React must still find them instead of adding copies.
+    await expect(page.locator('meta[name="color-scheme"]')).toHaveCount(1);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
     await page.getByRole("button", { name: "Switch to night" }).click();
-    await expect(scheme).toHaveAttribute("content", "light dark");
+    await expect(root).toHaveCSS("color-scheme", "light dark");
     expect(await page.evaluate(() => localStorage.getItem("theme"))).toBeNull();
     await page.emulateMedia({ colorScheme: "light" });
     await expectTheme(page, "light");

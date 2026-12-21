@@ -1,5 +1,5 @@
 import { sections } from "@/data/works.ts";
-import { usePage } from "@/lib/usePage.ts";
+import { PageHead, usePage } from "@/lib/page.tsx";
 import { CategoryHeading } from "./CategoryHeading.tsx";
 import { ClosingSection } from "./ClosingSection.tsx";
 import { EpigraphSection } from "./EpigraphSection.tsx";
@@ -12,6 +12,7 @@ export function Home() {
 
   return (
     <main id="main" className="relative">
+      <PageHead />
       <Hero h1={h1} />
 
       <div className="scrim">
@@ -39,4 +40,4 @@ export function Home() {
   );
 }
 
-export { Home as Component };
+export default Home;

@@ -1,10 +1,11 @@
 import { Link } from "react-router";
+import { PageHead, usePage } from "@/lib/page.tsx";
+import { prefetch } from "@/lib/prefetch.ts";
 import { useSky } from "@/lib/sky.ts";
-import { usePage } from "@/lib/usePage.ts";
 import { MessagePage } from "@/ui/MessagePage.tsx";
 
 export function NotFound() {
-  const h1 = usePage("Not found");
+  const h1 = usePage();
 
   useSky({ dim: 0.4, night: 1 });
 
@@ -14,11 +15,16 @@ export function NotFound() {
       title="Nothing stands here."
       message="Whatever stood here has set below the horizon."
     >
-      <Link to="/" className="pill mt-10 text-body hover:text-accent">
+      <PageHead name="Not found" canonical={false} />
+      <Link
+        prefetch={prefetch}
+        to="/"
+        className="pill mt-10 text-body hover:text-accent"
+      >
         Return to the collection
       </Link>
     </MessagePage>
   );
 }
 
-export { NotFound as Component };
+export default NotFound;

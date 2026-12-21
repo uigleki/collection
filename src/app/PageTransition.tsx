@@ -74,7 +74,7 @@ const animatedByBrowser = new Set<string>();
 
 /**
  * Record which history changes the browser animated itself.
- * Must be called before the router is created (main.tsx): window listeners run in the order they were added, and React renders the new page inside the router's listener, so a listener added later would run after that render.
+ * Must be called before the router is created (entry.client.tsx): window listeners run in the order they were added, and React renders the new page inside the router's listener, so a listener added later would run after that render.
  */
 export function trackBrowserTransitions(): void {
   window.addEventListener(

@@ -1,8 +1,8 @@
 import { contentLicense } from "@/data/site.ts";
 import { allWorks } from "@/data/works.ts";
 import { coverFor } from "@/lib/covers.ts";
+import { PageHead, usePage } from "@/lib/page.tsx";
 import { useSky } from "@/lib/sky.ts";
-import { usePage } from "@/lib/usePage.ts";
 import { TextPage } from "@/ui/TextPage.tsx";
 
 // Built by iterating allWorks in collection order and looking up each work's cover, not by reading the generated covers file.
@@ -16,12 +16,13 @@ const CREDITED = allWorks.flatMap(({ work }) => {
  * The colophon page: credits for the cover art sources, the fonts and the libraries.
  */
 export function Credits() {
-  const h1 = usePage("Colophon");
+  const h1 = usePage();
 
   useSky({ dim: 0.75 });
 
   return (
     <TextPage>
+      <PageHead name="Colophon" />
       <h1
         ref={h1}
         tabIndex={-1}
@@ -119,4 +120,4 @@ export function Credits() {
   );
 }
 
-export { Credits as Component };
+export default Credits;

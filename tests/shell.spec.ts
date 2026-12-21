@@ -13,21 +13,24 @@ import {
   test,
 } from "./helpers.ts";
 
-// dist/ is what the preview server is already serving (see playwright.config).
+// dist/client/ is what the preview server is already serving (see playwright.config).
 const dist = (file: string) =>
-  readFileSync(resolve(import.meta.dirname, "..", "dist", file), "utf8");
+  readFileSync(
+    resolve(import.meta.dirname, "..", "dist", "client", file),
+    "utf8",
+  );
 
 /**
- * The response headers are in dist/_headers, which only Cloudflare applies: vite preview ignores the file.
+ * The response headers are in dist/client/_headers, which only Cloudflare applies: vite preview ignores the file.
  * So these tests read the headers from the build and add them to the page responses themselves.
  * Otherwise a wrong header would fail only in production, unnoticed.
  */
 test.describe("built site", () => {
-  /** The headers in the `/*` section of dist/_headers: sent with every page. */
+  /** The headers in the `/*` section of _headers: sent with every page. */
   const edgeHeaders = () => {
     const lines = dist("_headers").split("\n");
     const start = lines.indexOf("/*");
-    if (start === -1) throw new Error("no /* section in dist/_headers");
+    if (start === -1) throw new Error("no /* section in _headers");
     const headers: Record<string, string> = {};
     for (const line of lines.slice(start + 1)) {
       if (!line.startsWith("  ")) break; // the section ends at the next path
@@ -35,19 +38,31 @@ test.describe("built site", () => {
       const name = line.slice(0, at).trim().toLowerCase();
       if (name) headers[name] = line.slice(at + 1).trim();
     }
-    if (!headers["content-security-policy"])
-      throw new Error("no Content-Security-Policy in dist/_headers");
     return headers;
+  };
+
+  /** A built page's Content-Security-Policy, from its <meta> element. */
+  const pageCsp = (path: string) => {
+    const csp = dist(pageFile(path)).match(
+      /<meta http-equiv="Content-Security-Policy" content="([^"]+)"/,
+    )?.[1];
+    if (!csp) throw new Error(`no Content-Security-Policy in ${path}`);
+    return csp;
   };
 
   // A work page and the home page: together they use every kind of resource the Content-Security-Policy has to allow.
   const VISITS = ["/works/bakemonogatari", "/"] as const;
 
   test("the CSP has no 'unsafe-' source except for style attributes", () => {
-    const unsafe = edgeHeaders()
-      ["content-security-policy"]?.split("; ")
-      .filter((directive) => directive.includes("'unsafe-"));
-    expect(unsafe).toEqual(["style-src-attr 'unsafe-inline'"]);
+    for (const path of VISITS) {
+      const unsafe = pageCsp(path)
+        .split("; ")
+        .filter((directive) => directive.includes("'unsafe-"));
+      expect(unsafe, path).toEqual(["style-src-attr 'unsafe-inline'"]);
+    }
+    expect(edgeHeaders()["content-security-policy"]).toBe(
+      "frame-ancestors 'none'",
+    );
   });
 
   test("pages load with no CSP violation under the production headers", async ({
@@ -122,7 +137,7 @@ test.describe("built site", () => {
 });
 
 /**
- * Every page is prerendered to its own HTML file at build time (vite.config.ts), so it can be read before its script runs.
+ * Every page is prerendered to its own HTML file at build time (react-router.config.ts), so it can be read before its script runs.
  * On a phone that can be seconds before the script has been parsed.
  */
 test.describe("prerendered pages", () => {
@@ -140,12 +155,9 @@ test.describe("prerendered pages", () => {
     expect(covers.length).toBeGreaterThan(0);
     for (const { slug } of covers) {
       const html = dist(pageFile(workPath(slug)));
-      const beforeScripts = html.slice(
-        0,
-        html.indexOf('<script type="module"'),
-      );
+      const beforeScripts = html.slice(0, html.indexOf("<script"));
       const preload = beforeScripts.match(
-        /<link rel="preload" as="image"[^>]* imagesrcset="([^"]+)"/,
+        /<link rel="preload" as="image"[^>]* imagesrcset="([^"]+)"/i,
       );
       const image = html.match(
         /<img[^>]* srcset="([^"]+)"[^>]* alt="Cover art of /i,

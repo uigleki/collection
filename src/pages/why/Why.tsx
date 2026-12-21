@@ -1,17 +1,18 @@
 import type { RichText, WhyPoint } from "@/data/types.ts";
 import { data, meta, textOf } from "@/data/why.ts";
 import { FULL_NIGHT } from "@/lib/moon.ts";
+import { PageHead, usePage } from "@/lib/page.tsx";
 import { useSky } from "@/lib/sky.ts";
-import { usePage } from "@/lib/usePage.ts";
 import { TextPage } from "@/ui/TextPage.tsx";
 
 export function Why() {
-  const h1 = usePage(meta.title);
+  const h1 = usePage();
 
   useSky({ dim: 0.75, night: FULL_NIGHT });
 
   return (
     <TextPage>
+      <PageHead name={meta.title} />
       <p className="enter text-center text-lead text-muted italic">
         {meta.description}
       </p>
@@ -106,4 +107,4 @@ function LabeledPoint({ point }: { point: WhyPoint }) {
   );
 }
 
-export { Why as Component };
+export default Why;

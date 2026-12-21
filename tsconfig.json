@@ -29,6 +29,7 @@
   },
   "include": [
     "playwright.config.ts",
+    "react-router.config.ts",
     "scripts",
     "src",
     "tests",

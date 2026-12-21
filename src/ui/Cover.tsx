@@ -1,7 +1,8 @@
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 import type { Work } from "@/data/types.ts";
 import { coverFor } from "@/lib/covers.ts";
 import { trackCover } from "@/lib/coverTransition.ts";
+import { useHydrated } from "@/lib/hydrated.ts";
 
 interface CoverProps {
   work: Work;
@@ -13,15 +14,6 @@ interface CoverProps {
 }
 
 const shown = new Set<string>();
-
-const noopSubscribe = () => () => {};
-/** True while prerendering and while hydrating; false in other renders. */
-const usePrerendered = () =>
-  useSyncExternalStore(
-    noopSubscribe,
-    () => false,
-    () => true,
-  );
 
 /**
  * A work's cover in its original colors: no filter and no tint (DESIGN.md).
@@ -38,7 +30,7 @@ export function Cover({
   const cover = coverFor(slug);
   // An image already shown during this visit is in memory, so it paints at once and gets no fade-in: a cover animating onto a work page must be sharp from the start.
   // A prerendered image gets no fade-in either: the browser started loading it before this code ran and may have finished (a load event that already fired is never delivered), and an image the reader can already see must not be hidden again.
-  const prerendered = usePrerendered();
+  const prerendered = !useHydrated();
   const [loaded, setLoaded] = useState(
     () => !!cover && (prerendered || shown.has(cover.url)),
   );

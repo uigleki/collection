@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { contentLicense } from "@/data/site.ts";
 import { displayLines, meta } from "@/data/why.ts";
+import { prefetch } from "@/lib/prefetch.ts";
 
 // The essay's last sentence, verbatim (displayLines, data/why.ts).
 // It answers the question the hero shows and repeats its wording.
@@ -24,7 +25,7 @@ export function ClosingSection() {
 
       <div className="absolute right-0 bottom-0 left-0 flex flex-wrap items-baseline justify-between gap-6 border-t border-border/60 pt-6 pb-10 text-caption text-muted">
         <p>
-          <Link to="/credits" className="link-draw">
+          <Link prefetch={prefetch} to="/credits" className="link-draw">
             Colophon
           </Link>
         </p>

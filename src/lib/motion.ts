@@ -49,21 +49,21 @@ const PRESS = { stiffness: 900, damping: 50 } as const satisfies SpringOptions;
 /**
  * The springs CSS uses, as custom properties (index.css reads --spring-<name>), so a CSS entrance or hover and a Motion spring share one definition.
  * Each value is a duration and a linear() easing, so it fills the duration and easing of a transition or animation shorthand.
- * The build sets them on <body> (vite.config.ts), because a page is painted and its entrance animations start before any script runs.
+ * The build sets them on <body> (src/app/root.tsx), because a page is painted and its entrance animations start before any script runs.
  * On <body>, not <html>: they are kilobytes long, and before <head> they would push the page's charset declaration past where a browser looks for it.
  */
-export function cssSprings(): string {
-  return (
-    [
-      ["rise", RISE],
-      ["enter", ENTER],
-      ["hover", HOVER],
-      ["press", PRESS],
-    ] as const
-  )
-    .map(
-      ([name, options]) =>
-        `--spring-${name}: ${spring({ keyframes: [0, 1], ...options })}`,
-    )
-    .join("; ");
+export function cssSprings(): Record<`--spring-${string}`, string> {
+  return Object.fromEntries(
+    (
+      [
+        ["rise", RISE],
+        ["enter", ENTER],
+        ["hover", HOVER],
+        ["press", PRESS],
+      ] as const
+    ).map(([name, options]) => [
+      `--spring-${name}`,
+      String(spring({ keyframes: [0, 1], ...options })),
+    ]),
+  );
 }

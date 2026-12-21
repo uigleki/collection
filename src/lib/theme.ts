@@ -3,8 +3,8 @@ import { sky } from "@/scene/skyState.ts";
 
 type Theme = "dark" | "light";
 
-// The page follows the system theme in CSS alone (index.css: color-scheme, light-dark()), and so do the browser-UI colors (index.html: the color-scheme and theme-color metas), with or without JavaScript.
-// Script is needed only for a visitor's choice, which overrides the system theme: the pre-paint script (index.html) applies a stored choice, and this module handles every later change, from the toggle or from another tab.
+// The page follows the system theme in CSS alone (index.css: color-scheme, light-dark()), and so do the browser-UI colors (root.tsx: the theme-color metas), with or without JavaScript.
+// Script is needed only for a visitor's choice, which overrides the system theme: the pre-paint script (root.tsx) applies a stored choice, and this module handles every later change, from the toggle or from another tab.
 // It also tells the sky, which CSS cannot reach, which theme is showing.
 
 const listeners = new Set<() => void>();
@@ -34,19 +34,17 @@ function apply(choice: Theme | null) {
   const root = document.documentElement;
   if (choice) root.dataset.theme = choice;
   else delete root.dataset.theme;
-  const scheme = document.querySelector<HTMLMetaElement>(
-    'meta[name="color-scheme"]',
-  );
-  if (scheme) scheme.content = choice ?? "light dark";
-  // Each theme-color meta applies to one system theme (its media query) and keeps its own color in data-color.
-  // A choice gives both the chosen theme's color, so the browser UI matches whatever the system theme is.
-  const metas = document.querySelectorAll<HTMLMetaElement>(
+  // Each theme-color meta holds one theme's color and applies under that system theme (its media query).
+  // A choice makes the chosen theme's meta apply under either system theme.
+  for (const meta of document.querySelectorAll<HTMLMetaElement>(
     'meta[name="theme-color"]',
-  );
-  const chosen = [...metas].find((m) => m.dataset.theme === choice);
-  for (const meta of metas) {
-    const color = (chosen ?? meta).dataset.color;
-    if (color) meta.content = color;
+  )) {
+    const theme = meta.dataset.theme;
+    meta.media = !choice
+      ? `(prefers-color-scheme: ${theme})`
+      : theme === choice
+        ? "all"
+        : "not all";
   }
   syncSky();
 }

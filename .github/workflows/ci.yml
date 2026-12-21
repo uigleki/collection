@@ -48,12 +48,12 @@ jobs:
       - name: Run E2E tests
         run: pnpm run test:e2e
 
-      # The E2E tests' web server builds dist/ first (playwright.config.ts), so the files deployed are the files tested.
+      # The E2E tests' web server builds dist/client/ first (playwright.config.ts), so the files deployed are the files tested.
       - name: Upload build artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
-          path: dist/
+          path: dist/client/
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}

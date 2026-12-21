@@ -9,7 +9,7 @@ export const origin = "https://spotless.pages.dev";
 
 /**
  * The fixed pages.
- * The sitemap lists them, and src/app/routes.tsx has a route for each.
+ * The sitemap lists them, and src/app/routes.ts has a route for each.
  * Work pages are not listed here: they are derived from the collection.
  */
 export const pages = [

@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { PrefetchPageLinks, useNavigate } from "react-router";
 import type { Work } from "@/data/types.ts";
+import { useHydrated } from "@/lib/hydrated.ts";
+import { prefetch } from "@/lib/prefetch.ts";
 import { useKeydown } from "@/lib/useKeydown.ts";
 import { HintButton } from "./HintButton.tsx";
 import { Chevron, Icon } from "./Icon.tsx";
@@ -16,6 +18,7 @@ const OPEN_HINT = '[popover="hint"]:popover-open';
  */
 export function PageNav({ children }: { children?: ReactNode }) {
   const navigate = useNavigate();
+  const hydrated = useHydrated();
 
   // Decide on the history index, not location.key: a replace navigation creates a new key but keeps idx 0 when the page was opened directly, and navigate(-1) from idx 0 would take the visitor off the site.
   const goBack = () => {
@@ -32,6 +35,9 @@ export function PageNav({ children }: { children?: ReactNode }) {
 
   return (
     <>
+      {/* Back usually leads to the home page, so its code is fetched while this page is open.
+          Only after hydration: the prerendered page cannot know whether the browser asks to save data. */}
+      {hydrated && prefetch !== "none" && <PrefetchPageLinks page="/" />}
       {/* clicking the empty side margins also goes back (for mouse users;
           keyboard users have the back button and Escape) */}
       {["left-0", "right-0"].map((side) => (
