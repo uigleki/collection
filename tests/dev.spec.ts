@@ -10,20 +10,24 @@ test("in development mode the cover transition still runs", async ({
   await page.goto("/");
   const link = row(page, "化物語");
   await link.scrollIntoViewIfNeeded();
-  const overlayFrames = await link.evaluate(async (el: HTMLElement) => {
-    const shown = () =>
-      !!document.querySelector(":popover-open img[alt='Cover art of 化物語']");
+  const widths = await link.evaluate(async (el: HTMLElement) => {
+    const moving = () =>
+      document.querySelector(":popover-open img[alt='Cover art of 化物語']");
     el.click();
     // The development server compiles the work page's code on the first visit, so the transition starts some frames after the click.
-    let frames = 0;
-    for (let i = 0; i < 600 && !(frames > 0 && !shown()); i++) {
+    const widths: number[] = [];
+    for (let i = 0; i < 600 && !(widths.length > 0 && !moving()); i++) {
       await new Promise(requestAnimationFrame);
-      if (shown()) frames++;
+      const cover = moving();
+      if (cover) widths.push(cover.getBoundingClientRect().width);
     }
-    return frames;
+    return widths;
   });
-  // The transition lasts a few hundred milliseconds, not a single frame.
-  expect(overlayFrames).toBeGreaterThan(8);
+  // Not a number of frames: a slow machine paints few of them.
+  const start = widths.at(0) ?? 0;
+  const end = widths.at(-1) ?? 0;
+  const between = widths.filter((w) => w > start + 1 && w < end - 1);
+  expect(between, `widths: ${widths}`).not.toEqual([]);
 });
 
 test("in development mode the first page shows without a fade-in", async ({
