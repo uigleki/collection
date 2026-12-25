@@ -223,43 +223,35 @@ test.describe("prerendered pages", () => {
     { theme: "dark", reducedMotion: "no-preference" },
     { theme: "light", reducedMotion: "reduce" },
   ] as const) {
-    test(`hydrate in place with no React errors (${settings.theme})`, async ({
-      page,
-    }) => {
-      const errors: string[] = [];
-      // Only React's errors count: the missing page is requested on purpose, and the browser logs its 404 as a console error.
-      const record = (text: string) => {
-        if (/react|hydrat/i.test(text)) errors.push(text);
-      };
-      page.on("pageerror", (e) => record(String(e)));
-      page.on("console", (m) => {
-        if (m.type() === "error") record(m.text());
-      });
-      await page.emulateMedia({ reducedMotion: settings.reducedMotion });
-      await presetTheme(page, settings.theme);
+    // One test per page, each with an empty cache: WebKit takes scripts an earlier page loaded from its memory cache, where page.route cannot hold them back.
+    for (const [path] of [...PRERENDERED, ["/works/does-not-exist"] as const]) {
+      test(`${path} hydrates in place with no React errors (${settings.theme})`, async ({
+        page,
+      }) => {
+        const errors: string[] = [];
+        // Only React's errors count: the missing page is requested on purpose, and the browser logs its 404 as a console error.
+        const record = (text: string) => {
+          if (/react|hydrat/i.test(text)) errors.push(text);
+        };
+        page.on("pageerror", (e) => record(String(e)));
+        page.on("console", (m) => {
+          if (m.type() === "error") record(m.text());
+        });
+        await page.emulateMedia({ reducedMotion: settings.reducedMotion });
+        await presetTheme(page, settings.theme);
 
-      // The page's scripts are held back until released, so the page can be inspected before hydration.
-      let pending: (() => void)[] = [];
-      let held = true;
-      const releaseScripts = () => {
-        held = false;
-        for (const resume of pending) resume();
-        pending = [];
-      };
-      await page.route(/\/assets\/[^/]*\.js$/, async (route) => {
-        if (held) await new Promise<void>((resume) => pending.push(resume));
-        await route.continue();
-      });
+        // The page's scripts are held back until released, so the page can be inspected before hydration.
+        const { promise: released, resolve: releaseScripts } =
+          Promise.withResolvers<void>();
+        await page.route(/\/assets\/[^/]*\.js$/, async (route) => {
+          await released;
+          await route.continue();
+        });
 
-      type Marked = HTMLElement & { marked?: boolean };
-      const hydrated = (h1: Marked) =>
-        Object.keys(h1).some((key) => key.startsWith("__react"));
+        type Marked = HTMLElement & { marked?: boolean };
+        const hydrated = (h1: Marked) =>
+          Object.keys(h1).some((key) => key.startsWith("__react"));
 
-      for (const [path] of [
-        ...PRERENDERED,
-        ["/works/does-not-exist"] as const,
-      ]) {
-        held = true;
         // Not "load": the scripts are being held back, and load waits on them.
         await page.goto(path, { waitUntil: "commit" });
         const h1 = page.locator("h1");
@@ -273,9 +265,9 @@ test.describe("prerendered pages", () => {
         await expect.poll(() => h1.evaluate(hydrated)).toBe(true);
         // React hydrated the existing h1 element instead of replacing it
         expect(await h1.evaluate((el: Marked) => el.marked)).toBe(true);
-      }
-      expect(errors).toEqual([]);
-    });
+        expect(errors).toEqual([]);
+      });
+    }
   }
 
   test("declare their charset within the first 1024 bytes", () => {
