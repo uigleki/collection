@@ -538,6 +538,16 @@ a:focus-visible .link-draw {
   }
 }
 
+/* The mask a heading line slides up from behind.
+   Display line heights are shorter than the font's ascent plus descent, so
+   the line box alone would cut off descenders (the y in "Factory"). The
+   padding makes room for them and the negative margin keeps the layout. */
+@utility line-mask {
+  overflow: hidden;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+
 /* Entrance animations.
    Mount-time ones (.rise for a heading line behind an overflow mask, .enter
    for a block of text) play once when the page appears, using the site's

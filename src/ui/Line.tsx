@@ -4,7 +4,7 @@
  */
 export function Line({ at, children }: { at?: number; children: string }) {
   return (
-    <span className="block overflow-hidden">
+    <span className="line-mask block">
       <span
         className="rise block"
         style={at === undefined ? undefined : { "--at": `${at}ms` }}

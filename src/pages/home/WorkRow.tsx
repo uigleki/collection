@@ -72,7 +72,7 @@ export function WorkRow({ entry }: { entry: WorkEntry }) {
         <div className="max-w-xl self-center">
           <h3
             lang={lang}
-            className="mask overflow-hidden text-title font-normal tracking-tight"
+            className="mask line-mask text-title font-normal tracking-tight"
           >
             <span className="line block">
               <span className="underline-grow">{title}</span>
