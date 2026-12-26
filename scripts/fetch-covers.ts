@@ -7,6 +7,7 @@
  * For each work it writes:
  *   src/assets/works/<slug>-<width>.avif — the cover at each of WIDTHS
  *   src/data/generated/covers.ts         — its sizes, placeholder hash, credit
+ * Nothing is written until every cover has been fetched and encoded, so a failed run leaves the current covers as they are.
  */
 import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -21,6 +22,12 @@ import { download } from "./download.ts";
 const ROOT = resolve(import.meta.dirname, "..");
 const ASSETS = resolve(ROOT, "src/assets/works");
 const GEN = resolve(ROOT, "src/data/generated");
+
+/** A cover, encoded but not yet written. */
+interface Encoded {
+  cover: CoverMeta;
+  files: { name: string; data: Buffer }[];
+}
 
 /** What a source returns, before the image is processed. */
 interface Fetched {
@@ -69,14 +76,14 @@ function steam(appid: number): Fetched {
  */
 const WIDTHS = [320, 640];
 
-async function process(slug: string, meta: Fetched): Promise<CoverMeta> {
+async function encode(slug: string, meta: Fetched): Promise<Encoded> {
   const image = sharp(await download(meta.url));
   const source = await image.metadata();
   const widths = [
     ...new Set(WIDTHS.map((w) => Math.min(w, source.width ?? w))),
   ];
   // The blurred placeholder is stored as its thumbhash; the page decodes it (src/lib/covers.ts; covers.test.ts next to it explains why).
-  const [small, ...files] = await Promise.all([
+  const [small, ...images] = await Promise.all([
     image
       .clone()
       .resize(90, 90, { fit: "inside" })
@@ -88,23 +95,29 @@ async function process(slug: string, meta: Fetched): Promise<CoverMeta> {
         .clone()
         .resize({ width: w })
         .avif({ quality: 60, effort: 6 })
-        .toFile(resolve(ASSETS, `${slug}-${w}.avif`)),
+        .toBuffer({ resolveWithObject: true }),
     ),
   ]);
   const width = widths.at(-1) ?? 0;
-  const height = files.at(-1)?.height ?? 0;
+  const height = images.at(-1)?.info.height ?? 0;
   const thumbhash = Buffer.from(
     rgbaToThumbHash(small.info.width, small.info.height, small.data),
   ).toString("base64");
 
   return {
-    slug,
-    width,
-    height,
-    widths,
-    thumbhash,
-    credit: meta.credit,
-    sourceUrl: meta.sourceUrl,
+    cover: {
+      slug,
+      width,
+      height,
+      widths,
+      thumbhash,
+      credit: meta.credit,
+      sourceUrl: meta.sourceUrl,
+    },
+    files: images.map(({ data }, i) => ({
+      name: `${slug}-${widths[i]}.avif`,
+      data,
+    })),
   };
 }
 
@@ -126,39 +139,33 @@ export const covers = ${JSON.stringify(covers, null, 2)} as const satisfies read
 }
 
 async function main() {
-  await mkdir(ASSETS, { recursive: true });
-  await mkdir(GEN, { recursive: true });
-
-  const covers: CoverMeta[] = [];
-  let sourced = 0;
+  const encoded: Encoded[] = [];
   const works: readonly WorkMeta[] = Object.values(catalog.works);
-  for (const work of works) {
-    const source = work.art;
-    if (!source) {
-      console.log(`· ${work.slug}  no licensed source — typographic panel`);
+  for (const { slug, art } of works) {
+    if (!art) {
+      console.log(`· ${slug}  no licensed source — typographic panel`);
       continue;
     }
-    sourced++;
     try {
       const meta =
-        source.kind === "anilist"
-          ? await anilist(source.search)
-          : steam(source.appid);
-      const cover = await process(work.slug, meta);
-      covers.push(cover);
-      console.log(
-        `✓ ${work.slug}  ${cover.width}x${cover.height}  (${cover.credit})`,
-      );
-      if (source.kind === "anilist")
-        await new Promise((r) => setTimeout(r, 800)); // rate-limit
-    } catch (e) {
-      console.warn(`✗ ${work.slug}: ${(e as Error).message}`);
+        art.kind === "anilist" ? await anilist(art.search) : steam(art.appid);
+      const result = await encode(slug, meta);
+      encoded.push(result);
+      const { width, height, credit } = result.cover;
+      console.log(`✓ ${slug}  ${width}x${height}  (${credit})`);
+    } catch (cause) {
+      throw new Error(`${slug}: no cover, so nothing was written`, { cause });
     }
+    if (art.kind === "anilist") await new Promise((r) => setTimeout(r, 800)); // rate-limit
   }
 
-  await emit(covers);
+  await mkdir(ASSETS, { recursive: true });
+  await mkdir(GEN, { recursive: true });
+  for (const { name, data } of encoded.flatMap(({ files }) => files))
+    await writeFile(resolve(ASSETS, name), data);
+  await emit(encoded.map(({ cover }) => cover));
   console.log(
-    `\nWrote ${covers.length}/${sourced} covers → src/data/generated/covers.ts`,
+    `\nWrote ${encoded.length} covers → src/data/generated/covers.ts`,
   );
 }
 
