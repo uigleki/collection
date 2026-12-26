@@ -13,6 +13,10 @@ export function supportInterestInvokers(): void {
     const id = trigger?.getAttribute("interestfor");
     return id ? document.getElementById(id) : null;
   };
+  const focusedHint = () => {
+    const focused = document.activeElement;
+    return focused?.matches(":focus-visible") ? hintOf(focused) : null;
+  };
   const show = (hint: HTMLElement) => {
     if (hint === open) return;
     hide();
@@ -28,16 +32,16 @@ export function supportInterestInvokers(): void {
     if (e.pointerType !== "mouse") return;
     const hint = hintOf(e.target);
     if (hint) show(hint);
-    else if (!(e.target instanceof Node && open?.contains(e.target))) hide();
-  });
-  document.addEventListener("focusin", (e) => {
-    const hint = hintOf(e.target);
-    if (
-      hint &&
-      e.target instanceof Element &&
-      e.target.matches(":focus-visible")
+    // The browser also sends pointerover when the page moves under a resting mouse, which must not close a hint that keyboard focus opened.
+    else if (
+      !(e.target instanceof Node && open?.contains(e.target)) &&
+      focusedHint() !== open
     )
-      show(hint);
+      hide();
+  });
+  document.addEventListener("focusin", () => {
+    const hint = focusedHint();
+    if (hint) show(hint);
   });
   document.addEventListener("focusout", (e) => {
     if (hintOf(e.target) === open) hide();

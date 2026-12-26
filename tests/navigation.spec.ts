@@ -756,6 +756,32 @@ test.describe("control hints", () => {
     await expect(hint(page, "Back to the collection")).toBeVisible();
   });
 
+  test("a hint opened by keyboard focus stays open while the mouse is elsewhere", async ({
+    page,
+  }) => {
+    await page.goto("/works/bakemonogatari");
+    const back = page.getByRole("button", { name: "Back to the collection" });
+    await page.mouse.move(600, 400);
+    await back.focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(hint(page, "Back to the collection")).toBeVisible();
+
+    // The mouse enters another element, as it also does without moving when an entrance animation carries one under it.
+    await page.evaluate(() => {
+      const other = document.createElement("div");
+      other.style.cssText = "position: fixed; inset: 300px; z-index: 99";
+      document.body.append(other);
+    });
+    await page.mouse.move(610, 410);
+    // Not toBeVisible: a closed hint stays visible while it fades out.
+    expect(
+      await hint(page, "Back to the collection").evaluate((el) =>
+        el.matches(":popover-open"),
+      ),
+    ).toBe(true);
+  });
+
   test("Escape closes an open hint before it goes back", async ({ page }) => {
     await page.goto("/works/bakemonogatari");
     await page.getByRole("button", { name: "Back to the collection" }).hover();
