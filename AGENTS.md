@@ -14,7 +14,7 @@ Perfect Collection — works that enrich rather than diminish.
 - Typecheck: `pnpm run typecheck`
 - Unit tests: `pnpm run test [file]`
 - E2E tests: `pnpm run test:e2e [spec] [--project chromium]`
-- After changing any `art` in `src/content/catalog.ts`: `node scripts/fetch-covers.ts`
+- After changing any `art` in `src/content/catalog.ts`: `pnpm node scripts/fetch-covers.ts`
 
 ## Gotchas
 
