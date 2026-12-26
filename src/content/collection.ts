@@ -7,8 +7,7 @@ import type { Readme, Review } from "./parse.ts";
 
 /** Where a work's cover art is fetched from (scripts/fetch-covers.ts). */
 export type CoverSource =
-  | { kind: "anilist"; search: string }
-  | { kind: "steam"; appid: number };
+  { kind: "anilist"; search: string } | { kind: "steam"; appid: number };
 
 export interface WorkMeta {
   /** Used in the work page's URL and as the cover asset's file name. */

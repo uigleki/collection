@@ -36,8 +36,8 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@biomejs/biome": "^2.6.10",
-    "@playwright/test": "^1.65.2",
+    "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "^1.66.1",
     "@react-router/dev": "^8.5.5",
     "@react-router/node": "^8.5.5",
     "@tailwindcss/vite": "^4.3.5",
@@ -46,7 +46,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "fontaine": "^1.1.1",
-    "isbot": "^5.2.6",
+    "isbot": "^5.2.7",
     "lightningcss": "^1.33.0",
     "mdast-util-from-markdown": "^2.1.0",
     "sharp": "^0.35.6",
@@ -54,7 +54,7 @@
     "tailwindcss": "^4.3.5",
     "thumbhash": "^0.1.1",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "license": "AGPL-3.0-only"
