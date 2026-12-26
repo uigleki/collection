@@ -12,11 +12,12 @@ permissions: {}
 jobs:
   deploy-preview:
     name: Deploy preview
+    # Not for a fork: a _worker.js in its build would run as server code in the Cloudflare account.
     if: >-
-      github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+      github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository
     # On the job, not the workflow: a run whose job is skipped must not cancel a deploy.
     concurrency:
-      group: preview-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+      group: preview-${{ github.event.workflow_run.head_branch }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
     # Only for its secrets: a preview is not a production deployment.
