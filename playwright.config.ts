@@ -12,7 +12,7 @@ const chromium = {
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
-  // Playwright sets its worker count from CPU cores, but three engines running at once are limited by memory.
+  // Playwright sets its worker count from CPU cores, but browsers running at once are limited by memory.
   // With more than one worker, WebKit times out and tests fail for lack of resources, not because of the site.
   workers: 1,
   forbidOnly: !!process.env.CI,
@@ -22,7 +22,7 @@ export default defineConfig({
     ? [["github"], ["html", { open: "never" }]]
     : [["dot"], ["html", { open: "never" }]],
 
-  // Longer than Playwright's default of five seconds: every route change is a spring animation, and three engines sharing one machine can delay its frames.
+  // Longer than Playwright's default of five seconds: every route change is a spring animation, and a busy machine can delay its frames.
   expect: { timeout: 8000 },
 
   use: {
@@ -56,7 +56,7 @@ export default defineConfig({
     // The development server, where React's StrictMode unmounts and remounts each component it mounts.
     // Development happens there, so the site has to work there too.
     {
-      name: "dev",
+      name: "chromium-dev",
       use: { ...chromium, baseURL: "http://localhost:5173" },
       testMatch: /dev\.spec\.ts/,
     },
@@ -64,7 +64,10 @@ export default defineConfig({
 
   webServer: [
     {
-      command: "pnpm run build && pnpm run preview",
+      // CI downloads the site that its build job built.
+      command: process.env.CI
+        ? "pnpm run preview"
+        : "pnpm run build && pnpm run preview",
       url: "http://localhost:4173",
       reuseExistingServer: !process.env.CI,
     },
