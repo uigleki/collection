@@ -17,7 +17,7 @@ export function ClosingSection() {
       <div className="reveal-fade">
         <p className="max-w-xl text-lead text-muted italic">{question}</p>
         <h2 className="mt-10 text-display-large font-light tracking-tight">
-          <span className="mask block overflow-hidden">
+          <span className="mask line-mask block">
             <span className="line block">{answer}</span>
           </span>
         </h2>
