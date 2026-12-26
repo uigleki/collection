@@ -23,7 +23,6 @@
     "test:e2e:ui": "playwright test --ui",
     "test:a11y": "playwright test a11y",
     "test:visual": "playwright test visual",
-    "lighthouse": "pnpm run build && lhci autorun",
     "fonts:cjk": "node scripts/subset-cjk.ts"
   },
   "dependencies": {
@@ -38,7 +37,6 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "^2.6.10",
-    "@lhci/cli": "^0.18.0",
     "@playwright/test": "^1.65.2",
     "@react-router/dev": "^8.5.5",
     "@react-router/node": "^8.5.5",

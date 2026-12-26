@@ -12,8 +12,7 @@ dist
 .env.*
 !.env.example
 
-# Playwright / Lighthouse
+# Playwright
 playwright-report/
 test-results/
 blob-report/
-.lighthouseci/

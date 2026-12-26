@@ -109,12 +109,7 @@ export default defineConfig({
       // .direnv symlinks the flake's inputs (all of nixpkgs) into the tree,
       // and the watcher follows symlinks: crawling them delays the dev
       // server's start. None of these directories holds source files.
-      ignored: [
-        "**/.direnv/**",
-        "**/.lighthouseci/**",
-        "**/dist/**",
-        "**/playwright-report/**",
-      ],
+      ignored: ["**/.direnv/**", "**/dist/**", "**/playwright-report/**"],
     },
   },
   test: {
