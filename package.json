@@ -29,10 +29,9 @@
     "react-router": "^8.5.5"
   },
   "//": "@playwright/test is pinned to its minor version because the browsers come from nixpkgs (playwright-driver.browsers in flake.nix, version fixed by flake.lock). Each Playwright minor needs the browser builds of its own release, and with a mismatched minor every e2e run fails at launch. Update it together with nixpkgs.",
-  "//biome": "@biomejs/biome is pinned to the exact version nixpkgs provides to the pre-commit hook. Biome runs from nix before a commit and from pnpm in CI; if the two versions differ they format differently, and one of the two checks fails. Update it together with nixpkgs.",
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "^2.6.10",
     "@lhci/cli": "^0.18.0",
     "@playwright/test": "~1.65.2",
     "@react-router/dev": "^8.5.5",

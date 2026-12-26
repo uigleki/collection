@@ -192,7 +192,7 @@ importers:
         specifier: ^4.14.1
         version: 4.14.1(playwright-core@1.65.2)
       '@biomejs/biome':
-        specifier: 2.6.10
+        specifier: ^2.6.10
         version: 2.6.10
       '@lhci/cli':
         specifier: ^0.18.0

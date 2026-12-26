@@ -10,7 +10,7 @@ Perfect Collection — works that enrich rather than diminish.
 
 ## Commands
 
-- Lint: `pnpm run lint [file]`
+- Lint and format: `pnpm run lint:fix [file]`
 - Typecheck: `pnpm run typecheck`
 - Unit tests: `pnpm run test [file]`
 - E2E tests: `pnpm run test:e2e [spec] [--project chromium]`
