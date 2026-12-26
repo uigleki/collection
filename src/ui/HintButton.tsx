@@ -2,11 +2,7 @@ import { type ReactNode, useId } from "react";
 
 /** Where the hint sits: beside the control, toward the page's middle. */
 type HintPlacement =
-  | "top-left"
-  | "top-right"
-  | "bottom-right"
-  | "middle-left"
-  | "middle-right";
+  "top-left" | "top-right" | "bottom-right" | "middle-left" | "middle-right";
 
 /**
  * A fixed, round icon button (.icon-button) whose label is shown as a hint next to it on hover or keyboard focus.
