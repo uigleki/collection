@@ -9,7 +9,9 @@ import { chromium } from "@playwright/test";
 
 const OUT = resolve(import.meta.dirname, "../public/og.png");
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(
+  process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {},
+);
 const page = await browser.newPage({
   viewport: { width: 1200, height: 630 },
   colorScheme: "dark",

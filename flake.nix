@@ -35,19 +35,15 @@
           devShells.default = pkgs.mkShell {
             inputsFrom = [ config.pre-commit.devShell ];
 
+            env.CHROME_PATH = lib.getExe pkgs.chromium;
+
             packages = with pkgs; [
               # keep-sorted start
               nixd
               nodejs-slim
-              playwright-driver.browsers
               pnpm
               # keep-sorted end
             ];
-
-            shellHook = ''
-              export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
-              export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
-            '';
           };
 
           pre-commit.settings = {

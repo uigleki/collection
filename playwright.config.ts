@@ -1,6 +1,14 @@
 import process from "node:process";
 import { defineConfig, devices } from "@playwright/test";
 
+// Cloud sessions and the dev shell provide one Chromium at CHROME_PATH; CI installs Playwright's own browsers.
+const chromium = {
+  ...devices["Desktop Chrome"],
+  launchOptions: process.env.CHROME_PATH
+    ? { executablePath: process.env.CHROME_PATH }
+    : {},
+};
+
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
@@ -28,24 +36,28 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: chromium,
       testIgnore: /dev\.spec\.ts/,
     },
-    {
-      name: "firefox",
-      use: { ...devices["Desktop Firefox"] },
-      testIgnore: /(visual|dev)\.spec\.ts/,
-    },
-    {
-      name: "webkit",
-      use: { ...devices["Desktop Safari"] },
-      testIgnore: /(visual|dev)\.spec\.ts/,
-    },
+    ...(process.env.CI
+      ? [
+          {
+            name: "firefox",
+            use: { ...devices["Desktop Firefox"] },
+            testIgnore: /(visual|dev)\.spec\.ts/,
+          },
+          {
+            name: "webkit",
+            use: { ...devices["Desktop Safari"] },
+            testIgnore: /(visual|dev)\.spec\.ts/,
+          },
+        ]
+      : []),
     // The development server, where React's StrictMode unmounts and remounts each component it mounts.
     // Development happens there, so the site has to work there too.
     {
       name: "dev",
-      use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:5173" },
+      use: { ...chromium, baseURL: "http://localhost:5173" },
       testMatch: /dev\.spec\.ts/,
     },
   ],
