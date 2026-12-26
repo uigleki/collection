@@ -32,7 +32,7 @@ jobs:
           require-lockfile: true
 
       - name: Lint
-        run: pnpm exec biome ci
+        run: pnpm exec biome ci --error-on-warnings
 
       - name: Type check
         run: pnpm run typecheck

@@ -17,7 +17,7 @@
     "preview": "vite preview",
     "typecheck": "tsc",
     "lint": "biome check --error-on-warnings",
-    "lint:fix": "biome check --write",
+    "lint:fix": "biome check --write --error-on-warnings",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
