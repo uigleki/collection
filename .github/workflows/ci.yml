@@ -50,6 +50,20 @@ jobs:
           name: dist
           path: dist/client/
 
+      - name: Save PR number
+        if: github.event_name == 'pull_request'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: echo "$PR_NUMBER" > pr_number
+
+      # The Deploy Preview workflow reads it: its own event names no PR for a fork.
+      - name: Upload PR number
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pr-metadata
+          path: pr_number
+
   e2e:
     name: E2E (${{ matrix.browser }})
     needs: [build]
