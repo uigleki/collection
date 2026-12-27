@@ -69,7 +69,7 @@ export default defineConfig({
     // Before tailwindcss(), which inlines the @import rules: fontaine then sees each subset's @font-face and writes one fallback per subset.
     FontaineTransform.vite({
       fallbacks: {
-        Ubuntu: ["Arial", "Liberation Sans", "Arimo"],
+        Ubuntu: ["Arial", "Liberation Sans", "Arimo", "Roboto"],
         "Ubuntu Mono": ["Courier New", "Liberation Mono", "Cousine"],
       },
       // The CJK faces fall back to the system CJK fonts in --font-sans, not to Arial.

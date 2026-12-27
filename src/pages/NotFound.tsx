@@ -1,10 +1,12 @@
 import { Link } from "react-router";
+import { preloadFonts } from "@/lib/fonts.ts";
 import { PageHead, usePage } from "@/lib/page.tsx";
 import { prefetch } from "@/lib/prefetch.ts";
 import { useSky } from "@/lib/sky.ts";
 import { MessagePage } from "@/ui/MessagePage.tsx";
 
 export function NotFound() {
+  preloadFonts("light", "regular");
   const h1 = usePage();
 
   useSky({ dim: 0.4, night: 1 });

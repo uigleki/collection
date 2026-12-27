@@ -1,4 +1,5 @@
 import { sections } from "@/data/works.ts";
+import { preloadFonts } from "@/lib/fonts.ts";
 import { PageHead, usePage } from "@/lib/page.tsx";
 import { CategoryHeading } from "./CategoryHeading.tsx";
 import { ClosingSection } from "./ClosingSection.tsx";
@@ -8,6 +9,7 @@ import { MusicSection } from "./MusicSection.tsx";
 import { WorkRow } from "./WorkRow.tsx";
 
 export function Home() {
+  preloadFonts("regular", "light", "mono", "italic", "medium");
   const h1 = usePage();
 
   return (

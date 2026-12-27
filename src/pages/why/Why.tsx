@@ -1,11 +1,13 @@
 import type { RichText, WhyPoint } from "@/data/types.ts";
 import { data, meta, textOf } from "@/data/why.ts";
+import { preloadFonts } from "@/lib/fonts.ts";
 import { FULL_NIGHT } from "@/lib/moon.ts";
 import { PageHead, usePage } from "@/lib/page.tsx";
 import { useSky } from "@/lib/sky.ts";
 import { TextPage } from "@/ui/TextPage.tsx";
 
 export function Why() {
+  preloadFonts("light", "italic", "medium", "regular");
   const h1 = usePage();
 
   useSky({ dim: 0.75, night: FULL_NIGHT });

@@ -1,5 +1,4 @@
 import "@/styles/index.css";
-import textFontUrl from "@fontsource/ubuntu/files/ubuntu-latin-400-normal.woff2?url";
 import { type ReactNode, useEffect } from "react";
 import {
   Links,
@@ -17,14 +16,6 @@ import { ThemeToggle } from "@/ui/ThemeToggle.tsx";
 import { PageTransition } from "./PageTransition.tsx";
 
 export const links: LinksFunction = () => [
-  // A browser requests a stylesheet's fonts only once a layout needs them; body text needs this one on every page.
-  {
-    rel: "preload",
-    as: "font",
-    type: "font/woff2",
-    crossOrigin: "anonymous",
-    href: textFontUrl,
-  },
   { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
   { rel: "manifest", href: "/manifest.webmanifest" },
 ];

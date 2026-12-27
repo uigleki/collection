@@ -1,6 +1,7 @@
 import { contentLicense } from "@/data/site.ts";
 import { allWorks } from "@/data/works.ts";
 import { coverFor } from "@/lib/covers.ts";
+import { preloadFonts } from "@/lib/fonts.ts";
 import { PageHead, usePage } from "@/lib/page.tsx";
 import { useSky } from "@/lib/sky.ts";
 import { TextPage } from "@/ui/TextPage.tsx";
@@ -16,6 +17,7 @@ const CREDITED = allWorks.flatMap(({ work }) => {
  * The colophon page: credits for the cover art sources, the fonts and the libraries.
  */
 export function Credits() {
+  preloadFonts("light", "medium", "regular", "japanese");
   const h1 = usePage();
 
   useSky({ dim: 0.75 });
