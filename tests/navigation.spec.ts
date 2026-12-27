@@ -795,6 +795,22 @@ test.describe("control hints", () => {
   });
 });
 
+// The browser sends pointercancel when it takes a gesture over, as it does when a second finger starts a pinch.
+test("a drag the browser takes over does not change work", async ({ page }) => {
+  await page.goto("/works/nisemonogatari");
+  await swipe(page, -240, 0, { release: false });
+  await page.locator("h1").dispatchEvent("pointercancel", {
+    bubbles: true,
+    pointerId: 1,
+    pointerType: "touch",
+    isPrimary: true,
+  });
+  await expect
+    .poll(async () => (await page.locator("h1").boundingBox())?.x)
+    .toBeGreaterThan(0);
+  await expect(page).toHaveURL(/\/works\/nisemonogatari$/);
+});
+
 test("a swipe on a work page goes to the next work", async ({ page }) => {
   await page.goto("/works/bakemonogatari");
   await expect(page).toHaveTitle(/^化物語/);

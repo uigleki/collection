@@ -82,6 +82,6 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - Browser support: Baseline widely available features need no fallback.
   Newer features are progressive enhancements; where one carries function rather than decoration, the site ships its own small fallback (as `src/lib/interest.ts` does for interest invokers) and loads no polyfill that would need the CSP loosened.
 - A link prefetches its page's code when it comes on screen; nothing is prefetched under Save-Data.
-- What leads to another page is a link, not a button, where it can be, so it works before the page's script has run.
+- The back control is a link, so a reader can leave a page before its script has run.
 - Zero axe violations in both themes and full keyboard access.
 - The site stays free of loaders, scroll-jacking, autoplay audio, cookie banners and trackers.

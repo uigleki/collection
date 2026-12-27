@@ -188,7 +188,11 @@ test.describe("prerendered pages", () => {
   // Text whose font is not preloaded is first painted in a fallback font, then changes in front of the reader.
   // The files are compared by name: the stylesheet and the preloads name the same hashed file.
   test("every font on the first screen is preloaded", async ({ page }) => {
-    for (const [path] of [...PRERENDERED, ["/works/edith-finch"] as const]) {
+    for (const [path] of [
+      ...PRERENDERED,
+      ["/works/edith-finch"],
+      ["/works/charlie-chocolate-factory"],
+    ] as const) {
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
       const missing = await page.evaluate(() => {

@@ -19,6 +19,7 @@ import {
   type WorkEntry,
   workBySlug,
 } from "@/data/works.ts";
+import { coverFor } from "@/lib/covers.ts";
 import { preloadFonts } from "@/lib/fonts.ts";
 import { MOVE } from "@/lib/motion.ts";
 import { PageHead, usePage } from "@/lib/page.tsx";
@@ -46,14 +47,20 @@ function WorkPageBody({ entry }: { entry: WorkEntry }) {
   const navigate = useNavigate();
   const { work, night } = entry;
   const { title, slug, lang, accent } = work;
-  if (lang === "ja") preloadFonts("japanese");
-  preloadFonts("mono", "italic", "regular", "medium");
   const h1 = usePage();
   const { prev, next } = neighbors(slug);
   const sides = [
     [-1, prev],
     [1, next],
   ] as const;
+
+  if (lang === "ja") preloadFonts("japanese");
+  // The panel that stands in for a missing cover is set in light.
+  if (!coverFor(slug)) preloadFonts("light");
+  preloadFonts("mono", "italic", "regular", "medium");
+  // For the step to a neighbor, whose title appears at once.
+  if (prev?.work.lang === "ja" || next?.work.lang === "ja")
+    preloadFonts("japanese");
 
   useSky({ dim: 1, night });
 
@@ -81,7 +88,9 @@ function WorkPageBody({ entry }: { entry: WorkEntry }) {
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === "touch" && e.isPrimary && !zoomed) drag.start(e);
   };
-  const onDragEnd = (_: unknown, { offset, velocity }: PanInfo) => {
+  const onDragEnd = (e: Event, { offset, velocity }: PanInfo) => {
+    // The browser took the gesture over, as it does when a second finger starts a pinch.
+    if (e.type === "pointercancel") return;
     // A mostly vertical drag was a scroll, however far it moved sideways.
     if (Math.abs(offset.x) < Math.abs(offset.y)) return;
     const far = Math.min(100, window.innerWidth * 0.25);

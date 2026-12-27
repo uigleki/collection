@@ -131,8 +131,7 @@ function cspMeta(html: string): string {
  * All three Cross-Origin-* headers are set, not just one.
  * The site loads no cross-origin resources, so they cost nothing, and a cross-origin resource added later fails to load instead of shipping unnoticed.
  *
- * `! Link` removes the header Cloudflare Pages generates from each page's <link> elements.
- * It lists the modulepreloads but leaves out the fonts, because it skips links with a crossorigin attribute, so every script was requested before the fonts and the cover the first screen needs.
+ * `! Link` removes the header Cloudflare Pages generates from each page's <link> elements: it skips links with a crossorigin attribute, which a font preload must have, and so puts every script ahead of the fonts.
  */
 const headers = `/*
   ! Link
