@@ -5,7 +5,7 @@
  * On release one spring takes over at the finger's speed.
  * The change of page itself (which page is in the document's flow, the address, the title) happens in one go at the release and moves nothing on the screen, so the strip can be caught, thrown on or turned around at any moment.
  */
-import { currentLayer, followPage, prepareCovers, reduced } from "./shell.ts";
+import { currentLayer, prepareCovers, reduced } from "./page.ts";
 import { type Spring, SpringRun } from "./spring.ts";
 
 type Side = 1 | -1;
@@ -42,9 +42,13 @@ interface Host {
   layerFor(path: string): HTMLElement | null;
   /** Records the change; the pages have already changed places. */
   navigate(url: string): void;
+  /** The page is now the current one. */
+  arrived(layer: HTMLElement): void;
+  /** The strip is being dragged this far towards a neighbor, 0 to 1. */
+  dragged?(towards: HTMLElement | null, progress: number): void;
 }
 
-export function createPager({ layerFor, navigate }: Host) {
+export function createPager({ layerFor, navigate, arrived, dragged }: Host) {
   /** The pages on the strip, by their place relative to the current one. */
   const strip = new Map<HTMLElement, number>();
   let run: SpringRun | null = null;
@@ -205,7 +209,7 @@ export function createPager({ layerFor, navigate }: Host) {
     exchange(old, next);
     settle(velocity);
     navigate(url);
-    followPage(next);
+    arrived(next);
     next.querySelector("h1")?.focus({ preventScroll: true });
     return true;
   }
@@ -225,6 +229,7 @@ export function createPager({ layerFor, navigate }: Host) {
   const EDGE = 20;
 
   function release(velocity: number) {
+    dragged?.(null, 0);
     const width = innerWidth;
     // Where the finger was taking the strip, not only where it let go.
     const aim = rest + project(velocity);
@@ -240,6 +245,7 @@ export function createPager({ layerFor, navigate }: Host) {
     if (!drag) return;
     const { locked, caught } = drag;
     drag = null;
+    dragged?.(null, 0);
     if (locked || caught) settle(0);
   }
 
@@ -280,6 +286,7 @@ export function createPager({ layerFor, navigate }: Host) {
     const side: Side = raw < 0 ? 1 : -1;
     const open = attach(side) !== null || Math.abs(raw) > innerWidth;
     place(open ? raw : rubberBand(raw, innerWidth));
+    dragged?.(attach(side), Math.min(1, Math.abs(raw) / innerWidth));
     drag.samples.push([e.timeStamp, e.clientX]);
     while (e.timeStamp - (drag.samples[0]?.[0] ?? 0) > 100)
       drag.samples.shift();

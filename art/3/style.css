@@ -1,0 +1,448 @@
+/* Direction 3: black letters cut out of white paper, or white out of black. The paper must be pure white or pure black: only then does it hide the work everywhere but in the letters. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #000);
+  --ink: light-dark(#000, #fff);
+  --quiet: light-dark(#5a5a5a, #a8a8a8);
+  background: var(--paper);
+  color: var(--ink);
+  --cut: screen;
+  --margin: clamp(0.9rem, 2.6vw, 2.5rem);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --cut: multiply;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --cut: multiply;
+  }
+}
+.back {
+  background: color-mix(in oklab, var(--paper) 76%, transparent);
+  backdrop-filter: blur(16px) saturate(1.6);
+}
+.toggle {
+  position: absolute;
+  right: calc(var(--margin) - 0.85rem);
+}
+.home {
+  padding-inline: var(--margin);
+}
+.first {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 38svh;
+  padding-block: 1.55rem 3.5rem;
+}
+.first h1 {
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: -0.01em;
+}
+.first p {
+  max-width: 24rem;
+  margin-top: 4rem;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+.kind {
+  padding-block: 1.25rem 0.9rem;
+  font-weight: 400;
+  font-size: 1rem;
+  color: var(--quiet);
+}
+
+/* The window */
+.home li {
+  container-type: inline-size;
+}
+.window {
+  position: relative;
+  display: block;
+  overflow: clip;
+  isolation: isolate;
+  background: var(--paper);
+  transition: scale 0.5s cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+.pane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  translate: 0 -50%;
+  min-height: 100%;
+  aspect-ratio: var(--ratio);
+}
+.pane > * {
+  position: absolute;
+  inset: 0;
+}
+.pane .box {
+  aspect-ratio: auto;
+}
+.under img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Keeps the letters readable whatever is behind them: on white nothing in them is lighter than --light, and nothing is so dark that the picture is lost; on black nothing is darker than --deep. */
+.under img {
+  filter: saturate(1.35);
+}
+.under::before,
+.under::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.under {
+  isolation: isolate;
+  --light: light-dark(
+    oklch(from var(--accent) 0.68 calc(c * 0.45) h),
+    oklch(from var(--accent) 0.97 calc(c * 0.1) h)
+  );
+  --deep: light-dark(
+    oklch(from var(--accent) 0.3 calc(c * 0.8) h),
+    oklch(from var(--accent) 0.45 calc(c * 0.8) h)
+  );
+}
+.under::before {
+  background: var(--light);
+  mix-blend-mode: multiply;
+}
+.under::after {
+  background: var(--deep);
+  mix-blend-mode: lighten;
+}
+.home .cover {
+  opacity: 0;
+}
+.paper {
+  position: relative;
+  display: block;
+  background: var(--paper);
+  color: var(--ink);
+  mix-blend-mode: var(--cut);
+  font-weight: 700;
+  transition: opacity 0.5s;
+}
+.cjk .paper {
+  font-weight: 900;
+  font-feature-settings: "palt" 1;
+}
+.wide {
+  display: block;
+  white-space: nowrap;
+}
+/* Set on each line: an inherited spacing would be that of the small text around it. */
+.narrow {
+  display: block;
+  letter-spacing: -0.03em;
+  font-size: calc(100cqw / var(--em) * 0.995);
+  line-height: 0.86;
+  padding-bottom: 0.07em;
+}
+.cjk .narrow {
+  line-height: 1.02;
+  padding-bottom: 0;
+}
+/* Touched, the paper thins and the work begins to show: the way it goes if the finger lets go. */
+.window[data-pressed] .paper {
+  opacity: 0.72;
+  transition-duration: 0.12s;
+}
+@media (hover: hover) {
+  .window:hover .paper {
+    opacity: 0.86;
+  }
+}
+.line {
+  padding-block: 0.7rem 3.75rem;
+  font-size: 1.05rem;
+  line-height: 1.45;
+  color: var(--quiet);
+}
+/* The work stands still a little while the paper passes over it. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .pane {
+      animation: pass linear both;
+      animation-timeline: view();
+    }
+    @keyframes pass {
+      from {
+        transform: translateY(-9%) scale(1.2);
+      }
+      to {
+        transform: translateY(9%) scale(1.2);
+      }
+    }
+  }
+}
+@media (width >= 56rem) {
+  .wide {
+    letter-spacing: -0.03em;
+    font-size: calc(100cqw / var(--em) * 0.995);
+    line-height: 0.9;
+  }
+  .cjk .wide {
+    line-height: 1.02;
+  }
+  .narrow {
+    display: inline;
+    font-size: 1em;
+    line-height: inherit;
+    padding: 0;
+  }
+}
+
+.finger,
+.end {
+  padding-block: 9rem;
+}
+.finger p,
+.end h2 {
+  font-weight: 700;
+  font-size: clamp(2.7rem, 13vw, 9rem);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+.end p {
+  margin-bottom: 1rem;
+  font-size: 1.15rem;
+}
+.end footer {
+  margin-top: 5rem;
+  color: var(--quiet);
+}
+.link {
+  display: inline-block;
+  margin-top: 2rem;
+  padding-block: 0.4rem;
+  font-size: 1.2rem;
+  border-bottom: 2px solid currentColor;
+}
+.link[data-pressed] {
+  opacity: 0.55;
+}
+.music li {
+  padding-block: 0.85rem;
+  border-top: 1px solid light-dark(#0002, #fff3);
+}
+.music li span {
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+.music li small {
+  margin-left: 0.5rem;
+  font-size: 0.88rem;
+  color: var(--quiet);
+}
+.music li em {
+  display: block;
+  margin-top: 0.2rem;
+  font-style: normal;
+  line-height: 1.45;
+}
+@media (width >= 56rem) {
+  .music li {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1.6fr;
+    align-items: baseline;
+    gap: 2rem;
+  }
+}
+
+/* A work: the cover, and the title down its side as on a spine */
+.sheet {
+  padding: 4.6rem var(--margin) 5rem;
+}
+.cover-side {
+  --height: calc((100vw - 2 * var(--margin)) * 0.75 / 0.69);
+  display: grid;
+  grid-template-columns: 25% 75%;
+  align-items: start;
+}
+.stand .box {
+  aspect-ratio: auto;
+  height: var(--height);
+}
+.spine-side {
+  height: var(--height);
+  overflow: clip;
+}
+.spine {
+  writing-mode: vertical-rl;
+  height: 100%;
+  margin-inline: -0.06em auto;
+  font-weight: 700;
+  font-size: min(
+    calc(var(--height) / var(--em) * 0.985),
+    calc((100vw - 2 * var(--margin)) * 0.25 / var(--columns) / 1.02)
+  );
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.spine:lang(ja) {
+  font-weight: 900;
+  font-feature-settings: "vert" 1;
+  letter-spacing: 0;
+}
+.spine span {
+  display: block;
+}
+.sheet article {
+  max-width: 40rem;
+}
+.subtitle {
+  margin-top: 2rem;
+  font-weight: 700;
+  font-size: clamp(1.75rem, 7.6vw, 2.9rem);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.review {
+  margin-top: 2.5rem;
+}
+.review dl > div {
+  padding-block: 1.1rem 1.35rem;
+  border-top: 2px solid currentColor;
+}
+.review dt {
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+}
+.review dd {
+  margin-top: 0.4rem;
+  line-height: 1.62;
+}
+.review aside {
+  margin-top: 2rem;
+  color: var(--quiet);
+}
+.review aside h2 {
+  padding-bottom: 0.8rem;
+}
+.review aside dl > div {
+  border-top-width: 1px;
+}
+.steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-top: 3rem;
+}
+.steps .next {
+  margin-left: auto;
+  text-align: right;
+}
+.steps small {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--quiet);
+}
+.steps span {
+  font-weight: 700;
+}
+.steps a[data-pressed] {
+  opacity: 0.55;
+}
+@media (width >= 56rem) {
+  .sheet {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 5vw;
+    padding-top: var(--margin);
+  }
+  .cover-side {
+    --height: calc(100svh - 2 * var(--margin));
+    position: sticky;
+    top: var(--margin);
+    grid-template-columns: auto auto;
+    margin-left: 3.5rem;
+  }
+  .stand .box {
+    aspect-ratio: var(--ratio);
+  }
+  .spine {
+    font-size: min(
+      calc(var(--height) / var(--em) * 0.985),
+      13vw /
+      var(--columns)
+    );
+    margin-inline: 0 0.12em;
+  }
+  .sheet article {
+    padding-top: 14svh;
+  }
+}
+
+.essay article {
+  padding: 6rem var(--margin);
+  font-size: 1.12rem;
+  line-height: 1.6;
+}
+.essay h1 {
+  font-weight: 700;
+  font-size: clamp(3.6rem, 19vw, 14rem);
+  line-height: 0.86;
+  letter-spacing: -0.055em;
+}
+.essay .epigraph {
+  margin-top: 1.75rem;
+  font-size: 1.25rem;
+  color: var(--quiet);
+}
+.essay h2 {
+  margin: 6rem 0 1.5rem;
+  font-weight: 700;
+  font-size: clamp(2.4rem, 11vw, 6rem);
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+.essay h3 {
+  margin: 2.5rem 0 0.75rem;
+  padding-top: 1.1rem;
+  border-top: 2px solid currentColor;
+  font-weight: 700;
+  font-size: 1.3rem;
+}
+.essay p {
+  max-width: 40rem;
+}
+.essay h3,
+.essay .outro {
+  max-width: 40rem;
+}
+.essay strong,
+.essay .label {
+  font-weight: 700;
+}
+.essay p + p {
+  margin-top: 1rem;
+}
+.essay .opening,
+.essay .closing,
+.essay .outro {
+  margin-top: 2.5rem;
+}
+.essay footer {
+  margin-top: 4rem;
+  color: var(--quiet);
+}
+/* The title already stands beside it. */
+.stand .plate span {
+  display: none;
+}

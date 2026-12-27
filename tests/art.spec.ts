@@ -1,0 +1,299 @@
+import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
+import { test as base, expect } from "@playwright/test";
+import { heading } from "./helpers.ts";
+
+// The three art directions (art/) share one engine, so they share one set of checks. None is hydrated: helpers.ts's waiting is not needed.
+const test = base;
+const COLLECTION = "Perfect Collection";
+const DIRECTIONS = ["/1/", "/2/", "/3/"];
+
+/** Its script runs and the pages are in memory: from now on a tap changes the page in place. */
+const ready = (page: Page) =>
+  page.waitForFunction(
+    () =>
+      performance.getEntriesByName("lab-ready").length > 0 &&
+      performance.getEntriesByName("lab-pages").length > 0,
+  );
+const link = (page: Page, slug: string) =>
+  page.locator(`[data-home] a[href$="works/${slug}"]`);
+
+/** One page, nothing in the air, nothing left on any cover. */
+async function atRest(page: Page) {
+  await expect(page.locator("[data-layer]")).toHaveCount(1);
+  await expect(page.locator(":popover-open")).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page
+        .locator("[data-cover], [data-camera], [data-body]")
+        .evaluateAll((all) =>
+          all
+            .map((el) => (el as HTMLElement).style.cssText)
+            .filter((css) => css !== ""),
+        ),
+    )
+    .toEqual([]);
+}
+
+/** A finger, as pointer events: every engine takes them. Answers where `watch` was after each frame. */
+const drag = (page: Page, path: [number, number][], watch: string) =>
+  page.evaluate(
+    async ({ path, watch }) => {
+      const send = (type: string, [clientX, clientY]: [number, number]) =>
+        document.elementFromPoint(clientX, clientY)?.dispatchEvent(
+          new PointerEvent(type, {
+            pointerType: "touch",
+            isPrimary: true,
+            pointerId: 7,
+            bubbles: true,
+            clientX,
+            clientY,
+          }),
+        );
+      const frame = () => new Promise(requestAnimationFrame);
+      const at = () => {
+        const r = document.querySelector(watch)?.getBoundingClientRect();
+        return { x: r?.left ?? 0, y: r?.top ?? 0, width: r?.width ?? 0 };
+      };
+      const seen: ReturnType<typeof at>[] = [];
+      const start = path[0] ?? [0, 0];
+      send("pointerdown", start);
+      for (const point of path.slice(1)) {
+        await frame();
+        send("pointermove", point);
+        seen.push(at());
+      }
+      send("pointerup", path.at(-1) ?? start);
+      return seen;
+    },
+    { path, watch },
+  );
+
+for (const at of DIRECTIONS)
+  test.describe(at, () => {
+    test("a work opens in place, and Back returns to the same spot", async ({
+      page,
+    }) => {
+      await page.goto(at);
+      await ready(page);
+      await page.evaluate(() => {
+        (window as { same?: boolean }).same = true;
+      });
+      // Playwright scrolls a link to where it can be clicked, so that is done before measuring.
+      await link(page, "bakemonogatari").click({ trial: true });
+      await page.waitForTimeout(500);
+      const where = () =>
+        link(page, "bakemonogatari").evaluate((el) => {
+          // Not the link itself: that comes towards the mouse.
+          const r = el.parentElement?.getBoundingClientRect();
+          return [r?.left, r?.top];
+        });
+      const [x = 0, y = 0] = await where();
+      await link(page, "bakemonogatari").click();
+      await expect(heading(page, "化物語")).toBeFocused();
+      await expect(page).toHaveTitle(/^化物語 — /);
+      await atRest(page);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      await page.getByRole("link", { name: "Back to the collection" }).click();
+      await expect(heading(page, COLLECTION)).toBeFocused();
+      await atRest(page);
+      const [x2 = 0, y2 = 0] = await where();
+      expect(Math.abs(x2 - x)).toBeLessThan(2);
+      expect(Math.abs(y2 - y)).toBeLessThan(2);
+      expect(
+        await page.evaluate(() => (window as { same?: boolean }).same),
+      ).toBe(true);
+    });
+
+    test("next and previous replace the page, so Back still returns home", async ({
+      page,
+    }) => {
+      await page.goto(at);
+      await ready(page);
+      await link(page, "bakemonogatari").click();
+      await expect(heading(page, "化物語")).toBeFocused();
+      for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowLeft");
+      await expect(heading(page, /^打ち上げ花火/)).toBeVisible();
+      await page.goBack();
+      await expect(heading(page, COLLECTION)).toBeVisible();
+      await atRest(page);
+    });
+
+    test("opened and closed at once, it ends where it began", async ({
+      page,
+    }) => {
+      await page.goto(at);
+      await ready(page);
+      await link(page, "bakemonogatari").scrollIntoViewIfNeeded();
+      await page.waitForTimeout(500);
+      await link(page, "bakemonogatari").click();
+      await page.keyboard.press("Escape");
+      await expect(heading(page, COLLECTION)).toBeVisible();
+      await atRest(page);
+      await expect(page).toHaveURL(new RegExp(`${at}$`));
+    });
+
+    test.describe("under a finger", () => {
+      test.use({ viewport: { width: 412, height: 839 } });
+
+      test("a swipe brings the next work, and can be caught and turned back", async ({
+        page,
+      }) => {
+        await page.goto(at);
+        await ready(page);
+        await link(page, "bakemonogatari").click();
+        await expect(heading(page, "化物語")).toBeFocused();
+        await atRest(page);
+        const across = (...xs: number[]) =>
+          xs.map((x): [number, number] => [x, 400]);
+        await drag(page, across(350, 320, 270, 200, 130, 60), "[data-slide]");
+        await expect(heading(page, "偽物語")).toBeFocused();
+        await atRest(page);
+        await drag(page, across(350, 320, 270, 200, 130, 60), "[data-slide]");
+        await drag(page, across(60, 100, 160, 230, 300, 380), "[data-slide]");
+        await expect(heading(page, "偽物語")).toBeFocused();
+        await atRest(page);
+      });
+
+      test("pulled down, the cover stays under the finger and goes home; pulled a little, it returns", async ({
+        page,
+      }) => {
+        await page.goto(at);
+        await ready(page);
+        await link(page, "bakemonogatari").click();
+        await expect(heading(page, "化物語")).toBeFocused();
+        await atRest(page);
+        const cover = "[data-work] [data-cover]";
+        const down = (...ys: number[]) =>
+          ys.map((y): [number, number] => [200, y]);
+        await drag(page, down(200, 215, 225, 235, 236, 236, 236, 236), cover);
+        await expect(heading(page, "化物語")).toBeVisible();
+        await atRest(page);
+
+        const before = await page
+          .locator(cover)
+          .evaluate((el) => el.getBoundingClientRect().toJSON());
+        const ys = [200, 215, 240, 290, 350, 420, 500];
+        const seen = await drag(page, down(...ys), cover);
+        // The point of the cover the finger took: the finger is on it in every frame.
+        const [gx, gy] = [
+          (200 - before.x) / before.width,
+          (215 - before.y) / before.height,
+        ];
+        const ratio = before.height / before.width;
+        for (const [i, { x, y, width }] of seen.entries()) {
+          if (i === 0) continue;
+          expect(Math.abs(x + gx * width - 200)).toBeLessThan(1.5);
+          expect(
+            Math.abs(y + gy * width * ratio - (ys[i + 1] ?? 0)),
+          ).toBeLessThan(1.5);
+        }
+        await expect(heading(page, COLLECTION)).toBeVisible();
+        await atRest(page);
+        await expect(page).toHaveURL(new RegExp(`${at}$`));
+      });
+
+      test("nothing makes the page wider than the screen", async ({ page }) => {
+        for (const path of [
+          "",
+          "works/bakemonogatari",
+          "works/kantoku",
+          "why",
+        ]) {
+          await page.goto(at + path);
+          expect(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth - innerWidth,
+            ),
+          ).toBeLessThanOrEqual(0);
+        }
+      });
+    });
+
+    test("reads and navigates without JavaScript", async ({ browser }) => {
+      const context = await browser.newContext({ javaScriptEnabled: false });
+      const page = await context.newPage();
+      await page.goto(at);
+      await link(page, "bakemonogatari").click();
+      await expect(heading(page, "化物語")).toBeVisible();
+      await page.getByRole("link", { name: "Back to the collection" }).click();
+      await expect(heading(page, COLLECTION)).toBeVisible();
+      await context.close();
+    });
+
+    test("no CSP violation, no error", async ({ page }) => {
+      const problems: string[] = [];
+      page.on("pageerror", (e) => problems.push(String(e)));
+      page.on("console", (m) => {
+        if (/content security policy/i.test(m.text())) problems.push(m.text());
+      });
+      await page.goto(at);
+      await ready(page);
+      await link(page, "bakemonogatari").click();
+      await expect(heading(page, "化物語")).toBeVisible();
+      await page.goto(`${at}why`);
+      await expect(heading(page, "Why These Works")).toBeVisible();
+      expect(problems).toEqual([]);
+    });
+
+    for (const path of ["", "works/bakemonogatari", "works/kantoku", "why"])
+      for (const colorScheme of at === "/1/"
+        ? (["dark"] as const)
+        : (["dark", "light"] as const))
+        test(`axe: ${path || "home"} (${colorScheme})`, async ({ page }) => {
+          await page.emulateMedia({ reducedMotion: "reduce", colorScheme });
+          await page.goto(at + path);
+          await page.evaluate(() => document.fonts.ready);
+          const results = await new AxeBuilder({ page })
+            .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+            .analyze();
+          expect(results.violations).toEqual([]);
+        });
+  });
+
+test("the wall moves as a camera would: the cover's cell stays under it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.goto("/2/");
+  await ready(page);
+  await link(page, "penguin-highway").click();
+  await expect(heading(page, "ペンギン・ハイウェイ")).toBeFocused();
+  await atRest(page);
+  const apart = await page.evaluate(async () => {
+    const send = (type: string, clientY: number) =>
+      document.elementFromPoint(200, clientY)?.dispatchEvent(
+        new PointerEvent(type, {
+          pointerType: "touch",
+          isPrimary: true,
+          pointerId: 7,
+          bubbles: true,
+          clientX: 200,
+          clientY,
+        }),
+      );
+    const rect = (selector: string) =>
+      document.querySelector(selector)?.getBoundingClientRect();
+    const all: number[] = [];
+    send("pointerdown", 200);
+    for (const y of [215, 240, 300, 380, 460]) {
+      await new Promise(requestAnimationFrame);
+      send("pointermove", y);
+      const cover = rect("[data-work] [data-cover]");
+      const cell = rect('[data-home] .box:has([data-cover="penguin-highway"])');
+      if (cover && cell)
+        all.push(
+          Math.abs(cover.left - cell.left),
+          Math.abs(cover.top - cell.top),
+          Math.abs(cover.width - cell.width),
+        );
+    }
+    send("pointerup", 460);
+    return all;
+  });
+  expect(apart.length).toBeGreaterThan(8);
+  expect(Math.max(...apart)).toBeLessThan(1.5);
+  await expect(heading(page, COLLECTION)).toBeVisible();
+  await atRest(page);
+});

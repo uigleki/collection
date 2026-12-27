@@ -9,19 +9,19 @@ import { covers } from "../src/data/generated/covers.ts";
 import { contentLicense, siteTitle } from "../src/data/site.ts";
 import type { Work } from "../src/data/types.ts";
 
-const { collection, why, tagline } = load();
+export const { collection, why, tagline } = load();
 
-const esc = (s: string) =>
+export const esc = (s: string) =>
   s
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-const lang = (l?: string) => (l ? ` lang="${l}"` : "");
-const two = (n: number) => String(n).padStart(2, "0");
+export const lang = (l?: string) => (l ? ` lang="${l}"` : "");
+export const two = (n: number) => String(n).padStart(2, "0");
 
 /** Each cover's blurred placeholder. As WebP it is a few hundred bytes; the PNG thumbhash itself writes is not compressed and takes thousands. */
-const placeholders = new Map<string, string>(
+export const placeholders = new Map<string, string>(
   await Promise.all(
     covers.map(async ({ slug, thumbhash }) => {
       const { w, h, rgba } = thumbHashToRGBA(
@@ -40,13 +40,13 @@ const placeholders = new Map<string, string>(
   ),
 );
 
-interface Entry {
+export interface Entry {
   work: Work;
   label: string;
   night: number;
 }
 let night = 2;
-const sections = collection.categories.map(({ name, works }) => ({
+export const sections = collection.categories.map(({ name, works }) => ({
   name,
   entries: works.map(
     (work, i): Entry => ({
@@ -56,10 +56,10 @@ const sections = collection.categories.map(({ name, works }) => ({
     }),
   ),
 }));
-const entries = sections.flatMap((s) => s.entries);
+export const entries = sections.flatMap((s) => s.entries);
 export const fullNight = entries.length + 1;
 
-const icon = (body: string, filled = false) =>
+export const icon = (body: string, filled = false) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" ${filled ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"'}>${body}</svg>`;
 const chevron = (step: number) =>
   icon(`<path d="${step === 1 ? "M9 6l6 6-6 6" : "M15 18l-6-6 6-6"}"/>`);

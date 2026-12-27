@@ -184,7 +184,7 @@ test.describe("swiping between works", () => {
     await row(page, "偽物語").click();
     await expect(heading(page, "偽物語")).toBeFocused();
     await expect(page.locator("[data-layer]")).toHaveCount(1);
-    const seen = await swipe(page, [330, 310, 280, 240, 200, 160, 120]);
+    const seen = await swipe(page, [350, 320, 280, 230, 180, 120, 60]);
     const both = seen.filter((lefts) => lefts.length === 2);
     expect(both.length).toBeGreaterThan(6);
     for (const [a = 0, b = 0] of both)
@@ -201,8 +201,8 @@ test.describe("swiping between works", () => {
     await row(page, "偽物語").click();
     await expect(heading(page, "偽物語")).toBeFocused();
     await expect(page.locator("[data-layer]")).toHaveCount(1);
-    await swipe(page, [330, 310, 280, 240, 200, 160, 120]);
-    await swipe(page, [100, 120, 160, 200, 250, 300, 350]);
+    await swipe(page, [350, 320, 280, 230, 180, 120, 60]);
+    await swipe(page, [60, 90, 140, 200, 260, 320, 380]);
     await expect(heading(page, "偽物語")).toBeFocused();
     await expect(page.locator("[data-layer]")).toHaveCount(1);
     await page.goBack();

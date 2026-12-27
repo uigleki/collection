@@ -1,8 +1,6 @@
 /** What every page has, however its pages change: theme, hints, back to top, cover fade-in and the sky. */
 import { supportInterestInvokers } from "../src/lib/interest.ts";
-
-export const reduced = () =>
-  matchMedia("(prefers-reduced-motion: reduce)").matches;
+import { currentLayer, prepareCovers, reduced, whenIdle } from "./page.ts";
 
 const systemLight = matchMedia("(prefers-color-scheme: light)");
 const isLight = () => {
@@ -33,23 +31,6 @@ function toggleTheme() {
     else localStorage.removeItem("theme");
   } catch {}
   applyTheme(choice);
-}
-
-/** The page the reader is on: the other one, if any, is on its way out. */
-export const currentLayer = () =>
-  document.querySelector<HTMLElement>("[data-layer]:not([data-out])");
-
-/** A cover not yet loaded fades in over its placeholder; one already loaded shows at once. */
-export function prepareCovers(root: ParentNode) {
-  for (const img of root.querySelectorAll<HTMLImageElement>("[data-art]"))
-    if (!img.complete) {
-      img.style.opacity = "0";
-      const show = () => {
-        img.style.opacity = "";
-      };
-      img.addEventListener("load", show, { once: true });
-      img.addEventListener("error", show, { once: true });
-    }
 }
 
 // ---- the sky ---------------------------------------------------------------
@@ -190,16 +171,6 @@ function startSky(resume?: { time: number; night: number }) {
   );
   new ResizeObserver(() => worker?.postMessage({ size: size() })).observe(host);
 }
-
-/** Runs once the page has painted and the browser is idle: nothing here may delay the first tap. */
-export const whenIdle = (run: () => void) => {
-  const idle = () =>
-    "requestIdleCallback" in window
-      ? requestIdleCallback(run, { timeout: 1500 })
-      : setTimeout(run, 200);
-  if (document.readyState === "complete") idle();
-  else addEventListener("load", idle, { once: true });
-};
 
 export function startShell(resume?: { time: number; night: number }) {
   sky.reduced = reduced();

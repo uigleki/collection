@@ -28,6 +28,7 @@
     }
   },
   "include": [
+    "art",
     "lab",
     "playwright.config.ts",
     "react-router.config.ts",

@@ -6,15 +6,9 @@
  * Where it has not, or the pages are not downloaded yet, the browser loads the page as usual.
  */
 
+import { currentLayer, prepareCovers, reduced, whenIdle } from "./page.ts";
 import { createPager } from "./pager.ts";
-import {
-  currentLayer,
-  followPage,
-  prepareCovers,
-  reduced,
-  startShell,
-  whenIdle,
-} from "./shell.ts";
+import { followPage, startShell } from "./shell.ts";
 import { MOVE, PAGE_FADE, SpringRun } from "./spring.ts";
 
 declare const __PAGES__: { home: string; works: string };
@@ -336,6 +330,7 @@ function prepareNeighbors(layer: HTMLElement) {
 
 const pager = createPager({
   layerFor,
+  arrived: followPage,
   // Previous and next replace the entry, so Back always returns to the collection.
   navigate(url) {
     navigation.navigate(url, { history: "replace", info: STEPPED });

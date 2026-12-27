@@ -22,5 +22,17 @@
         "useImportExtensions": "error"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["art/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDescendingSpecificity": "off"
+          }
+        }
+      }
+    }
+  ]
 }
