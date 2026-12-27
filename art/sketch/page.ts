@@ -1,4 +1,4 @@
-/** Three sketches of the collection as an ordinary page, read from top to bottom. They show a design, not a finished site: no script, and the browser changes the pages. */
+/** Five sketches of the collection as an ordinary page, read from top to bottom. They show a design, not a finished site: hardly any script, and the browser changes the pages. */
 import {
   collection,
   type Entry,
@@ -142,5 +142,56 @@ export const pile = (context: Context) => {
           .join("");
       return `<a class="up" href="${base}">Perfect Collection</a>${next(-1)}<article style="${color(entry)}">${strip(entry, "h1")}<div class="sheet">${cover(entry, context, { sizes: SIZES, eager: true })}<div><p>${esc(entry.work.subtitle)}</p><div class="review">${review(entry)}</div></div></div></article>${next(1)}`;
     },
+  );
+};
+
+/** D: a gallery. One picture to a wall, and its lamp comes on as the reader reaches it. */
+export const gallery = (context: Context) => {
+  const { base } = context;
+  const kindOf = (entry: Entry) =>
+    sections.find((s) => s.entries.includes(entry))?.name ?? "";
+  const hung = (entry: Entry, eager = false) =>
+    `<div class="frame">${cover(entry, context, { sizes: "(width >= 56rem) 26rem, 70vw", eager })}</div>`;
+  const label = (entry: Entry, tag: string) =>
+    `<${tag}>${title(entry)}</${tag}><p>${esc(entry.work.subtitle)}</p><small>${esc(kindOf(entry))}, ${orderOf(entry)} of ${total}</small>`;
+  return site(
+    context,
+    ["500", "400"],
+    `<header class="wall first"><h1>Perfect Collection</h1><p>If we're here to experience beauty, what beauty is worth our finite time?</p></header>${sections
+      .map(
+        (s) =>
+          `<section aria-label="${esc(s.name)}">${s.entries
+            .map(
+              (entry) =>
+                `<a class="wall" href="${base}works/${entry.work.slug}">${hung(entry)}<div class="label">${label(entry, "h2")}</div></a>`,
+            )
+            .join("")}</section>`,
+      )
+      .join("")}`,
+    (entry, i) =>
+      `${backLink(base)}<div class="wall near">${hung(entry, true)}<article><div class="label">${label(entry, "h1")}</div><div class="review">${review(entry)}</div>${stepLinks(i, base)}</article></div>`,
+  );
+};
+
+/** E: a table of contents that opens where it is touched. A work's address shows the same list with that work open. */
+export const contents = (context: Context) => {
+  const { base } = context;
+  const list = (open?: Entry) =>
+    `<header class="first" style="view-transition-name:first"><h1>Perfect Collection</h1><p>${esc(tagline)}</p></header>${sections
+      .map(
+        (s) =>
+          `<section class="kind"><h2 style="view-transition-name:k-${esc(s.name)}">${esc(s.name)}</h2><ol>${s.entries
+            .map((entry) => {
+              const { slug, accent, subtitle } = entry.work;
+              return `<li data-row="${slug}"${entry === open ? " data-open" : ""}><i class="light" data-glow="${slug}" style="--accent:${accent}" aria-hidden="true"></i><a class="title" style="view-transition-name:t-${slug}" href="${base}${entry === open ? "" : `works/${slug}`}"><small>${orderOf(entry)}</small><h3>${title(entry)}</h3></a><div class="thumb" style="view-transition-name:c-${slug}">${cover(entry, context, { sizes: SIZES })}</div><div class="text"><p class="subtitle">${esc(subtitle)}</p><div class="review">${review(entry)}</div></div></li>`;
+            })
+            .join("")}</ol></section>`,
+      )
+      .join("")}`;
+  return site(
+    context,
+    ["400", "500"],
+    list(),
+    (entry) => list(entry) + ending(base),
   );
 };

@@ -1,5 +1,5 @@
 /**
- * Builds the three art directions into dist/client/1, /2 and /3, and the three sketches into /a, /b and /c.
+ * Builds the three art directions into dist/client/1, /2 and /3, and the sketches into /a to /e.
  * Run after lab/build.ts, whose files it adds to.
  */
 import { createHash } from "node:crypto";
@@ -14,7 +14,7 @@ import { pages as one } from "./1/page.ts";
 import { pages as two } from "./2/page.ts";
 import { pages as three } from "./3/page.ts";
 import type { ArtPage } from "./content.ts";
-import { book, light, pile } from "./sketch/page.ts";
+import { book, contents, gallery, light, pile } from "./sketch/page.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const OUT = join(ROOT, "dist/client");
@@ -143,6 +143,22 @@ const directions: {
     toggle: false,
     sketch: true,
   },
+  {
+    id: "d",
+    pages: gallery,
+    faces: ["400", "500", "jp", "sc"],
+    theme: { light: "#dfe0e2", dark: "#141517" },
+    toggle: false,
+    sketch: true,
+  },
+  {
+    id: "e",
+    pages: contents,
+    faces: ["400", "500", "jp", "sc"],
+    theme: { light: "#ffffff", dark: "#0b0b0d" },
+    toggle: false,
+    sketch: true,
+  },
 ];
 
 /** The light each cover throws: the cover so blurred that only its colors are left, dimmed so that white text stays readable on it. */
@@ -199,15 +215,17 @@ const CJK =
   /[\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]/;
 const RANGE =
   "unicode-range:U+3000-30FF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF,U+FF00-FFEF";
-const inline = readFileSync(join(ROOT, "lab/head.js"), "utf8")
-  .replace(/^\s*\/\/.*$/gm, "")
-  .replace(/\s*\n\s*/g, "\n")
-  .trim();
+const squeeze = (path: string) =>
+  readFileSync(join(ROOT, path), "utf8")
+    .replace(/^\s*\/\/.*$/gm, "")
+    .replace(/\s*\n\s*/g, "\n")
+    .trim();
 const sha = (body: string) =>
   `'sha256-${createHash("sha256").update(body, "utf8").digest("base64")}'`;
 
 for (const d of directions) {
   const base = `/${d.id}/`;
+  const inline = `${squeeze("lab/head.js")}${d.id === "e" ? `\n${squeeze("art/sketch/e.js")}` : ""}`;
   const pages: ArtPage[] = d.pages({ base, asset });
   const html = pages.map((p) => p.html).join("");
   const text = html.replace(/<[^>]+>/g, "").replaceAll("&amp;", "&");
@@ -239,7 +257,7 @@ for (const d of directions) {
     minify: true,
     exclude: Features.LightDark,
     code: Buffer.from(
-      `${css.join("")}${(fallbacks ?? []).join("")}${read("art/base.css")}${d.sketch ? `${read("art/sketch/base.css")}${read(`art/sketch/${d.id}.css`)}${d.id === "a" ? lights : ""}` : read(`art/${d.id}/style.css`)}`,
+      `${css.join("")}${(fallbacks ?? []).join("")}${read("art/base.css")}${d.sketch ? `${read("art/sketch/base.css")}${read(`art/sketch/${d.id}.css`)}${"ae".includes(d.id) ? lights : ""}` : read(`art/${d.id}/style.css`)}`,
     ),
   }).code.toString();
 
