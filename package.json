@@ -13,7 +13,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node lab/build.ts",
     "preview": "vite preview",
     "typecheck": "tsc",
     "lint": "biome check --error-on-warnings",

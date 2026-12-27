@@ -1,0 +1,35 @@
+/* Added to the site's stylesheet for the prototype. */
+
+.group:active .cover-glow {
+  scale: 0.97;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cover-glow {
+    transition: scale var(--spring-hover, 0.3s ease);
+  }
+  .group:active .cover-glow {
+    transition: scale var(--spring-press, 0.1s ease);
+  }
+}
+@media (hover: hover) {
+  .group:hover .cover-glow {
+    scale: 1.03;
+  }
+}
+
+/* Where the browser loads the page: its own transition, with the page left clickable and scrollable under it. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition {
+    pointer-events: none;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 0.35s;
+  }
+  ::view-transition-group(cover) {
+    animation-duration: var(--move-duration);
+    animation-timing-function: var(--move-easing);
+  }
+}

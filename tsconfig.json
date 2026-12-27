@@ -28,6 +28,7 @@
     }
   },
   "include": [
+    "lab",
     "playwright.config.ts",
     "react-router.config.ts",
     "scripts",
