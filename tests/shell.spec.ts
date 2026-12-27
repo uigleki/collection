@@ -34,6 +34,7 @@ test.describe("built site", () => {
     const headers: Record<string, string> = {};
     for (const line of lines.slice(start + 1)) {
       if (!line.startsWith("  ")) break; // the section ends at the next path
+      if (line.startsWith("  !")) continue; // removes a header Cloudflare adds
       const at = line.indexOf(":");
       const name = line.slice(0, at).trim().toLowerCase();
       if (name) headers[name] = line.slice(at + 1).trim();
@@ -182,6 +183,77 @@ test.describe("prerendered pages", () => {
       expect(image?.[1], `${slug}: cover image`).toContain(slug);
       expect(preload?.[1], `${slug}: preload`).toBe(image?.[1]);
     }
+  });
+
+  // Text whose font is not preloaded is first painted in a fallback font, then changes in front of the reader.
+  // The files are compared by name: the stylesheet and the preloads name the same hashed file.
+  test("every font on the first screen is preloaded", async ({ page }) => {
+    for (const [path] of [...PRERENDERED, ["/works/edith-finch"] as const]) {
+      await page.goto(path);
+      await page.evaluate(() => document.fonts.ready);
+      const missing = await page.evaluate(() => {
+        const preloaded = [
+          ...document.querySelectorAll<HTMLLinkElement>(
+            'link[rel="preload"][as="font"]',
+          ),
+        ].map((link) => new URL(link.href).pathname);
+        const faces = [...document.styleSheets]
+          .flatMap((sheet) => [...sheet.cssRules])
+          .filter((rule) => rule instanceof CSSFontFaceRule)
+          .map(({ style }) => ({
+            family: style.getPropertyValue("font-family").replaceAll('"', ""),
+            weight: style.getPropertyValue("font-weight"),
+            style: style.getPropertyValue("font-style") || "normal",
+            file: style.getPropertyValue("src").match(/[^/"(]+\.woff2/)?.[0],
+          }));
+        const texts = document.createTreeWalker(
+          document.body,
+          NodeFilter.SHOW_TEXT,
+        );
+        const found = new Set<string>();
+        while (texts.nextNode()) {
+          const text = texts.currentNode.textContent?.trim() ?? "";
+          const element = texts.currentNode.parentElement;
+          if (!text || !element?.checkVisibility()) continue;
+          const { top, bottom } = element.getBoundingClientRect();
+          if (bottom <= 0 || top >= window.innerHeight) continue;
+          const css = getComputedStyle(element);
+          const families = css.fontFamily.replaceAll('"', "").split(", ");
+          const cjk = /[\u3000-\u9FFF\uFF00-\uFFEF]/.test(text);
+          const family = cjk
+            ? families.find((name) => name.startsWith("CollectionCJK"))
+            : families[0];
+          // Each family has one file per script; the preloaded one is Latin's.
+          const files = faces.filter(
+            (face) =>
+              face.family === family &&
+              (cjk ||
+                (face.weight === css.fontWeight &&
+                  face.style === css.fontStyle)),
+          );
+          if (
+            !files.some(({ file }) =>
+              preloaded.some((href) => file && href.endsWith(file)),
+            )
+          )
+            found.add(`${family} ${css.fontWeight} ${css.fontStyle}: ${text}`);
+        }
+        return [...found];
+      });
+      expect(missing, path).toEqual([]);
+    }
+  });
+
+  // The page can be read before its script has run, so it must be possible to leave it too.
+  test("the back control works before the page's script runs", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto("/works/bakemonogatari");
+    await page.getByRole("link", { name: "Back to the collection" }).click();
+    await expect(heading(page, HOME)).toBeVisible();
+    await context.close();
   });
 
   test("render with JavaScript disabled", async ({ browser }) => {

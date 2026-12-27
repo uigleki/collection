@@ -8,7 +8,7 @@ export function TextPage({ children }: { children: ReactNode }) {
   return (
     <main id="main" className="relative mx-auto max-w-3xl px-5 md:px-0">
       <PageNav />
-      <div className="py-14 md:py-20">{children}</div>
+      <div className="pt-20 pb-14 md:pb-20">{children}</div>
     </main>
   );
 }

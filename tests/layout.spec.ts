@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, heading, test } from "./helpers.ts";
 
 // Every project is a desktop browser (playwright.config.ts), and the layout bugs this file checks for appear only at a narrow width, where the columns collapse into one.
@@ -59,4 +60,45 @@ test("the first work has a bottom next link and no previous link", async ({
   const nav = page.getByRole("navigation", { name: "Shelf" });
   await expect(nav.getByRole("link", { name: /^Next\b/ })).toHaveCount(1);
   await expect(nav.getByRole("link", { name: /^Previous\b/ })).toHaveCount(0);
+});
+
+/** Every fixed control that covers part of the page's title, cover or text at the top of the page. */
+const covered = (page: Page) =>
+  page.evaluate(() => {
+    const content = [
+      ...document.querySelectorAll("h1, main img[alt], article, main p"),
+    ].map((element) => element.getBoundingClientRect());
+    return [...document.querySelectorAll(".icon-button:not([inert])")]
+      .filter((control) => {
+        const a = control.getBoundingClientRect();
+        return content.some(
+          (b) =>
+            a.width > 0 &&
+            b.width > 0 &&
+            a.left < b.right &&
+            b.left < a.right &&
+            a.top < b.bottom &&
+            b.top < a.bottom,
+        );
+      })
+      .map((control) => control.parentElement?.textContent);
+  });
+
+// From a phone to the first width at which the column has its full margins.
+for (const width of [390, 768, 915, 1024, 1180, 1280]) {
+  test(`no fixed control covers the content at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of ["/works/fireworks", "/credits", "/why"]) {
+      await page.goto(path);
+      expect(await covered(page), path).toEqual([]);
+    }
+  });
+}
+
+// The swipe between works takes horizontal drags from the browser, which must keep the pinch that enlarges the cover and the text.
+test("a work page can be pinched larger", async ({ page }) => {
+  await page.goto("/works/bakemonogatari");
+  await expect(page.getByRole("main")).toHaveCSS("touch-action", /pinch-zoom/);
 });

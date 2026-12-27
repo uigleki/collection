@@ -19,11 +19,13 @@ import {
   type WorkEntry,
   workBySlug,
 } from "@/data/works.ts";
+import { preloadFonts } from "@/lib/fonts.ts";
 import { MOVE } from "@/lib/motion.ts";
 import { PageHead, usePage } from "@/lib/page.tsx";
 import { useSky } from "@/lib/sky.ts";
 import { type Step, stepOf } from "@/lib/step.ts";
 import { useKeydown } from "@/lib/useKeydown.ts";
+import { useZoomed } from "@/lib/zoomed.ts";
 import { Cover } from "@/ui/Cover.tsx";
 import { Chevron } from "@/ui/Icon.tsx";
 import { Line } from "@/ui/Line.tsx";
@@ -44,6 +46,8 @@ function WorkPageBody({ entry }: { entry: WorkEntry }) {
   const navigate = useNavigate();
   const { work, night } = entry;
   const { title, slug, lang, accent } = work;
+  if (lang === "ja") preloadFonts("japanese");
+  preloadFonts("mono", "italic", "regular", "medium");
   const h1 = usePage();
   const { prev, next } = neighbors(slug);
   const sides = [
@@ -70,10 +74,12 @@ function WorkPageBody({ entry }: { entry: WorkEntry }) {
   // The page follows the finger 1:1, with strong resistance past the first and last work.
   // Released past the threshold, or flicked, the page keeps its velocity as it leaves; otherwise it springs back, and can be grabbed again mid-spring.
   // Touch only: a mouse drag selects text.
-  // Vertical drags stay with the browser (touch-pan-y), so scrolling is never blocked.
+  // Vertical drags and pinches stay with the browser (touch-pan-y, touch-pinch-zoom), so scrolling and zooming are never blocked.
+  // While the page is zoomed in, every drag is the browser's: one finger moves around the enlarged page.
   const drag = useDragControls();
+  const zoomed = useZoomed();
   const onPointerDown = (e: React.PointerEvent) => {
-    if (e.pointerType === "touch") drag.start(e);
+    if (e.pointerType === "touch" && e.isPrimary && !zoomed) drag.start(e);
   };
   const onDragEnd = (_: unknown, { offset, velocity }: PanInfo) => {
     // A mostly vertical drag was a scroll, however far it moved sideways.
@@ -94,7 +100,7 @@ function WorkPageBody({ entry }: { entry: WorkEntry }) {
       id="main"
       onPointerDown={onPointerDown}
       style={{ "--work-accent": accent }}
-      className="relative mx-auto max-w-6xl touch-pan-y px-5 md:px-12"
+      className={`relative mx-auto max-w-6xl px-5 md:px-12 lg:px-[clamp(3rem,41rem-50vw,5rem)] ${zoomed ? "" : "touch-pan-y touch-pinch-zoom"}`}
     >
       <PageHead name={title} />
       <PageNav>
@@ -205,7 +211,7 @@ function WorkPageBody({ entry }: { entry: WorkEntry }) {
 
           <nav
             aria-label="Shelf"
-            className="enter mt-16 grid grid-cols-2 gap-x-6 md:hidden"
+            className="enter mt-16 grid grid-cols-2 gap-x-6 lg:hidden"
             style={at(250 + work.review.length * 50)}
           >
             {sides.map(([step, to]) =>
@@ -222,7 +228,7 @@ function WorkPageBody({ entry }: { entry: WorkEntry }) {
 
 /**
  * A link to the previous or next work, at the end of the article.
- * Shown only on narrow screens, which have no space at the edges for EdgeButton.
+ * Shown only where EdgeButton is not: below `lg`, the screen has no space at its edges.
  */
 function NeighborLink({ step, work }: { step: 1 | -1; work: Work }) {
   const isNext = step === 1;
