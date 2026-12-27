@@ -107,6 +107,12 @@ sup {
 .plate {
   font-weight: 500;
 }
+/* In the middle, where no cell cuts it off. */
+.plate span {
+  top: 50%;
+  bottom: auto;
+  translate: 0 -50%;
+}
 /* Touched, a cover starts to come towards the reader: the way it goes if the finger lets go. */
 .wall a {
   position: relative;
