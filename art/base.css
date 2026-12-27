@@ -11,6 +11,8 @@ html {
   text-spacing-trim: normal;
   text-autospace: normal;
   -webkit-tap-highlight-color: transparent;
+  /* The browser would take a page moving under a flying cover for content that shifted, and scroll after it. */
+  overflow-anchor: none;
 }
 body {
   min-height: 100svh;
