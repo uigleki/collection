@@ -19,15 +19,22 @@ const linkOf = (layer: HTMLElement | null, side: Side) =>
 const rubberBand = (x: number, width: number) =>
   Math.sign(x) * (1 - 1 / ((Math.abs(x) * 0.55) / width + 1)) * width;
 
+/** Where a scroll view would come to rest if it were let go at this speed (px/s): iOS slows a scroll by this rate every millisecond. */
+const DECELERATION = 0.998;
+export const project = (velocity: number) =>
+  ((velocity / 1000) * DECELERATION) / (1 - DECELERATION);
+
 /**
- * Critically damped, so a page never swings past its place.
- * A fast throw over a short way would still overshoot; a stiffer spring keeps the finger's speed and does not.
+ * The spring that takes over from the finger.
+ * A thrown page may swing past its place a little, because the gesture had momentum; one set moving by a tap or a key must not.
+ * A fast throw over a short way gets a stiffer spring, so it keeps the finger's speed without swinging far.
  */
-function pagerSpring(offset: number, velocity: number): Spring {
-  const towards = offset * velocity < 0;
-  const needed = towards ? Math.abs(velocity / (offset || 1)) : 0;
+export function throwSpring(offset: number, velocity: number): Spring {
+  const thrown = Math.abs(velocity) > 50;
+  const needed =
+    offset * velocity < 0 ? Math.abs(velocity / (offset || 1)) * 0.9 : 0;
   const rate = Math.min(Math.max(16, needed), 45);
-  return { stiffness: rate * rate, damping: 2 * rate };
+  return { stiffness: rate * rate, damping: 2 * rate * (thrown ? 0.82 : 1) };
 }
 
 /** Where the works' pages come from, and what a change of page must tell the browser. */
@@ -136,7 +143,7 @@ export function createPager({ layerFor, navigate }: Host) {
     const x = rest;
     place(x);
     if (reduced() || Math.abs(x) < 0.5) return finish();
-    const spring = pagerSpring(x, velocity);
+    const spring = throwSpring(x, velocity);
     for (const [layer, at] of strip) {
       const slide = slideOf(layer);
       if (!slide) continue;
@@ -220,9 +227,9 @@ export function createPager({ layerFor, navigate }: Host) {
   function release(velocity: number) {
     const width = innerWidth;
     // Where the finger was taking the strip, not only where it let go.
-    const aim = rest + velocity * 0.35;
+    const aim = rest + project(velocity);
     const side: Side = aim < 0 ? 1 : -1;
-    if (Math.abs(aim) > width * 0.4 && linkOf(currentLayer(), side)) {
+    if (Math.abs(aim) > width / 2 && linkOf(currentLayer(), side)) {
       if (step(side, velocity)) return;
     }
     // Past the last page the strip yields to the finger, not to its speed.
@@ -264,7 +271,7 @@ export function createPager({ layerFor, navigate }: Host) {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.locked) {
       const dx = Math.abs(e.clientX - drag.x);
-      if (dx < 8 || dx < Math.abs(e.clientY - drag.y)) return;
+      if (dx < 10 || dx < Math.abs(e.clientY - drag.y)) return;
       drag.locked = true;
       // From here, so the page does not jump by the distance it took to tell a swipe from a scroll.
       drag.x = e.clientX;
