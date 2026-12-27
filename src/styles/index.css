@@ -266,8 +266,8 @@ body {
     0% 1px,
     100% 1px;
 }
-.link-draw:focus-visible,
-a:focus-visible .link-draw {
+.link-draw:is(:focus-visible, :active),
+a:is(:focus-visible, :active) .link-draw {
   background-size:
     100% 1px,
     100% 1px;
@@ -462,6 +462,15 @@ a:focus-visible .link-draw {
   .underline-grow {
     transition: background-size 0.55s var(--ease-out-quint);
   }
+  /* A pressed row's cover gives way under the finger: on touch, which has no
+     hover, nothing else shows that the press landed before the page changes. */
+  .cover-glow {
+    transition: scale var(--spring-hover, 0.3s ease);
+  }
+  .group:active .cover-glow {
+    scale: 0.97;
+    transition: scale var(--spring-press, 0.1s ease);
+  }
 }
 
 /* Forced colors mode drops gradient backgrounds, which draw both
@@ -504,7 +513,7 @@ a:focus-visible .link-draw {
   background-position: 0 96%;
   background-size: 0% 2px;
 }
-.group:focus-visible .underline-grow {
+.group:is(:focus-visible, :active) .underline-grow {
   background-size: 100% 2px;
 }
 /* The cover's transform (lift and tilt) is animated by Motion springs; CSS

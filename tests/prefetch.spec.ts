@@ -3,17 +3,14 @@ import { expect, HOME, heading, test } from "./helpers.ts";
 
 const WHY_CHUNK = /\/assets\/Why-[^/]*\.js$/;
 
-const hoverWhyLink = async (page: Page) => {
-  const link = page.getByRole("link", { name: "Why these works" });
-  await link.scrollIntoViewIfNeeded();
-  await link.hover();
-};
+const showWhyLink = (page: Page) =>
+  page.getByRole("link", { name: "Why these works" }).scrollIntoViewIfNeeded();
 
-// A page's code is fetched while the pointer is on its link, so the page change does not wait on the network.
-test("hovering a link fetches its page's code", async ({ page }) => {
+// A page's code is fetched before its link is touched: a phone has no hover, and a tap is too short to fetch it in.
+test("a link on screen fetches its page's code", async ({ page }) => {
   await page.goto("/");
   const why = page.waitForRequest(WHY_CHUNK);
-  await hoverWhyLink(page);
+  await showWhyLink(page);
   await why;
 });
 
@@ -30,7 +27,7 @@ test("nothing is prefetched when the Save-Data preference is set", async ({
     if (WHY_CHUNK.test(r.url())) fetched.push(r.url());
   });
   await page.goto("/");
-  await hoverWhyLink(page);
+  await showWhyLink(page);
   await page.waitForLoadState("networkidle");
   expect(fetched).toEqual([]);
 });
@@ -46,7 +43,7 @@ test("a failed prefetch raises no page error", async ({ page }) => {
     return route.abort();
   });
   await page.goto("/");
-  await hoverWhyLink(page);
+  await showWhyLink(page);
   await expect.poll(() => failed).toBe(true);
   await expect(heading(page, HOME)).toBeVisible();
   await page.waitForLoadState("networkidle");
