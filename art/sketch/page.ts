@@ -1,4 +1,4 @@
-/** Five sketches of the collection as an ordinary page, read from top to bottom. They show a design, not a finished site: hardly any script, and the browser changes the pages. */
+/** Six sketches of the collection as an ordinary page, read from top to bottom. They show a design, not a finished site: hardly any script, and the browser changes the pages. */
 import {
   collection,
   type Entry,
@@ -184,6 +184,32 @@ export const contents = (context: Context) => {
             .map((entry) => {
               const { slug, accent, subtitle } = entry.work;
               return `<li data-row="${slug}"${entry === open ? " data-open" : ""}><i class="light" data-glow="${slug}" style="--accent:${accent}" aria-hidden="true"></i><a class="title" style="view-transition-name:t-${slug}" href="${base}${entry === open ? "" : `works/${slug}`}"><small>${orderOf(entry)}</small><h3>${title(entry)}</h3></a><div class="thumb" style="view-transition-name:c-${slug}">${cover(entry, context, { sizes: SIZES })}</div><div class="text"><p class="subtitle">${esc(subtitle)}</p><div class="review">${review(entry)}</div></div></li>`;
+            })
+            .join("")}</ol></section>`,
+      )
+      .join("")}`;
+  return site(
+    context,
+    ["400", "500"],
+    list(),
+    (entry) => list(entry) + ending(base),
+  );
+};
+
+/**
+ * G: the contents, with an opening. The covers drift past in a row, and scrolling on puts each beside its title; the songs' lines drift past and settle into the list of songs.
+ * Without its script, or with less motion wanted, the page is simply the two lists.
+ */
+export const opening = (context: Context) => {
+  const { base } = context;
+  const list = (open?: Entry) =>
+    `<header class="first" style="view-transition-name:first"><h1>Perfect Collection</h1><p>If we're here to experience beauty, what beauty is worth our finite time?</p></header>${sections
+      .map(
+        (s) =>
+          `<section class="kind"><h2 style="view-transition-name:k-${esc(s.name)}">${esc(s.name)}</h2><ol>${s.entries
+            .map((entry) => {
+              const { slug, accent, subtitle } = entry.work;
+              return `<li data-row="${slug}"${entry === open ? " data-open" : ""}><i class="light" data-glow="${slug}" style="--accent:${accent}" aria-hidden="true"></i><div class="thumb" style="view-transition-name:c-${slug}">${cover(entry, context, { sizes: "(width >= 56rem) 23rem, 90vw", eager: orderOf(entry) < 6 })}</div><a class="title" style="view-transition-name:t-${slug}" href="${base}${entry === open ? "" : `works/${slug}`}"><small>${orderOf(entry)}</small><h3>${title(entry)}</h3></a><p class="line" style="view-transition-name:l-${slug}">${esc(subtitle)}</p><div class="text"><p class="subtitle">${esc(subtitle)}</p><div class="review">${review(entry)}</div></div></li>`;
             })
             .join("")}</ol></section>`,
       )

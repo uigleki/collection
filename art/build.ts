@@ -1,5 +1,5 @@
 /**
- * Builds the three art directions into dist/client/1, /2 and /3, and the sketches into /a to /e.
+ * Builds the three art directions into dist/client/1, /2 and /3, and the sketches into /a to /g.
  * Run after lab/build.ts, whose files it adds to.
  */
 import { createHash } from "node:crypto";
@@ -14,7 +14,14 @@ import { pages as one } from "./1/page.ts";
 import { pages as two } from "./2/page.ts";
 import { pages as three } from "./3/page.ts";
 import type { ArtPage } from "./content.ts";
-import { book, contents, gallery, light, pile } from "./sketch/page.ts";
+import {
+  book,
+  contents,
+  gallery,
+  light,
+  opening,
+  pile,
+} from "./sketch/page.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const OUT = join(ROOT, "dist/client");
@@ -159,6 +166,14 @@ const directions: {
     toggle: false,
     sketch: true,
   },
+  {
+    id: "g",
+    pages: opening,
+    faces: ["400", "500", "jp", "sc"],
+    theme: { light: "#ffffff", dark: "#0b0b0d" },
+    toggle: false,
+    sketch: true,
+  },
 ];
 
 /** The light each cover throws: the cover so blurred that only its colors are left, dimmed so that white text stays readable on it. */
@@ -225,7 +240,7 @@ const sha = (body: string) =>
 
 for (const d of directions) {
   const base = `/${d.id}/`;
-  const inline = `${squeeze("lab/head.js")}${d.id === "e" ? `\n${squeeze("art/sketch/e.js")}` : ""}`;
+  const inline = `${squeeze("lab/head.js")}${"eg".includes(d.id) ? `\n${squeeze(`art/sketch/${d.id}.js`)}` : ""}`;
   const pages: ArtPage[] = d.pages({ base, asset });
   const html = pages.map((p) => p.html).join("");
   const text = html.replace(/<[^>]+>/g, "").replaceAll("&amp;", "&");
@@ -257,7 +272,7 @@ for (const d of directions) {
     minify: true,
     exclude: Features.LightDark,
     code: Buffer.from(
-      `${css.join("")}${(fallbacks ?? []).join("")}${read("art/base.css")}${d.sketch ? `${read("art/sketch/base.css")}${read(`art/sketch/${d.id}.css`)}${"ae".includes(d.id) ? lights : ""}` : read(`art/${d.id}/style.css`)}`,
+      `${css.join("")}${(fallbacks ?? []).join("")}${read("art/base.css")}${d.sketch ? `${read("art/sketch/base.css")}${read(`art/sketch/${d.id}.css`)}${"aeg".includes(d.id) ? lights : ""}` : read(`art/${d.id}/style.css`)}`,
     ),
   }).code.toString();
 
@@ -290,7 +305,9 @@ for (const d of directions) {
     return emit(`${d.id}.js`, output[0].code);
   }
 
-  const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' ${sha(inline)}; style-src 'self' ${sha(style)}; style-src-attr 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'"/>`;
+  // WebKit moves things in a view transition with a style sheet of its own, and a policy that only allows hashes refuses it.
+  const styles = "eg".includes(d.id) ? "'unsafe-inline'" : sha(style);
+  const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' ${sha(inline)}; style-src 'self' ${styles}; style-src-attr 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'"/>`;
   for (const page of pages) {
     const preloads = [...new Set(page.fonts)]
       .map(
