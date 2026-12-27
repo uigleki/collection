@@ -1,0 +1,462 @@
+/* Direction H. By day the light is watercolor on paper, by night a lamp. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #070709);
+  --ink: light-dark(#0d0d10, #f5f5f7);
+  --quiet: light-dark(#474a52, #c3c5cc);
+  --round: 0.45rem;
+  --gap: 1rem;
+  --edge: max(1.25rem, 50vw - 41rem);
+  background: var(--paper);
+  color: var(--ink);
+}
+h1,
+h2 {
+  font-weight: 300;
+}
+.back {
+  background: color-mix(in oklab, var(--paper) 45%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+.home {
+  isolation: isolate;
+}
+[data-camera] {
+  background: transparent;
+}
+.first {
+  padding: clamp(6rem, 17svh, 11rem) var(--edge) 0;
+}
+.first h1 {
+  font-size: clamp(3.3rem, 15.5vw, 7rem);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+.first p {
+  max-width: 25rem;
+  margin-top: 1.5rem;
+  font-size: clamp(1.12rem, 4.6vw, 1.4rem);
+  font-weight: 300;
+  line-height: 1.55;
+}
+
+/* The covers pass by: an opening of its own, which leaves with the page. */
+.row {
+  margin-top: clamp(2.5rem, 7svh, 4.5rem);
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+}
+[data-track] {
+  display: flex;
+  width: max-content;
+  user-select: none;
+}
+.row a {
+  flex: none;
+  width: calc(clamp(15rem, 42svh, 27rem) * 0.7);
+  margin-right: clamp(0.75rem, 1.6vw, 1.5rem);
+  transition: scale 0.5s cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+.row a[data-pressed] {
+  scale: 0.97;
+  transition-duration: 0.12s;
+}
+.row .box {
+  aspect-ratio: 0.7;
+}
+.row .cover {
+  border-radius: var(--round);
+}
+.lines {
+  margin: 2.5rem calc(-1 * var(--edge)) 3rem;
+  overflow: clip;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 12%,
+    #000 88%,
+    transparent
+  );
+}
+.lane {
+  padding-block: 0.3rem;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  font-weight: 300;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.lane span {
+  margin-right: 2.2em;
+}
+.lane:nth-child(1) {
+  font-size: 1.3rem;
+  opacity: 0.68;
+}
+.lane:nth-child(2) {
+  font-size: 2rem;
+}
+.lane:nth-child(3) {
+  font-size: 1.05rem;
+  opacity: 0.62;
+}
+.lane:nth-child(4) {
+  font-size: 1.6rem;
+  opacity: 0.8;
+}
+.lane:nth-child(5) {
+  font-size: 2.3rem;
+}
+.lane:nth-child(6) {
+  font-size: 1.15rem;
+  opacity: 0.68;
+}
+
+/* Rows of works: one size, one order, left to right. */
+.shelf {
+  padding: clamp(3.75rem, 11svh, 7rem) var(--edge) 0;
+}
+.shelf h2 {
+  margin-bottom: 1.25rem;
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+.shelf ol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.25rem var(--gap);
+}
+.shelf li {
+  position: relative;
+}
+.shelf a {
+  display: block;
+  transition: scale 0.5s cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+.shelf a[data-pressed] {
+  scale: 0.97;
+  transition-duration: 0.12s;
+}
+/* All covers are as wide as the widest of them; of a taller one a little is hidden above and below. */
+.window {
+  display: grid;
+  align-items: center;
+  aspect-ratio: 0.7325;
+  overflow: clip;
+  border-radius: var(--round);
+}
+.window .box {
+  width: 100%;
+  margin-block: -20%;
+}
+.shelf strong {
+  display: block;
+  margin-top: 0.85rem;
+  font-size: clamp(1.12rem, 4.6vw, 1.35rem);
+  font-weight: 400;
+  line-height: 1.28;
+  text-wrap: balance;
+}
+.line {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--quiet);
+  line-height: 1.42;
+}
+/*
+ * The light of a row fills the page from edge to edge. Each cover colors its own part of it and melts into the colors beside, above and below:
+ * its light reaches from the middle of the cover before it to the middle of the one after it, or past the edge of the page, which shows when the page moves with an opening cover.
+ */
+.light {
+  --before: calc(50% + var(--gap));
+  --after: calc(50% + var(--gap));
+  --left: transparent;
+  --right: transparent;
+  position: absolute;
+  z-index: -1;
+  inset: -30% calc(-1 * var(--after)) -30% calc(-1 * var(--before));
+  background-size: 100% 100%;
+  mask-image:
+    linear-gradient(90deg, var(--left), #000 32%, #000 68%, var(--right)),
+    linear-gradient(transparent, #000 34%, #000 66%, transparent);
+  mask-composite: intersect;
+  opacity: 0.85;
+  pointer-events: none;
+}
+@media (width < 48rem) {
+  .shelf li:nth-child(2n + 1) > .light {
+    --before: calc(var(--edge) + 45vw);
+    --left: #000;
+  }
+  .shelf li:nth-child(2n) > .light {
+    --after: calc(var(--edge) + 45vw);
+    --right: #000;
+  }
+  .shelf li:last-child:nth-child(2n + 1) > .light {
+    --after: calc(45vw + var(--edge) + 1 * (100% + var(--gap)));
+    --right: #000;
+  }
+}
+@media (48rem <= width < 72rem) {
+  .shelf li:nth-child(3n + 1) > .light {
+    --before: calc(var(--edge) + 45vw);
+    --left: #000;
+  }
+  .shelf li:nth-child(3n) > .light {
+    --after: calc(var(--edge) + 45vw);
+    --right: #000;
+  }
+  .shelf li:last-child:nth-child(3n + 1) > .light {
+    --after: calc(45vw + var(--edge) + 2 * (100% + var(--gap)));
+    --right: #000;
+  }
+  .shelf li:last-child:nth-child(3n + 2) > .light {
+    --after: calc(45vw + var(--edge) + 1 * (100% + var(--gap)));
+    --right: #000;
+  }
+}
+@media (width >= 72rem) {
+  .shelf li:nth-child(4n + 1) > .light {
+    --before: calc(var(--edge) + 45vw);
+    --left: #000;
+  }
+  .shelf li:nth-child(4n) > .light {
+    --after: calc(var(--edge) + 45vw);
+    --right: #000;
+  }
+  .shelf li:last-child:nth-child(4n + 1) > .light {
+    --after: calc(45vw + var(--edge) + 3 * (100% + var(--gap)));
+    --right: #000;
+  }
+  .shelf li:last-child:nth-child(4n + 2) > .light {
+    --after: calc(45vw + var(--edge) + 2 * (100% + var(--gap)));
+    --right: #000;
+  }
+  .shelf li:last-child:nth-child(4n + 3) > .light {
+    --after: calc(45vw + var(--edge) + 1 * (100% + var(--gap)));
+    --right: #000;
+  }
+}
+#glow {
+  position: fixed;
+  inset: 0;
+  height: 100lvh;
+  z-index: -1;
+}
+#glow i {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+  opacity: 0;
+}
+.music,
+.end {
+  padding: 8rem var(--edge) 0;
+}
+.music h2 {
+  font-size: clamp(2.2rem, 9vw, 3.6rem);
+  letter-spacing: -0.03em;
+}
+.music ol {
+  margin-top: 1.75rem;
+  columns: 21rem;
+  column-gap: 3rem;
+}
+.music li {
+  break-inside: avoid;
+  padding-block: 0.7rem;
+  line-height: 1.5;
+}
+.music small,
+.music em {
+  font-size: inherit;
+  color: var(--quiet);
+}
+.music em {
+  display: block;
+  font-style: normal;
+}
+.end {
+  padding-block: 9rem;
+}
+.end p {
+  max-width: 18ch;
+  font-size: clamp(2.2rem, 9vw, 4.5rem);
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+.end a {
+  display: inline-block;
+  margin-top: 2rem;
+  padding-block: 0.6rem;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+/* A work: the light is all its own. */
+.sheet {
+  padding: 5.25rem 1.5rem 6rem;
+}
+.stand {
+  position: relative;
+  width: min(100%, 26rem);
+  margin-inline: auto;
+}
+.work .cover {
+  border-radius: var(--round);
+}
+/* The shadow belongs to the place, so it waits until the cover has come. */
+.shade {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--round);
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.24);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shade {
+    animation: shade 0.6s 0.28s both;
+  }
+  @keyframes shade {
+    from {
+      opacity: 0;
+    }
+  }
+  .work .enter {
+    animation-delay: calc(var(--i, 0) * 45ms + 190ms);
+  }
+}
+[data-still] .shade {
+  animation: none;
+}
+.work article {
+  max-width: 26rem;
+  margin: 1.75rem auto 0;
+}
+.work h1 {
+  font-size: clamp(2.1rem, 9vw, 3.9rem);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.work h1:lang(ja) {
+  letter-spacing: 0;
+}
+.subtitle {
+  margin-top: 0.7rem;
+  font-size: clamp(1.2rem, 4.9vw, 1.5rem);
+  font-weight: 300;
+  line-height: 1.4;
+}
+.review {
+  margin-top: 2.4rem;
+}
+.review dl > div + div {
+  margin-top: 1.4rem;
+}
+.review dt {
+  font-weight: 500;
+  font-size: 1.08rem;
+}
+.review dd {
+  margin-top: 0.25rem;
+  line-height: 1.65;
+}
+.review aside {
+  margin-top: 2.5rem;
+}
+.review aside h2 {
+  margin-bottom: 0.9rem;
+  font-size: 1.08rem;
+  font-weight: 400;
+}
+.steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-top: 3.5rem;
+}
+.steps .next {
+  margin-left: auto;
+  text-align: right;
+}
+.steps small {
+  display: block;
+  font-size: 0.95rem;
+}
+.steps a[data-pressed] {
+  opacity: 0.55;
+}
+.essay article {
+  max-width: 42rem;
+  margin-inline: auto;
+  padding: 6rem 1.5rem;
+  font-size: 1.08rem;
+  line-height: 1.65;
+}
+.essay h1 {
+  font-size: clamp(2.8rem, 13vw, 5rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+.essay .epigraph {
+  margin-top: 1.5rem;
+}
+.essay h2 {
+  margin: 4.5rem 0 1.25rem;
+  font-size: clamp(1.8rem, 7vw, 2.6rem);
+  line-height: 1.12;
+}
+.essay h3 {
+  margin: 2.25rem 0 0.5rem;
+  font-weight: 500;
+  font-size: 1.2rem;
+}
+.essay p + p {
+  margin-top: 1rem;
+}
+.essay section,
+.essay footer {
+  margin-top: 2rem;
+}
+@media (width >= 48rem) {
+  .shelf ol {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 3.5rem;
+  }
+  :root {
+    --gap: clamp(1.5rem, 2.6vw, 2.25rem);
+  }
+}
+@media (width >= 72rem) {
+  .shelf ol {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (width >= 56rem) {
+  .sheet {
+    display: grid;
+    grid-template-columns: 26rem minmax(0, 34rem);
+    justify-content: center;
+    gap: 5.5rem;
+    padding-top: 13svh;
+  }
+  .stand {
+    position: sticky;
+    top: 13svh;
+    align-self: start;
+  }
+  .work article {
+    max-width: none;
+    margin: 0;
+  }
+}
+@media (hover: hover) {
+  .window .cover {
+    transition: scale 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .shelf a:hover .window .cover {
+    scale: 1.035;
+  }
+}

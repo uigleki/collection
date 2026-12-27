@@ -35,6 +35,8 @@ export interface Direction {
 /** Nothing moves past its place by itself. */
 const OPEN: Spring = { stiffness: 230, damping: 30.4 };
 const FADE: Spring = { stiffness: 260, damping: 34 };
+/** Words that are done with leave at once, so that they never lie over the words that come. */
+const LEAVE: Spring = { stiffness: 3000, damping: 110 };
 
 export const slugOf = (path: string) => path.match(/works\/([^/]+)$/)?.[1];
 const pathOf = (url: string) => new URL(url).pathname;
@@ -105,6 +107,26 @@ export function start(direction: Direction) {
       Math.max(0, (view.top - box.top) / box.height),
       Math.max(0, (box.bottom - view.bottom) / box.height),
     ];
+  }
+
+  /** The cover last opened: a page may show a work more than once, and it returns to where it was taken from. */
+  let taken: HTMLElement | null = null;
+  function coverIn(layer: HTMLElement | null, slug: string | undefined) {
+    if (!layer || !slug) return null;
+    const all = [
+      ...layer.querySelectorAll<HTMLElement>(`[data-cover="${slug}"]`),
+    ];
+    if (all.length < 2) return all[0] ?? null;
+    const seen = all.filter((el) =>
+      onScreen((el.parentElement ?? el).getBoundingClientRect()),
+    );
+    return (
+      seen.find((el) => el === taken) ??
+      seen.find((el) => !el.closest("[data-again]")) ??
+      seen[0] ??
+      all.find((el) => !el.closest("[data-again]")) ??
+      null
+    );
   }
 
   function boxOf(el: HTMLElement): Box | null {
@@ -230,6 +252,7 @@ export function start(direction: Direction) {
     to: 0 | 1,
     from?: number,
     done?: () => void,
+    spring = FADE,
   ) {
     const before = fades.get(layer);
     const velocity =
@@ -239,7 +262,7 @@ export function start(direction: Direction) {
     layer.style.opacity = "";
     const run = new SpringRun(
       layer,
-      FADE,
+      spring,
       { offsets: [opacity - to], velocities: [velocity], rest: [0.004] },
       ([x = 0]) => ({ opacity: to + x }),
     );
@@ -275,11 +298,10 @@ export function start(direction: Direction) {
     const from = slugOf(here);
     const still = instant || reduced();
     const returning = next.isConnected;
-    const covers = new Map<string, Box>();
-    for (const el of old.querySelectorAll<HTMLElement>("[data-cover]")) {
-      const box = boxOf(el);
-      if (box) covers.set(el.dataset.cover ?? "", box);
-    }
+    const slug = slugOf(path) ?? from;
+    const own = coverIn(old, slug);
+    const box = own && boxOf(own);
+    if (own && isHome(own)) taken = own;
     pager.leave();
     endPull();
     here = path;
@@ -318,11 +340,15 @@ export function start(direction: Direction) {
 
     for (const el of next.querySelectorAll<HTMLElement>("[data-cover]"))
       el.style.visibility = "";
-    const slug = slugOf(path) ?? from;
-    const box = slug && covers.get(slug);
-    const twin = next.querySelector<HTMLElement>(`[data-cover="${slug}"]`);
+    const twin = coverIn(next, slug);
+    // The reader may have gone on to a work that is elsewhere on the home page: it returns there.
+    const cell = twin?.parentElement?.getBoundingClientRect();
+    if (box && twin && cell && isHome(twin) && !onScreen(cell))
+      scrollBy({
+        top: cell.top + cell.height / 2 - innerHeight / 2,
+        behavior: "instant",
+      });
     if (box && twin) {
-      const own = old.querySelector<HTMLElement>(`[data-cover="${slug}"]`);
       if (own) {
         land(own);
         own.style.transform = "";
@@ -339,9 +365,15 @@ export function start(direction: Direction) {
       next.style.opacity = "";
     } else {
       fade(next, 1, returning ? undefined : 0);
-      fade(old, 0, undefined, () => {
-        if (old.dataset.out === "") remove();
-      });
+      fade(
+        old,
+        0,
+        undefined,
+        () => {
+          if (old.dataset.out === "") remove();
+        },
+        direction.camera && !old.querySelector("[data-home]") ? LEAVE : FADE,
+      );
     }
     finish(path, next);
     return true;
@@ -388,7 +420,11 @@ export function start(direction: Direction) {
       else location.href = __BASE__;
       return;
     }
-    change(__BASE__, (home && scrolls.get(before.key)) || 0);
+    // Pulled down, the home page is already on the screen, and it may have moved to where the cover belongs.
+    const shown = pull?.home?.isConnected
+      ? -(Number.parseFloat(pull.home.style.top) || 0)
+      : undefined;
+    change(__BASE__, shown ?? ((home && scrolls.get(before.key)) || 0));
     if (home) navigation.back({ info: DONE });
     else navigation.navigate(__BASE__, { info: DONE });
   }
@@ -417,6 +453,12 @@ export function start(direction: Direction) {
     animations: Animation[];
   } | null = null;
 
+  /** Where the home page comes up under the pulled cover, the work's words are gone before the home page's words are there. */
+  const wordsAt = (p: number) =>
+    Math.max(0, 1 - p * (direction.camera ? 4.5 : 1.6));
+  const homeAt = (p: number) =>
+    direction.camera ? Math.max(0, p - 0.18) * 0.9 : p * 0.7;
+
   function showPull() {
     if (!pull) return;
     const { el, base, at, view, home } = pull;
@@ -425,8 +467,8 @@ export function start(direction: Direction) {
     el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${s})`;
     const p = Math.min(1, Math.abs(y) / (innerHeight * 0.4));
     for (const body of pull.layer.querySelectorAll<HTMLElement>("[data-body]"))
-      body.style.opacity = String(Math.max(0, 1 - p * 1.6));
-    if (home) home.style.opacity = String(p * 0.7);
+      body.style.opacity = String(wordsAt(p));
+    if (home) home.style.opacity = String(homeAt(p));
     if (view)
       view.camera.style.transform = view.transform(
         base.left + x,
@@ -454,9 +496,12 @@ export function start(direction: Direction) {
     }
     layer.style.position = "relative";
     layer.style.zIndex = "1";
-    const twin = home?.querySelector<HTMLElement>(
-      `[data-cover="${slugOf(here)}"]`,
-    );
+    const twin = coverIn(home, slugOf(here));
+    const cell = twin?.parentElement?.getBoundingClientRect();
+    if (home && cell && !onScreen(cell)) {
+      const top = Number.parseFloat(home.style.top) || 0;
+      home.style.top = `${Math.min(0, top - cell.top - cell.height / 2 + innerHeight / 2)}px`;
+    }
     if (twin) twin.style.visibility = "hidden";
     pull = {
       el,
@@ -508,8 +553,8 @@ export function start(direction: Direction) {
       transform: `translate3d(${x}px, ${y}px, 0) scale(${1 + s})`,
     }));
     for (const body of layer.querySelectorAll("[data-body]"))
-      add(body, ([, y = 0]) => ({ opacity: Math.max(0, 1 - p(y) * 1.6) }));
-    if (home) add(home, ([, y = 0]) => ({ opacity: p(y) * 0.7 }));
+      add(body, ([, y = 0]) => ({ opacity: wordsAt(p(y)) }));
+    if (home) add(home, ([, y = 0]) => ({ opacity: homeAt(p(y)) }));
     if (view)
       add(view.camera, ([x = 0, y = 0, s = 0]) => ({
         transform: view.transform(

@@ -1,5 +1,5 @@
 /**
- * Builds the three art directions into dist/client/1, /2 and /3, and the sketches into /a to /g.
+ * Builds the three art directions into dist/client/1, /2 and /3, and the sketches into /a to /g, and what became of them into /h.
  * Run after lab/build.ts, whose files it adds to.
  */
 import { createHash } from "node:crypto";
@@ -14,6 +14,7 @@ import { pages as one } from "./1/page.ts";
 import { pages as two } from "./2/page.ts";
 import { pages as three } from "./3/page.ts";
 import type { ArtPage } from "./content.ts";
+import { pages as flowing } from "./h/page.ts";
 import {
   book,
   contents,
@@ -174,6 +175,15 @@ const directions: {
     toggle: false,
     sketch: true,
   },
+  {
+    id: "h",
+    pages: flowing,
+    faces: ["300", "400", "500", "jpLight", "jp", "sc"],
+    theme: { light: "#ffffff", dark: "#070709" },
+    toggle: false,
+    extra: () =>
+      `<div id="glow" aria-hidden="true">${entries.map(({ work }) => `<i data-glow="${work.slug}"></i>`).join("")}</div>`,
+  },
 ];
 
 /** The light each cover throws: the cover so blurred that only its colors are left, dimmed so that white text stays readable on it. */
@@ -202,7 +212,7 @@ for (const { work } of entries) {
     .sort()[0];
   const wash = async (saturation: number, scale: number, lift: number) => {
     if (!small || !placeholders.has(work.slug))
-      return `radial-gradient(circle at 50% 35%, ${work.accent}, color-mix(in oklab, ${work.accent} 45%, ${lift ? "#fff" : "#000"}))`;
+      return `linear-gradient(165deg, color-mix(in oklab, ${work.accent} ${lift ? "48%, #fff" : "62%, #000"}), color-mix(in oklab, ${work.accent} ${lift ? "26%, #fff" : "30%, #000"}))`;
     const image = await sharp(read(`src/assets/works/${small}`))
       .resize(48, 72, { fit: "fill" })
       .blur(9)
@@ -272,7 +282,7 @@ for (const d of directions) {
     minify: true,
     exclude: Features.LightDark,
     code: Buffer.from(
-      `${css.join("")}${(fallbacks ?? []).join("")}${read("art/base.css")}${d.sketch ? `${read("art/sketch/base.css")}${read(`art/sketch/${d.id}.css`)}${"aeg".includes(d.id) ? lights : ""}` : read(`art/${d.id}/style.css`)}`,
+      `${css.join("")}${(fallbacks ?? []).join("")}${read("art/base.css")}${d.sketch ? `${read("art/sketch/base.css")}${read(`art/sketch/${d.id}.css`)}${"aeg".includes(d.id) ? lights : ""}` : `${read(`art/${d.id}/style.css`)}${d.id === "h" ? lights : ""}`}`,
     ),
   }).code.toString();
 

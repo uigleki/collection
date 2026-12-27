@@ -3,10 +3,10 @@ import type { Page } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
 import { heading } from "./helpers.ts";
 
-// The three art directions (art/) share one engine, so they share one set of checks. None is hydrated: helpers.ts's waiting is not needed.
+// The art directions (art/) share one engine, so they share one set of checks. None is hydrated: helpers.ts's waiting is not needed.
 const test = base;
 const COLLECTION = "Perfect Collection";
-const DIRECTIONS = ["/1/", "/2/", "/3/"];
+const DIRECTIONS = ["/1/", "/2/", "/3/", "/h/"];
 
 /** Its script runs and the pages are in memory: from now on a tap changes the page in place. */
 const ready = (page: Page) =>
@@ -16,7 +16,8 @@ const ready = (page: Page) =>
       performance.getEntriesByName("lab-pages").length > 0,
   );
 const link = (page: Page, slug: string) =>
-  page.locator(`[data-home] a[href$="works/${slug}"]`);
+  // `/h/` shows every work once more in the row that drifts at the top.
+  page.locator(`[data-home] a[href$="works/${slug}"]:not([data-again] a)`);
 
 /** One page, nothing in the air, nothing left on any cover. */
 async function atRest(page: Page) {
