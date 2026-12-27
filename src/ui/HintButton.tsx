@@ -1,6 +1,5 @@
 import { type MouseEvent, type ReactNode, useId } from "react";
 import { Link } from "react-router";
-import { prefetch } from "@/lib/prefetch.ts";
 
 /** Where the hint sits: beside the control, toward the page's middle. */
 type HintPlacement =
@@ -44,7 +43,7 @@ export function HintButton({
           {icon}
         </button>
       ) : (
-        <Link to={to} prefetch={prefetch} {...props}>
+        <Link to={to} {...props}>
           {icon}
         </Link>
       )}

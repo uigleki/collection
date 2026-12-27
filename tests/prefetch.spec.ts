@@ -1,17 +1,17 @@
-import type { Page } from "@playwright/test";
 import { expect, HOME, heading, test } from "./helpers.ts";
 
-const WHY_CHUNK = /\/assets\/Why-[^/]*\.js$/;
-
-const showWhyLink = (page: Page) =>
-  page.getByRole("link", { name: "Why these works" }).scrollIntoViewIfNeeded();
+const PAGE_CHUNK = /\/assets\/(WorkPage|Why|Credits)-[^/]*\.js$/;
 
 // A page's code is fetched before its link is touched: a phone has no hover, and a tap is too short to fetch it in.
-test("a link on screen fetches its page's code", async ({ page }) => {
+test("the first page fetches the code of the others", async ({ page }) => {
+  const fetched = new Set<string | undefined>();
+  page.on("requestfinished", (r) =>
+    fetched.add(r.url().match(PAGE_CHUNK)?.[1]),
+  );
   await page.goto("/");
-  const why = page.waitForRequest(WHY_CHUNK);
-  await showWhyLink(page);
-  await why;
+  await expect
+    .poll(() => [...fetched].filter(Boolean).sort())
+    .toEqual(["Credits", "Why", "WorkPage"]);
 });
 
 test("nothing is prefetched when the Save-Data preference is set", async ({
@@ -24,28 +24,31 @@ test("nothing is prefetched when the Save-Data preference is set", async ({
   );
   const fetched: string[] = [];
   page.on("request", (r) => {
-    if (WHY_CHUNK.test(r.url())) fetched.push(r.url());
+    if (PAGE_CHUNK.test(r.url())) fetched.push(r.url());
   });
   await page.goto("/");
-  await showWhyLink(page);
   await page.waitForLoadState("networkidle");
   expect(fetched).toEqual([]);
 });
 
-// React Router reloads the page when a page's code fails to load, which is how a visitor recovers from a deployment that replaced the old chunks.
-test("a failed prefetch raises no page error", async ({ page }) => {
+// Losing the network must not disturb a page the reader is on.
+test("a failed prefetch leaves the page as it is", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  let failed = false;
-  await page.route(WHY_CHUNK, (route) => {
-    if (failed) return route.continue();
-    failed = true;
+  let failed = 0;
+  await page.route(PAGE_CHUNK, (route) => {
+    failed++;
     return route.abort();
   });
   await page.goto("/");
-  await showWhyLink(page);
-  await expect.poll(() => failed).toBe(true);
-  await expect(heading(page, HOME)).toBeVisible();
+  let loads = 0;
+  page.on("load", () => loads++);
+  await expect.poll(() => failed).toBeGreaterThan(0);
+  await page
+    .getByRole("link", { name: "Why these works" })
+    .scrollIntoViewIfNeeded();
   await page.waitForLoadState("networkidle");
+  await expect(heading(page, HOME)).toBeAttached();
+  expect(loads).toBe(0);
   expect(errors).toEqual([]);
 });

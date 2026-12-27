@@ -81,7 +81,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - Platform code follows <https://github.com/GoogleChrome/modern-web-guidance>; `pnpx modern-web-guidance legacy-scan .` reports no findings.
 - Browser support: Baseline widely available features need no fallback.
   Newer features are progressive enhancements; where one carries function rather than decoration, the site ships its own small fallback (as `src/lib/interest.ts` does for interest invokers) and loads no polyfill that would need the CSP loosened.
-- A link prefetches its page's code when it comes on screen; nothing is prefetched under Save-Data.
+- Once the first page is ready, the code of every other page is fetched into the cache; nothing is prefetched under Save-Data.
 - The back control is a link, so a reader can leave a page before its script has run.
 - Zero axe violations in both themes and full keyboard access.
 - The site stays free of loaders, scroll-jacking, autoplay audio, cookie banners and trackers.

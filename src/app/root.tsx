@@ -8,6 +8,7 @@ import {
   ScrollRestoration,
 } from "react-router";
 import { origin, siteTitle } from "@/data/site.ts";
+import { usePrefetchPages } from "@/lib/prefetch.ts";
 import { initTheme } from "@/lib/theme.ts";
 import { MoonSky } from "@/scene/MoonSky.tsx";
 import { BackToTop } from "@/ui/BackToTop.tsx";
@@ -104,6 +105,7 @@ function useWebKitScrollFix() {
 export default function App() {
   useEffect(() => initTheme(), []);
   useWebKitScrollFix();
+  usePrefetchPages();
 
   return (
     <>

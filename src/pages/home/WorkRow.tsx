@@ -3,7 +3,6 @@ import { Link } from "react-router";
 import { workPath } from "@/data/site.ts";
 import { entryLabel, type WorkEntry } from "@/data/works.ts";
 import { FOLLOW } from "@/lib/motion.ts";
-import { prefetch } from "@/lib/prefetch.ts";
 import { useNight } from "@/lib/sky.ts";
 import { Cover } from "@/ui/Cover.tsx";
 
@@ -45,7 +44,6 @@ export function WorkRow({ entry }: { entry: WorkEntry }) {
       className="reveal py-16 first:pt-0 md:py-20"
     >
       <Link
-        prefetch={prefetch}
         to={workPath(slug)}
         aria-label={`${title} — open`}
         onPointerMove={onMove}

@@ -1,6 +1,5 @@
 import { Link } from "react-router";
 import { meta } from "@/data/why.ts";
-import { prefetch } from "@/lib/prefetch.ts";
 
 export function EpigraphSection() {
   return (
@@ -11,7 +10,6 @@ export function EpigraphSection() {
 
       <div className="reveal-fade mt-12">
         <Link
-          prefetch={prefetch}
           to="/why"
           className="pill text-body text-foreground hover:text-accent"
         >
