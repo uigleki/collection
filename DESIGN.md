@@ -46,6 +46,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - Components use a type-scale role, never a raw size.
 - Each title's language is data (`lang`), never guessed from its characters: Han unification gives Chinese and Japanese the same code points, and Japanese titles need the Japanese font.
 - CJK display text keeps a line height of at least 1.15; Latin display text may go down to 1.02.
+- A page preloads its fonts, those of its first screen first and ahead of its scripts, so text does not change font in front of the reader.
 - Display text rises line by line behind a mask, whole lines only, so CJK glyph clusters stay intact.
 
 ## Layout
@@ -55,8 +56,10 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - The gaps between media sections stay almost empty.
 - Fixed controls are round glass buttons in fixed places: theme top-right, back top-left, previous/next at mid-height on the edges, back-to-top bottom-right once the page is scrolled past the first screen.
   Each shows its label beside it on hover and on keyboard focus.
+  None covers the title, the cover or the text when a page opens.
 - A work page is a lightbox: Escape, or a click on a wide screen's empty margins, returns to the home page.
-  Previous/next step through every work across media, by button, arrow key or horizontal swipe; narrow screens show full-title previous/next links at the end of the page instead of edge buttons.
+  Previous/next step through every work across media, by button, arrow key or horizontal swipe; screens with no room for edge buttons (below 64rem) show full-title previous/next links at the end of the page instead.
+  Pinching enlarges the page as anywhere on the web, and an enlarged page is not swiped between works.
 
 ## Motion
 
@@ -70,6 +73,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
   A navigation the browser already animated changes page without a second animation.
 - With reduced motion, everything renders in its end state: colors and opacity may still fade, the moon still shows the right phase, and page changes are instant.
 - Hover effects apply only on devices that hover.
+  A press shows at once on every device: a button shrinks, a row's cover shrinks and its title is underlined.
 
 ## Platform
 
@@ -77,6 +81,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - Platform code follows <https://github.com/GoogleChrome/modern-web-guidance>; `pnpx modern-web-guidance legacy-scan .` reports no findings.
 - Browser support: Baseline widely available features need no fallback.
   Newer features are progressive enhancements; where one carries function rather than decoration, the site ships its own small fallback (as `src/lib/interest.ts` does for interest invokers) and loads no polyfill that would need the CSP loosened.
-- A link prefetches its page's code on hover, focus or touch; nothing is prefetched under Save-Data.
+- A link prefetches its page's code when it comes on screen; nothing is prefetched under Save-Data.
+- What leads to another page is a link, not a button, where it can be, so it works before the page's script has run.
 - Zero axe violations in both themes and full keyboard access.
 - The site stays free of loaders, scroll-jacking, autoplay audio, cookie banners and trackers.
