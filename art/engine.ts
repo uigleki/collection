@@ -30,6 +30,14 @@ export interface Direction {
   form?(home: number, cut: [top: number, bottom: number]): Keyframe;
   /** The home page moves with the cover as a camera would: the cover's cell stays under the cover. */
   camera?: boolean;
+  /** Covers have one size everywhere: a pulled one does not shrink, and the words under it (`[data-words]`) go with it where both pages have them in the same place. */
+  steady?: boolean;
+  /** Called before a page is taken out of the document's flow, while it is still scrolled to where the reader left it. */
+  leaving?(layer: HTMLElement): void;
+  /** Called when a page is shown at a scroll position, before anything on it is measured. */
+  shown?(layer: HTMLElement, y: number): void;
+  /** The scroll position at which the home page shows a work. */
+  reveal?(slug: string): number | undefined;
 }
 
 /** Nothing moves past its place by itself. */
@@ -78,7 +86,8 @@ export function start(direction: Direction) {
     /** 1 on the home page, 0 on a work page. */
     target: number;
     cut: [number, number];
-    camera: Animation | undefined;
+    camera: { el: HTMLElement; animation: Animation } | undefined;
+    words: { el: HTMLElement; animation: Animation } | undefined;
   }
   const flights = new Map<HTMLElement, Flight>();
 
@@ -159,10 +168,53 @@ export function start(direction: Direction) {
     if (!flight) return;
     flights.delete(el);
     flight.run.animation.cancel();
-    flight.camera?.cancel();
+    if (flight.camera) {
+      flight.camera.animation.cancel();
+      flight.camera.el.style.cssText = "";
+    }
+    lower(el);
+    if (flight.words) {
+      flight.words.animation.cancel();
+      lower(flight.words.el);
+      flight.words.el.parentElement?.style.removeProperty("height");
+    }
+  }
+  /** Above both pages, where it is. */
+  function raise(el: HTMLElement, at: DOMRect) {
+    el.popover = "manual";
+    el.showPopover();
+    Object.assign(el.style, {
+      position: "absolute",
+      inset: "auto",
+      margin: "0",
+      left: `${at.left + scrollX}px`,
+      top: `${at.top + scrollY}px`,
+      width: `${at.width}px`,
+      height: `${at.height}px`,
+      transformOrigin: "0 0",
+    });
+  }
+  function lower(el: HTMLElement) {
     if (el.matches(":popover-open")) el.hidePopover();
     el.removeAttribute("popover");
     el.style.cssText = "";
+  }
+  const wordsOf = (cover: HTMLElement | null) =>
+    cover?.closest("[data-with]")?.querySelector<HTMLElement>("[data-words]") ??
+    null;
+  /** The words of two covers, if they stand in the same place under them. */
+  function sameWords(a: HTMLElement | null, b: HTMLElement | null) {
+    const [one, two] = [wordsOf(a), wordsOf(b)];
+    if (!direction.steady || !a || !b || !one || !two) return null;
+    const under = (cover: HTMLElement, words: HTMLElement) => {
+      const c = (cover.parentElement ?? cover).getBoundingClientRect();
+      const w = words.getBoundingClientRect();
+      return [w.left - c.left, w.top - c.top, w.width];
+    };
+    const other = under(b, two);
+    return under(a, one).every((v, i) => Math.abs(v - (other[i] ?? 0)) < 1.5)
+      ? [one, two]
+      : null;
   }
 
   /** The home page as a camera sees it while `cell` is where the cover is. */
@@ -196,18 +248,10 @@ export function start(direction: Direction) {
     if (blur && from.src && art && !(art.complete && art.naturalWidth))
       blur.src = from.src;
     const cut = home ? cutOf(el) : from.cut;
-    el.popover = "manual";
-    el.showPopover();
-    Object.assign(el.style, {
-      position: "absolute",
-      inset: "auto",
-      margin: "0",
-      left: `${to.left + scrollX}px`,
-      top: `${to.top + scrollY}px`,
-      width: `${to.width}px`,
-      height: `${to.height}px`,
-      transformOrigin: "0 0",
-    });
+    // Measured before the cover rises out of its place.
+    const words = sameWords(el, twin)?.[0];
+    const under = words?.getBoundingClientRect();
+    raise(el, to);
     const move = {
       offsets: [
         from.left - to.left,
@@ -234,12 +278,25 @@ export function start(direction: Direction) {
       new SpringRun(view.camera, spring, move, ([x = 0, y = 0, s = 0]) => ({
         transform: view.transform(to.left + x, to.top + y, to.width * (1 + s)),
       })).animation;
+    if (words && under) {
+      // What comes after them stays where it is.
+      const place = words.parentElement;
+      if (place) place.style.height = `${place.offsetHeight}px`;
+      raise(words, under);
+    }
+    const follow =
+      words &&
+      new SpringRun(words, spring, move, ([x = 0, y = 0]) => ({
+        transform: `translate3d(${x}px, ${y}px, 0)`,
+      })).animation;
     flights.set(el, {
       run,
       width: to.width,
       target: home,
       cut,
-      camera: camera ?? undefined,
+      camera:
+        view && camera ? { el: view.camera, animation: camera } : undefined,
+      words: words && follow ? { el: words, animation: follow } : undefined,
     });
     run.animation.onfinish = () => land(el);
   }
@@ -283,7 +340,7 @@ export function start(direction: Direction) {
       el.style.cssText = "";
     }
     for (const el of layer.querySelectorAll<HTMLElement>(
-      "[data-camera], [data-body]",
+      "[data-camera], [data-body], [data-words]",
     ))
       el.style.cssText = "";
   }
@@ -305,6 +362,7 @@ export function start(direction: Direction) {
     pager.leave();
     endPull();
     here = path;
+    if (!returning) direction.leaving?.(old);
 
     old.dataset.out = "";
     // Making it inert restyles all of it, so that waits until the new page is painted; the new page lies over it.
@@ -337,24 +395,33 @@ export function start(direction: Direction) {
         clean(other);
       }
     scrollTo({ top: y, behavior: "instant" });
+    direction.shown?.(next, y);
 
-    for (const el of next.querySelectorAll<HTMLElement>("[data-cover]"))
+    for (const el of next.querySelectorAll<HTMLElement>(
+      "[data-cover], [data-words]",
+    ))
       el.style.visibility = "";
     const twin = coverIn(next, slug);
     // The reader may have gone on to a work that is elsewhere on the home page: it returns there.
     const cell = twin?.parentElement?.getBoundingClientRect();
-    if (box && twin && cell && isHome(twin) && !onScreen(cell))
-      scrollBy({
-        top: cell.top + cell.height / 2 - innerHeight / 2,
-        behavior: "instant",
-      });
+    if (box && twin && cell && isHome(twin) && !onScreen(cell)) {
+      const top =
+        (slug && direction.reveal?.(slug)) ??
+        scrollY + cell.top + cell.height / 2 - innerHeight / 2;
+      scrollTo({ top: Number(top), behavior: "instant" });
+      direction.shown?.(next, scrollY);
+    }
     if (box && twin) {
       if (own) {
         land(own);
         own.style.transform = "";
         own.style.visibility = "hidden";
       }
-      if (!still) fly(twin, box, own);
+      if (!still) {
+        const both = sameWords(twin, own);
+        fly(twin, box, own);
+        if (both?.[1]) both[1].style.visibility = "hidden";
+      }
     }
     const remove = () => {
       old.remove();
@@ -449,6 +516,9 @@ export function start(direction: Direction) {
     grab: [number, number];
     at: [x: number, y: number, s: number];
     velocity: [number, number];
+    /** What goes with the cover. */
+    words: HTMLElement | null;
+    bodies: HTMLElement[];
     run: SpringRun | null;
     animations: Animation[];
   } | null = null;
@@ -465,9 +535,10 @@ export function start(direction: Direction) {
     const [x, y, s] = at;
     el.style.transformOrigin = "0 0";
     el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${s})`;
+    if (pull.words)
+      pull.words.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     const p = Math.min(1, Math.abs(y) / (innerHeight * 0.4));
-    for (const body of pull.layer.querySelectorAll<HTMLElement>("[data-body]"))
-      body.style.opacity = String(wordsAt(p));
+    for (const body of pull.bodies) body.style.opacity = String(wordsAt(p));
     if (home) home.style.opacity = String(homeAt(p));
     if (view)
       view.camera.style.transform = view.transform(
@@ -493,6 +564,7 @@ export function start(direction: Direction) {
       layer.before(home);
       prepareCovers(home);
       direction.attached?.(home, slugOf(here));
+      direction.shown?.(home, top);
     }
     layer.style.position = "relative";
     layer.style.zIndex = "1";
@@ -500,9 +572,25 @@ export function start(direction: Direction) {
     const cell = twin?.parentElement?.getBoundingClientRect();
     if (home && cell && !onScreen(cell)) {
       const top = Number.parseFloat(home.style.top) || 0;
-      home.style.top = `${Math.min(0, top - cell.top - cell.height / 2 + innerHeight / 2)}px`;
+      const y =
+        direction.reveal?.(slugOf(here) ?? "") ??
+        Math.max(0, cell.top + cell.height / 2 - innerHeight / 2 - top);
+      home.style.top = `${-y}px`;
+      direction.shown?.(home, y);
     }
+    const both = sameWords(el, twin);
     if (twin) twin.style.visibility = "hidden";
+    if (both?.[1]) both[1].style.visibility = "hidden";
+    const words = both?.[0] ?? null;
+    const bodies = [
+      ...layer.querySelectorAll<HTMLElement>("[data-body]"),
+      ...(words ? [] : [wordsOf(el)]),
+    ].filter((b) => b !== null);
+    // What a finger moves must not be painted again for every frame.
+    el.style.willChange = "transform";
+    if (words) words.style.willChange = "transform";
+    for (const b of bodies) b.style.willChange = "opacity";
+    if (home) home.style.willChange = "opacity";
     pull = {
       el,
       layer,
@@ -512,9 +600,12 @@ export function start(direction: Direction) {
       grab: [(x - base.left) / base.width, (y - base.top) / base.height],
       at: [0, 0, 1],
       velocity: [0, 0],
+      words,
+      bodies,
       run: null,
       animations: [],
     };
+    if (pull.view) pull.view.camera.style.willChange = "transform";
     return true;
   }
   /** The page is no longer held; what it showed stays until the change that follows takes it over. */
@@ -525,7 +616,7 @@ export function start(direction: Direction) {
   }
   function settlePull() {
     if (!pull) return;
-    const { at, velocity, el, base, view, home, layer } = pull;
+    const { at, velocity, el, base, view, home, words, bodies } = pull;
     const done = () => {
       endPull();
       if (home && home.dataset.out === "") {
@@ -533,8 +624,8 @@ export function start(direction: Direction) {
         clean(home);
       }
       el.style.cssText = "";
-      for (const b of layer.querySelectorAll<HTMLElement>("[data-body]"))
-        b.style.cssText = "";
+      if (words) words.style.cssText = "";
+      for (const b of bodies) b.style.cssText = "";
     };
     if (reduced()) return done();
     const move = {
@@ -552,7 +643,11 @@ export function start(direction: Direction) {
     pull.run = add(el, ([x = 0, y = 0, s = 0]) => ({
       transform: `translate3d(${x}px, ${y}px, 0) scale(${1 + s})`,
     }));
-    for (const body of layer.querySelectorAll("[data-body]"))
+    if (words)
+      add(words, ([x = 0, y = 0]) => ({
+        transform: `translate3d(${x}px, ${y}px, 0)`,
+      }));
+    for (const body of bodies)
       add(body, ([, y = 0]) => ({ opacity: wordsAt(p(y)) }));
     if (home) add(home, ([, y = 0]) => ({ opacity: homeAt(p(y)) }));
     if (view)
@@ -643,7 +738,9 @@ export function start(direction: Direction) {
       const y = finger.from[1] + dy;
       // Upwards there is nothing to reach.
       const down = y > 0 ? y : y * 0.25;
-      const s = 1 - 0.35 * Math.min(1, Math.max(0, down) / (innerHeight * 0.7));
+      const s = direction.steady
+        ? 1
+        : 1 - 0.35 * Math.min(1, Math.max(0, down) / (innerHeight * 0.7));
       // The point the finger took stays under the finger while the cover shrinks.
       const shrunk = finger.from[2] - s;
       pull.at = [
@@ -691,8 +788,14 @@ export function start(direction: Direction) {
     };
     addEventListener("pointerdown", (e) => {
       lift();
-      pressed = (e.target as Element).closest<HTMLElement>("a, button");
-      if (pressed) pressed.dataset.pressed = "";
+      const el = (e.target as Element).closest<HTMLElement>("a, button");
+      pressed = el;
+      // A finger that lands to scroll presses nothing: like a scroll view, wait until it has rested a moment.
+      if (el && e.pointerType === "touch" && el.closest("[data-with]"))
+        setTimeout(() => {
+          if (pressed === el) el.dataset.pressed = "";
+        }, 70);
+      else if (el) el.dataset.pressed = "";
       from = [e.clientX, e.clientY];
     });
     addEventListener("pointermove", (e) => {

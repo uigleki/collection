@@ -1,5 +1,5 @@
 /**
- * Builds the three art directions into dist/client/1, /2 and /3, and the sketches into /a to /g, and what became of them into /h.
+ * Builds the three art directions into dist/client/1, /2 and /3, and the sketches into /a to /g, and what became of them into /h and /i.
  * Run after lab/build.ts, whose files it adds to.
  */
 import { createHash } from "node:crypto";
@@ -15,6 +15,7 @@ import { pages as two } from "./2/page.ts";
 import { pages as three } from "./3/page.ts";
 import type { ArtPage } from "./content.ts";
 import { pages as flowing } from "./h/page.ts";
+import { pages as falling } from "./i/page.ts";
 import {
   book,
   contents,
@@ -184,6 +185,15 @@ const directions: {
     extra: () =>
       `<div id="glow" aria-hidden="true">${entries.map(({ work }) => `<i data-glow="${work.slug}"></i>`).join("")}</div>`,
   },
+  {
+    id: "i",
+    pages: falling,
+    faces: ["300", "400", "jpLight", "jp", "sc"],
+    theme: { light: "#ffffff", dark: "#070709" },
+    toggle: false,
+    extra: () =>
+      `<div id="glow" aria-hidden="true">${entries.map(({ work }) => `<i data-glow="${work.slug}" hidden></i>`).join("")}</div>`,
+  },
 ];
 
 /** The light each cover throws: the cover so blurred that only its colors are left, dimmed so that white text stays readable on it. */
@@ -224,6 +234,98 @@ for (const { work } of entries) {
   };
   const at = `[data-glow="${work.slug}"]`;
   lights += `${at}{background-image:${await wash(2.4, 0.5, 132)}}@media(prefers-color-scheme:dark){${at}{background-image:${await wash(1.7, 0.62, 0)}}}`;
+}
+
+/**
+ * Direction I's light. Every work gets the same brightness, whatever its cover's: text stands on it.
+ * The home page's is one long picture of all of them, softened as a whole and only then cut up, so that no cut shows.
+ */
+let sky = "";
+{
+  const W = 24;
+  const H = 32;
+  const night = "@media(prefers-color-scheme:dark)";
+  for (const dark of [false, true]) {
+    const paper = dark ? [7, 7, 9] : [255, 255, 255];
+    const wash = async (work: (typeof entries)[number]["work"]) => {
+      const small = readdirSync(join(ROOT, "src/assets/works"))
+        .filter((f) => f.startsWith(`${work.slug}-`))
+        .sort()[0];
+      const source =
+        small && placeholders.has(work.slug)
+          ? sharp(read(`src/assets/works/${small}`))
+          : sharp({
+              create: {
+                width: W,
+                height: H,
+                channels: 3,
+                background: work.accent,
+              },
+            });
+      const { data } = await source
+        .removeAlpha()
+        .resize(W, H, { fit: "fill" })
+        .blur(4.5)
+        .modulate({ saturation: placeholders.has(work.slug) ? 1.9 : 1 })
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      const luma = (i: number) =>
+        0.3 * (data[i] ?? 0) +
+        0.59 * (data[i + 1] ?? 0) +
+        0.11 * (data[i + 2] ?? 0);
+      let mean = 0;
+      for (let i = 0; i < data.length; i += 3) mean += luma(i) / (W * H);
+      // The color of every point, at a brightness near the one all works share.
+      return Uint8Array.from(data, (v, i) => {
+        const at = luma(i - (i % 3));
+        const to = (dark ? 34 : 214) + (at - mean) * (dark ? 0.16 : 0.18);
+        const color = (v - at) * (dark ? 0.5 : 0.62);
+        return Math.max(0, Math.min(255, to + color));
+      });
+    };
+    const png = async (data: Uint8Array, height: number) =>
+      `url(data:image/webp;base64,${(
+        await sharp(data, { raw: { width: W, height, channels: 3 } })
+          .webp({ quality: 94 })
+          .toBuffer()
+      ).toString("base64")})`;
+    const washes = await Promise.all(entries.map(({ work }) => wash(work)));
+    const all = new Float64Array(W * H * 3 * (entries.length + 2));
+    for (let i = 0; i < all.length; i++) {
+      const n = Math.floor(i / (W * H * 3)) - 1;
+      all[i] = washes[n]?.[i % (W * H * 3)] ?? paper[i % 3] ?? 0;
+    }
+    // Down the picture only: across it every wash is soft already.
+    const row = W * 3;
+    const rows = all.length / row;
+    const R = 13;
+    const soft = Uint8Array.from(all, (_, i) => {
+      const y = Math.floor(i / row);
+      let sum = 0;
+      let weight = 0;
+      for (let k = -R; k <= R; k++) {
+        const w = R + 1 - Math.abs(k);
+        const at = Math.max(0, Math.min(rows - 1, y + k));
+        sum += w * (all[at * row + (i % row)] ?? 0);
+        weight += w;
+      }
+      return sum / weight;
+    });
+    let css = "";
+    for (const [n, name] of [
+      ".dawn",
+      ...entries.map((_, i) => `[data-sky="${i + 1}"]`),
+      ".dusk",
+    ].entries()) {
+      // Neighbors share the row of points between them.
+      const from = n * H * row;
+      const to = Math.min(soft.length, from + (H + 1) * row);
+      css += `.sky ${name}{background-image:${await png(soft.slice(from, to), (to - from) / row)}}`;
+    }
+    for (const [n, { work }] of entries.entries())
+      css += `[data-glow="${work.slug}"]{background-image:${await png(washes[n] ?? new Uint8Array(), H)}}`;
+    sky += dark ? `${night}{${css}}` : css;
+  }
 }
 
 const fallbacks = readFileSync(
@@ -282,7 +384,7 @@ for (const d of directions) {
     minify: true,
     exclude: Features.LightDark,
     code: Buffer.from(
-      `${css.join("")}${(fallbacks ?? []).join("")}${read("art/base.css")}${d.sketch ? `${read("art/sketch/base.css")}${read(`art/sketch/${d.id}.css`)}${"aeg".includes(d.id) ? lights : ""}` : `${read(`art/${d.id}/style.css`)}${d.id === "h" ? lights : ""}`}`,
+      `${css.join("")}${(fallbacks ?? []).join("")}${read("art/base.css")}${d.sketch ? `${read("art/sketch/base.css")}${read(`art/sketch/${d.id}.css`)}${"aeg".includes(d.id) ? lights : ""}` : `${read(`art/${d.id}/style.css`)}${d.id === "h" ? lights : ""}${d.id === "i" ? sky : ""}`}`,
     ),
   }).code.toString();
 

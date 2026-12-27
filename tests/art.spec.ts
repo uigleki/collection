@@ -6,15 +6,20 @@ import { heading } from "./helpers.ts";
 // The art directions (art/) share one engine, so they share one set of checks. None is hydrated: helpers.ts's waiting is not needed.
 const test = base;
 const COLLECTION = "Perfect Collection";
-const DIRECTIONS = ["/1/", "/2/", "/3/", "/h/"];
+const DIRECTIONS = ["/1/", "/2/", "/3/", "/h/", "/i/"];
 
 /** Its script runs and the pages are in memory: from now on a tap changes the page in place. */
-const ready = (page: Page) =>
-  page.waitForFunction(
+async function ready(page: Page) {
+  await page.waitForFunction(
     () =>
       performance.getEntriesByName("lab-ready").length > 0 &&
       performance.getEntriesByName("lab-pages").length > 0,
   );
+  // At the top of `/i/` the covers drift, and Playwright only clicks what stands still.
+  await page.evaluate(() => {
+    if (document.querySelector("[data-mover]")) scrollTo(0, 300);
+  });
+}
 const link = (page: Page, slug: string) =>
   // `/h/` shows every work once more in the row that drifts at the top.
   page.locator(`[data-home] a[href$="works/${slug}"]:not([data-again] a)`);
@@ -297,4 +302,59 @@ test("the wall moves as a camera would: the cover's cell stays under it", async 
   expect(Math.max(...apart)).toBeLessThan(1.5);
   await expect(heading(page, COLLECTION)).toBeVisible();
   await atRest(page);
+});
+
+test("the row at the top is the list: every cover comes to its own place, none lies over another, and the way back is the same", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.goto("/i/");
+  await ready(page);
+  const at = async (y: number) => {
+    await page.evaluate((y) => scrollTo(0, y), y);
+    await page.waitForTimeout(80);
+    return page.evaluate(() =>
+      [...document.querySelectorAll("[data-mover]")].map((el) => {
+        const cover = el.querySelector("[data-cover]");
+        const words = el.querySelector("[data-words]");
+        const place = el.parentElement?.getBoundingClientRect();
+        const c = cover?.getBoundingClientRect() ?? new DOMRect();
+        const w = words?.getBoundingClientRect() ?? new DOMRect();
+        return {
+          left: c.left,
+          top: c.top,
+          right: c.right,
+          bottom: w.bottom,
+          home: Math.hypot(
+            c.left - (place?.left ?? 0),
+            c.top - (place?.top ?? 0),
+          ),
+        };
+      }),
+    );
+  };
+  // The row has come back from its drift.
+  await page.waitForTimeout(1200);
+  const seen = [];
+  for (let y = 300; y < 3300; y += 150) {
+    const all = await at(y);
+    seen.push({ y, all });
+    const shown = all.filter((r) => r.bottom > 0 && r.top < 839);
+    for (const [i, a] of shown.entries())
+      for (const b of shown.slice(i + 1))
+        expect(
+          Math.min(a.right, b.right) - Math.max(a.left, b.left) < 1 ||
+            Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) < 1,
+          `two works overlap at ${y}`,
+        ).toBe(true);
+  }
+  for (const n of [1, 2, 3, 4])
+    expect(seen.at(-1)?.all[n]?.home).toBeLessThan(1);
+  for (const { y, all } of seen.reverse()) {
+    const again = await at(y);
+    for (const [i, r] of again.entries()) {
+      expect(Math.abs(r.left - (all[i]?.left ?? 0))).toBeLessThan(1);
+      expect(Math.abs(r.top - (all[i]?.top ?? 0))).toBeLessThan(1);
+    }
+  }
 });

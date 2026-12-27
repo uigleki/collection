@@ -96,13 +96,20 @@ export class Drift {
   }
 }
 
+/** What a finger can take hold of. */
+export interface Handle {
+  now(): [x: number, v: number];
+  hold(): void;
+  place(x: number): void;
+  coast(v?: number): void;
+}
 /** Gives a finger or a mouse the drifting things inside `area`. */
 export function handle(
   area: HTMLElement,
-  of: (target: Element) => Drift | null,
+  of: (target: Element) => Handle | null,
 ) {
   let held: {
-    drift: Drift;
+    drift: Handle;
     id: number;
     x: number;
     from: number;
