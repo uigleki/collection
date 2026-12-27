@@ -1,0 +1,112 @@
+/* B: the book. Nothing but the picture has a color. */
+h1,
+h2,
+h3 {
+  font-weight: 500;
+}
+.first,
+.chapter,
+.work {
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: var(--edge);
+}
+.first {
+  padding-top: 22svh;
+}
+.first h1,
+.chapter > h2 {
+  font-size: clamp(3.6rem, 18.5vw, 11rem);
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+}
+.first h1 {
+  margin-left: -0.05em;
+}
+.first p {
+  max-width: 24rem;
+  margin-top: 1.75rem;
+  font-size: 1.15rem;
+  line-height: 1.5;
+  color: var(--quiet);
+}
+.chapter {
+  padding-top: 10rem;
+}
+.chapter > h2 {
+  padding-bottom: 2.5rem;
+}
+article {
+  position: relative;
+}
+/* A title stays until its work has been read, and the next one pushes it away. */
+:is(.chapter, .work) article > header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 0.9rem;
+  background: var(--paper);
+  border-top: 1px solid var(--ink);
+}
+article > header :is(h1, h3) {
+  display: flex;
+  gap: 1rem;
+  font-size: clamp(1.3rem, 5.6vw, 1.9rem);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+article > header small {
+  flex: none;
+  width: 1.6em;
+  color: var(--quiet);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.picture {
+  padding-block: 0.75rem 1.75rem;
+}
+.words .subtitle {
+  font-size: clamp(1.5rem, 6.4vw, 2.3rem);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.review {
+  margin-top: 2rem;
+}
+.words {
+  padding-bottom: 6rem;
+}
+.up {
+  display: inline-block;
+  padding-block: 1.25rem;
+  color: var(--quiet);
+}
+.up::before {
+  content: "← ";
+}
+.steps {
+  margin: 0 0 5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--ink);
+}
+@media (width >= 56rem) {
+  article {
+    display: grid;
+    grid-template-columns: 28rem minmax(0, 1fr);
+    column-gap: 5rem;
+  }
+  article > header {
+    grid-column: 1 / -1;
+  }
+  .picture {
+    position: sticky;
+    top: 4.5rem;
+    align-self: start;
+    padding-bottom: 6rem;
+  }
+  .words {
+    max-width: 36rem;
+    padding-top: 0.5rem;
+  }
+}

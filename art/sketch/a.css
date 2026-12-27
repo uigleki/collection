@@ -1,0 +1,137 @@
+/* A: the light. By day it is watercolor on paper, by night a lamp. */
+:root {
+  --paper: light-dark(#fff, #060608);
+  --quiet: var(--ink);
+}
+.home,
+.work {
+  position: relative;
+  font-weight: 300;
+}
+h1,
+h2,
+h3 {
+  font-weight: 300;
+}
+/* Each cover's colors, far larger than the cover, melt into the colors above and below. */
+.light {
+  position: absolute;
+  z-index: -1;
+  inset: -30% 0;
+  background-size: 100% 100%;
+  mask-image: linear-gradient(transparent, #000 38%, #000 62%, transparent);
+  opacity: 0.8;
+}
+@media (prefers-color-scheme: dark) {
+  .light {
+    opacity: 0.72;
+  }
+}
+.first {
+  display: grid;
+  align-content: end;
+  min-height: 72svh;
+  padding: 6rem var(--edge) 3rem;
+}
+.first h1 {
+  font-size: clamp(3.4rem, 16vw, 8rem);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+.first p {
+  max-width: 26rem;
+  margin-top: 1.75rem;
+  font-size: clamp(1.15rem, 4.8vw, 1.45rem);
+  line-height: 1.55;
+}
+.home section > h2 {
+  padding: 5rem var(--edge) 0;
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+.home ol {
+  isolation: auto;
+}
+.home section:not(.music) li {
+  position: relative;
+  padding: 3.5rem var(--edge) 4.5rem;
+}
+.box,
+.cover {
+  border-radius: 0.5rem;
+}
+.box {
+  width: min(100%, 24rem);
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.28);
+}
+.words h3,
+.open h1 {
+  margin-top: 1.5rem;
+  font-size: clamp(2rem, 8.6vw, 4.2rem);
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.words :lang(ja),
+.open h1 :lang(ja) {
+  letter-spacing: 0;
+}
+.words p,
+.subtitle {
+  margin-top: 0.6rem;
+  font-size: clamp(1.15rem, 4.8vw, 1.45rem);
+  line-height: 1.45;
+}
+.work {
+  min-height: 100svh;
+  overflow: clip;
+}
+.work > .light {
+  position: fixed;
+  inset: 0;
+  mask-image: none;
+}
+.open {
+  padding: 5rem var(--edge);
+}
+.open article {
+  max-width: 36rem;
+}
+.review {
+  margin-top: 2.5rem;
+  font-weight: 400;
+}
+@media (width >= 56rem) {
+  .home section:not(.music) > h2,
+  .home section:not(.music) li,
+  .first {
+    padding-inline: max(var(--edge), 50vw - 36rem);
+  }
+  .home li a {
+    display: grid;
+    grid-template-columns: 24rem 1fr;
+    gap: 5rem;
+    align-items: center;
+  }
+  .home section:not(.music) li {
+    padding-block: 6rem;
+  }
+  .words h3 {
+    margin: 0;
+  }
+  .open {
+    display: grid;
+    grid-template-columns: 24rem minmax(0, 36rem);
+    justify-content: center;
+    gap: 5rem;
+    padding-top: 9rem;
+  }
+  .open h1 {
+    margin-top: 0;
+  }
+  .open > .box {
+    position: sticky;
+    top: 9rem;
+    align-self: start;
+  }
+}

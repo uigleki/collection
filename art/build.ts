@@ -1,5 +1,5 @@
 /**
- * Builds the three art directions into dist/client/1, /2 and /3.
+ * Builds the three art directions into dist/client/1, /2 and /3, and the three sketches into /a, /b and /c.
  * Run after lab/build.ts, whose files it adds to.
  */
 import { createHash } from "node:crypto";
@@ -14,6 +14,7 @@ import { pages as one } from "./1/page.ts";
 import { pages as two } from "./2/page.ts";
 import { pages as three } from "./3/page.ts";
 import type { ArtPage } from "./content.ts";
+import { book, light, pile } from "./sketch/page.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const OUT = join(ROOT, "dist/client");
@@ -87,6 +88,8 @@ const directions: {
   theme: { light: string; dark: string };
   toggle: boolean;
   extra?: () => string;
+  /** Styles only: the browser does the rest. */
+  sketch?: true;
 }[] = [
   {
     id: "1",
@@ -116,6 +119,30 @@ const directions: {
     theme: { light: "#ffffff", dark: "#000000" },
     toggle: true,
   },
+  {
+    id: "a",
+    pages: light,
+    faces: ["300", "400", "500", "jpLight", "jp", "sc"],
+    theme: { light: "#ffffff", dark: "#060608" },
+    toggle: false,
+    sketch: true,
+  },
+  {
+    id: "b",
+    pages: book,
+    faces: ["400", "500", "jp", "sc"],
+    theme: { light: "#ffffff", dark: "#0b0b0d" },
+    toggle: false,
+    sketch: true,
+  },
+  {
+    id: "c",
+    pages: pile,
+    faces: ["400", "500", "700", "jpBold", "jp", "sc"],
+    theme: { light: "#ffffff", dark: "#0b0b0d" },
+    toggle: false,
+    sketch: true,
+  },
 ];
 
 /** The light each cover throws: the cover so blurred that only its colors are left, dimmed so that white text stays readable on it. */
@@ -134,6 +161,28 @@ for (const { work } of entries) {
     .webp({ quality: 92 })
     .toBuffer();
   glows.set(work.slug, `data:image/webp;base64,${image.toString("base64")}`);
+}
+
+/** Sketch A's light: by night the colors as they are, by day as thin as watercolor. */
+let lights = "";
+for (const { work } of entries) {
+  const small = readdirSync(join(ROOT, "src/assets/works"))
+    .filter((f) => f.startsWith(`${work.slug}-`))
+    .sort()[0];
+  const wash = async (saturation: number, scale: number, lift: number) => {
+    if (!small || !placeholders.has(work.slug))
+      return `radial-gradient(circle at 50% 35%, ${work.accent}, color-mix(in oklab, ${work.accent} 45%, ${lift ? "#fff" : "#000"}))`;
+    const image = await sharp(read(`src/assets/works/${small}`))
+      .resize(48, 72, { fit: "fill" })
+      .blur(9)
+      .modulate({ saturation })
+      .linear(scale, lift)
+      .webp({ quality: 92 })
+      .toBuffer();
+    return `url(data:image/webp;base64,${image.toString("base64")})`;
+  };
+  const at = `[data-glow="${work.slug}"]`;
+  lights += `${at}{background-image:${await wash(2.4, 0.5, 132)}}@media(prefers-color-scheme:dark){${at}{background-image:${await wash(1.7, 0.62, 0)}}}`;
 }
 
 const fallbacks = readFileSync(
@@ -190,34 +239,38 @@ for (const d of directions) {
     minify: true,
     exclude: Features.LightDark,
     code: Buffer.from(
-      `${css.join("")}${(fallbacks ?? []).join("")}${read("art/base.css")}${read(`art/${d.id}/style.css`)}`,
+      `${css.join("")}${(fallbacks ?? []).join("")}${read("art/base.css")}${d.sketch ? `${read("art/sketch/base.css")}${read(`art/sketch/${d.id}.css`)}${d.id === "a" ? lights : ""}` : read(`art/${d.id}/style.css`)}`,
     ),
   }).code.toString();
 
-  const data = emit(
-    `${d.id}.json`,
-    JSON.stringify(
-      Object.fromEntries(
-        pages.map((p) => [p.path, { title: p.title, html: p.html }]),
+  let script = "";
+  if (!d.sketch) script = await bundle();
+  async function bundle() {
+    const data = emit(
+      `${d.id}.json`,
+      JSON.stringify(
+        Object.fromEntries(
+          pages.map((p) => [p.path, { title: p.title, html: p.html }]),
+        ),
       ),
-    ),
-  );
-  const { output } = (await build({
-    configFile: false,
-    root: ROOT,
-    logLevel: "warn",
-    define: {
-      __PAGES__: JSON.stringify(data),
-      __BASE__: JSON.stringify(base),
-    },
-    build: {
-      write: false,
-      assetsDir: FILES.slice(1, -1),
-      modulePreload: false,
-      rolldownOptions: { input: join(ROOT, `art/${d.id}/main.ts`) },
-    },
-  })) as Rolldown.RolldownOutput;
-  const script = emit(`${d.id}.js`, output[0].code);
+    );
+    const { output } = (await build({
+      configFile: false,
+      root: ROOT,
+      logLevel: "warn",
+      define: {
+        __PAGES__: JSON.stringify(data),
+        __BASE__: JSON.stringify(base),
+      },
+      build: {
+        write: false,
+        assetsDir: FILES.slice(1, -1),
+        modulePreload: false,
+        rolldownOptions: { input: join(ROOT, `art/${d.id}/main.ts`) },
+      },
+    })) as Rolldown.RolldownOutput;
+    return emit(`${d.id}.js`, output[0].code);
+  }
 
   const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' ${sha(inline)}; style-src 'self' ${sha(style)}; style-src-attr 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'"/>`;
   for (const page of pages) {
@@ -235,7 +288,7 @@ for (const d of directions) {
     mkdirSync(resolve(file, ".."), { recursive: true });
     writeFileSync(
       file,
-      `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/>${csp}<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/><title>${esc(page.title)}</title><meta name="description" content="${esc(tagline)}"/><meta name="robots" content="noindex"/><meta name="referrer" content="same-origin"/><meta name="theme-color" media="(prefers-color-scheme: light)" content="${d.theme.light}" data-theme="light"/><meta name="theme-color" media="(prefers-color-scheme: dark)" content="${d.theme.dark}" data-theme="dark"/>${preloads}<script type="module" async src="${script}"></script><style>${style}</style><script>${inline}</script><link rel="icon" type="image/svg+xml" href="/favicon.svg"/></head><body><a href="#main" class="skip">Skip to content</a>${d.extra?.() ?? ""}<div data-layer>${page.html}</div>${d.toggle ? '<button type="button" class="toggle" data-theme-toggle aria-label="Switch between light and dark"></button>' : ""}</body></html>`,
+      `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/>${csp}<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/><title>${esc(page.title)}</title><meta name="description" content="${esc(tagline)}"/><meta name="robots" content="noindex"/><meta name="referrer" content="same-origin"/><meta name="theme-color" media="(prefers-color-scheme: light)" content="${d.theme.light}" data-theme="light"/><meta name="theme-color" media="(prefers-color-scheme: dark)" content="${d.theme.dark}" data-theme="dark"/>${preloads}${script && `<script type="module" async src="${script}"></script>`}<style>${style}</style><script>${inline}</script><link rel="icon" type="image/svg+xml" href="/favicon.svg"/></head><body><a href="#main" class="skip">Skip to content</a>${d.extra?.() ?? ""}<div data-layer>${page.html}</div>${d.toggle ? '<button type="button" class="toggle" data-theme-toggle aria-label="Switch between light and dark"></button>' : ""}</body></html>`,
     );
   }
 }

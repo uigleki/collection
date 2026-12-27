@@ -1,0 +1,127 @@
+/* What the three sketches share: the essay, the music and the reasons. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #0b0b0d);
+  --ink: light-dark(#0c0c0e, #f3f3f5);
+  --quiet: light-dark(#5b5e66, #a3a6ae);
+  --edge: clamp(1.25rem, 5vw, 5rem);
+  background: var(--paper);
+  color: var(--ink);
+}
+small {
+  font-size: inherit;
+}
+.back {
+  background: color-mix(in oklab, var(--paper) 60%, transparent);
+  backdrop-filter: blur(14px);
+}
+.review dl > div + div {
+  margin-top: 1.4rem;
+}
+.review dt {
+  font-weight: 500;
+  font-size: 1.08rem;
+}
+.review dd {
+  margin-top: 0.25rem;
+  line-height: 1.65;
+}
+.review aside {
+  margin-top: 2.5rem;
+}
+.review aside h2 {
+  margin-bottom: 0.9rem;
+  font-size: 1.08rem;
+  color: var(--quiet);
+}
+.steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-top: 4rem;
+}
+.steps .next {
+  margin-left: auto;
+  text-align: right;
+}
+.steps small {
+  display: block;
+  color: var(--quiet);
+}
+.music,
+.end {
+  max-width: 76rem;
+  margin-inline: auto;
+  padding: 6rem var(--edge) 0;
+}
+.music h2 {
+  font-size: clamp(2.2rem, 9vw, 4rem);
+  letter-spacing: -0.03em;
+}
+.music ol {
+  margin-top: 2rem;
+  columns: 21rem;
+  column-gap: 3rem;
+}
+.music li {
+  break-inside: avoid;
+  padding-block: 0.7rem;
+}
+.music small,
+.music em {
+  color: var(--quiet);
+}
+.music em {
+  display: block;
+  font-style: normal;
+}
+.end {
+  padding-block: 8rem;
+}
+.end p {
+  max-width: 18ch;
+  font-size: clamp(2.2rem, 9vw, 4.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+.end a {
+  display: inline-block;
+  margin-top: 2rem;
+  padding-block: 0.6rem;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.essay article {
+  max-width: 42rem;
+  margin-inline: auto;
+  padding: 6rem var(--edge);
+  font-size: 1.08rem;
+  line-height: 1.65;
+}
+.essay h1 {
+  font-size: clamp(2.8rem, 13vw, 5rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+.essay .epigraph {
+  margin-top: 1.5rem;
+  color: var(--quiet);
+}
+.essay h2 {
+  margin: 4.5rem 0 1.25rem;
+  font-size: clamp(1.8rem, 7vw, 2.6rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+.essay h3 {
+  margin: 2.25rem 0 0.5rem;
+  font-weight: 500;
+  font-size: 1.2rem;
+}
+.essay p + p {
+  margin-top: 1rem;
+}
+.essay section,
+.essay footer {
+  margin-top: 2rem;
+}
