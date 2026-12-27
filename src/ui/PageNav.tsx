@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useNavigate } from "react-router";
 import type { Work } from "@/data/types.ts";
 import { useKeydown } from "@/lib/useKeydown.ts";
@@ -18,10 +18,19 @@ export function PageNav({ children }: { children?: ReactNode }) {
   const navigate = useNavigate();
 
   // Decide on the history index, not location.key: a replace navigation creates a new key but keeps idx 0 when the page was opened directly, and navigate(-1) from idx 0 would take the visitor off the site.
+  const hasPrevious = () =>
+    ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0;
   const goBack = () => {
-    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (idx > 0) navigate(-1);
+    if (hasPrevious()) navigate(-1);
     else navigate("/");
+  };
+  // The control is a link to the home page, so it also works before this code runs.
+  // A plain click returns to the previous page instead, at its scroll position; a click that opens a new tab stays a link.
+  const onBackClick = (e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !hasPrevious())
+      return;
+    e.preventDefault();
+    navigate(-1);
   };
 
   // Escape first closes an open hint (HintButton); only an Escape with no hint open goes back.
@@ -45,7 +54,8 @@ export function PageNav({ children }: { children?: ReactNode }) {
       <HintButton
         hint="Back to the collection"
         placement="top-left"
-        onClick={goBack}
+        to="/"
+        onClick={onBackClick}
         className="fixed top-(--control-inset) left-(--control-inset) z-50"
         icon={
           <Icon>
@@ -69,9 +79,9 @@ export function EdgeButton({
 }) {
   const { title, lang } = work;
   const next = step === 1;
-  // Hidden on narrow screens, where a mid-height button would cover the text column: there the links are at the end of the article (NeighborLink, WorkPage.tsx).
+  // Hidden below `lg`, where a mid-height button would cover the cover or the text: there the links are at the end of the article (NeighborLink, WorkPage.tsx).
   return (
-    <div className="hidden md:contents">
+    <div className="hidden lg:contents">
       <HintButton
         hint={
           <>

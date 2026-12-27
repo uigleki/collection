@@ -27,7 +27,7 @@ async function roundTrip(
   // Work pages open scrolled to the top (once the transition has finished).
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(50);
 
-  await page.getByRole("button", { name: "Back to the collection" }).click();
+  await page.getByRole("link", { name: "Back to the collection" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect
     .poll(async () =>
@@ -128,7 +128,7 @@ test.describe("work pages", () => {
     // The back button stays fixed in the viewport after a long scroll.
     await page.mouse.wheel(0, 2000);
     await expect(
-      page.getByRole("button", { name: "Back to the collection" }),
+      page.getByRole("link", { name: "Back to the collection" }),
     ).toBeInViewport();
   });
 
@@ -342,7 +342,8 @@ test.describe("work pages", () => {
     await link.scrollIntoViewIfNeeded();
     const before = await settledScrollY(page);
     await link.click();
-    await expect(heading(page, "少女終末旅行")).toBeVisible();
+    // Focused, not only visible: React Router saves the old position under the new page only once the new page's effects have run.
+    await expect(heading(page, "少女終末旅行")).toBeFocused();
     await reload(page);
     await page.goBack();
     await expect(heading(page, HOME)).toBeVisible();
@@ -742,7 +743,7 @@ test.describe("control hints", () => {
     page,
   }) => {
     await page.goto("/works/bakemonogatari");
-    const back = page.getByRole("button", { name: "Back to the collection" });
+    const back = page.getByRole("link", { name: "Back to the collection" });
     await expect(hint(page, "Back to the collection")).toBeHidden();
     await back.hover();
     await expect(hint(page, "Back to the collection")).toBeVisible();
@@ -760,7 +761,7 @@ test.describe("control hints", () => {
     page,
   }) => {
     await page.goto("/works/bakemonogatari");
-    const back = page.getByRole("button", { name: "Back to the collection" });
+    const back = page.getByRole("link", { name: "Back to the collection" });
     await page.mouse.move(600, 400);
     await back.focus();
     await page.keyboard.press("Tab");
@@ -784,7 +785,7 @@ test.describe("control hints", () => {
 
   test("Escape closes an open hint before it goes back", async ({ page }) => {
     await page.goto("/works/bakemonogatari");
-    await page.getByRole("button", { name: "Back to the collection" }).hover();
+    await page.getByRole("link", { name: "Back to the collection" }).hover();
     await expect(hint(page, "Back to the collection")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(hint(page, "Back to the collection")).toBeHidden();
