@@ -99,6 +99,8 @@ export function start(direction: Direction) {
     home: number;
     cut: [number, number];
     src: string | undefined;
+    /** Where the words under it are, if they can be seen. */
+    words: DOMRect | undefined;
   }
   const onScreen = (r: DOMRect) =>
     r.width > 0 &&
@@ -160,6 +162,7 @@ export function start(direction: Direction) {
       home: flight ? flight.target + (now?.offsets[3] ?? 0) : isHome(el),
       cut: flight?.cut ?? cutOf(el),
       src: art?.complete && art.naturalWidth ? art.currentSrc : undefined,
+      words: seenWords(el)?.getBoundingClientRect(),
     };
   }
 
@@ -202,6 +205,10 @@ export function start(direction: Direction) {
   const wordsOf = (cover: HTMLElement | null) =>
     cover?.closest("[data-with]")?.querySelector<HTMLElement>("[data-words]") ??
     null;
+  const seenWords = (cover: HTMLElement | null) => {
+    const words = direction.steady ? wordsOf(cover) : null;
+    return words?.checkVisibility({ visibilityProperty: true }) ? words : null;
+  };
   /** The words of two covers, if they stand in the same place under them. */
   function sameWords(a: HTMLElement | null, b: HTMLElement | null) {
     const [one, two] = [wordsOf(a), wordsOf(b)];
@@ -225,6 +232,9 @@ export function start(direction: Direction) {
     camera.style.transform = "";
     const c = camera.getBoundingClientRect();
     const r = cell.getBoundingClientRect();
+    // Something shown smaller than it is grows on its own: the page around it stays.
+    if (direction.steady && Math.abs(r.width - cell.offsetWidth) > 1)
+      return null;
     return {
       camera,
       transform: (left: number, top: number, width: number) => {
@@ -249,8 +259,13 @@ export function start(direction: Direction) {
       blur.src = from.src;
     const cut = home ? cutOf(el) : from.cut;
     // Measured before the cover rises out of its place.
-    const words = sameWords(el, twin)?.[0];
-    const under = words?.getBoundingClientRect();
+    const own = from.words && seenWords(el);
+    const under = own?.getBoundingClientRect();
+    // Only what is set the same can go from one place to the other.
+    const words =
+      under && Math.abs(under.width - (from.words?.width ?? 0)) < 1.5
+        ? own
+        : null;
     raise(el, to);
     const move = {
       offsets: [
@@ -286,9 +301,20 @@ export function start(direction: Direction) {
     }
     const follow =
       words &&
-      new SpringRun(words, spring, move, ([x = 0, y = 0]) => ({
-        transform: `translate3d(${x}px, ${y}px, 0)`,
-      })).animation;
+      under &&
+      from.words &&
+      new SpringRun(
+        words,
+        spring,
+        {
+          offsets: [from.words.left - under.left, from.words.top - under.top],
+          velocities: [from.v[0], from.v[1]],
+          rest: [0.3, 0.3],
+        },
+        ([x = 0, y = 0]) => ({
+          transform: `translate3d(${x}px, ${y}px, 0)`,
+        }),
+      ).animation;
     flights.set(el, {
       run,
       width: to.width,
@@ -358,6 +384,9 @@ export function start(direction: Direction) {
     const slug = slugOf(path) ?? from;
     const own = coverIn(old, slug);
     const box = own && boxOf(own);
+    // Where a cover grows out of something small, the page around it does not move with it, and makes room at once.
+    const small =
+      direction.steady && box && own && box.width < own.offsetWidth - 1;
     if (own && isHome(own)) taken = own;
     pager.leave();
     endPull();
@@ -418,9 +447,10 @@ export function start(direction: Direction) {
         own.style.visibility = "hidden";
       }
       if (!still) {
-        const both = sameWords(twin, own);
         fly(twin, box, own);
-        if (both?.[1]) both[1].style.visibility = "hidden";
+        const words = wordsOf(own);
+        if (words && flights.get(twin)?.words)
+          words.style.visibility = "hidden";
       }
     }
     const remove = () => {
@@ -439,7 +469,9 @@ export function start(direction: Direction) {
         () => {
           if (old.dataset.out === "") remove();
         },
-        direction.camera && !old.querySelector("[data-home]") ? LEAVE : FADE,
+        (direction.camera && !old.querySelector("[data-home]")) || small
+          ? LEAVE
+          : FADE,
       );
     }
     finish(path, next);

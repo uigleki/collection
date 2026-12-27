@@ -1,0 +1,472 @@
+/* Direction J. An opening of drifting covers; past one point of the page they are a list, one work to a row. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #070709);
+  --ink: light-dark(#0d0d10, #f5f5f7);
+  --quiet: light-dark(#3f424a, #c9cbd2);
+  --round: 0.5rem;
+  --shape: 0.7;
+  /* The left edge everything stands on. */
+  --left: 11vw;
+  --cover: 78vw;
+  /* A drifting cover's size, of its size in the list, and the wall they make. */
+  --k: 0.391;
+  --gap: 3vw;
+  --pitch: calc(var(--cover) * var(--k) + var(--gap));
+  --tall: calc(var(--cover) / var(--shape));
+  --step: calc(var(--tall) + 7rem + 6.5rem);
+  background: var(--paper);
+  color: var(--ink);
+}
+@media (width >= 48rem) {
+  :root {
+    --cover: min(26.6vw, 46svh);
+    --between: clamp(2.5rem, 6vw, 7rem);
+    --text: min(41vw, 46rem);
+    --left: calc((100vw - var(--cover) - var(--between) - var(--text)) / 2);
+    --k: 0.5625;
+    --gap: 1.45vw;
+    --pitch: max(
+      var(--cover) *
+      var(--k) +
+      var(--gap),
+      (100vw + var(--cover) * var(--k) + 16px) /
+      7
+    );
+    --step: calc(var(--tall) + clamp(7rem, 20svh, 13rem));
+  }
+}
+h1,
+h2 {
+  font-weight: 300;
+}
+.box {
+  aspect-ratio: var(--shape);
+}
+.cover {
+  border-radius: var(--round);
+}
+.back {
+  background: color-mix(in oklab, var(--paper) 72%, transparent);
+}
+.home {
+  isolation: isolate;
+}
+[data-camera] {
+  position: relative;
+}
+.first {
+  padding: clamp(3.5rem, 9svh, 7rem) var(--left) 0;
+}
+.first h1 {
+  font-size: clamp(3rem, 15vw, 6.6rem);
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+}
+.first p {
+  max-width: 25rem;
+  margin-top: 1.25rem;
+  font-size: clamp(1.1rem, 4.6vw, 1.35rem);
+  font-weight: 300;
+  line-height: 1.45;
+}
+.flow {
+  position: relative;
+  margin-top: clamp(2.25rem, 5.5svh, 3.5rem);
+}
+
+/* The list. It begins higher than the wall: what stood there leaves with it, and the first work has the screen to itself. */
+.works {
+  --rise: 4.25rem;
+  margin-top: calc(-1 * var(--rise));
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+.works li {
+  position: relative;
+  height: var(--step);
+  margin-left: var(--left);
+}
+.works a {
+  display: block;
+  width: var(--cover);
+}
+.mover {
+  position: relative;
+  z-index: calc(100 - var(--n));
+  display: block;
+  width: var(--cover);
+}
+[data-mover] {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.mover .box {
+  border-radius: var(--round);
+  box-shadow: 0 1.1rem 2.6rem -0.6rem rgb(0 0 0 / 0.32);
+  transition: scale 0.5s cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+.works a[data-pressed] .box {
+  scale: 0.97;
+  transition-duration: 0.12s;
+}
+.works h2 {
+  position: absolute;
+  bottom: calc(100% + 0.75rem);
+  font-size: 1.1rem;
+  font-weight: 400;
+}
+/* Before the script is here the covers already stand where it will find them. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .works .mover {
+    --x: calc((var(--ps) * var(--pitch)) + var(--begin));
+    --begin: 11vw;
+    --row: var(--pl);
+    transform: translate3d(
+        calc(var(--x) - var(--left)),
+        calc(
+          var(--row) *
+          (var(--tall) * var(--k) + var(--gap)) +
+          var(--rise) -
+          var(--n) *
+          var(--step)
+        ),
+        0
+      )
+      scale(var(--k));
+  }
+  li:nth-child(3n + 2) .mover {
+    --begin: -13vw;
+  }
+  li:nth-child(3n) .mover {
+    --begin: 3vw;
+  }
+  @media (width >= 48rem) {
+    .works li:nth-child(n) .mover {
+      --x: calc((var(--ds) * var(--pitch)) + var(--begin));
+      --begin: 5.2vw;
+      --row: var(--dl);
+    }
+    .works li:nth-child(2n) .mover {
+      --begin: -3vw;
+    }
+  }
+}
+
+/* What only the list has comes when the things have nearly landed, and is gone as they leave. */
+@media (scripting: enabled) {
+  .late {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.16s,
+      visibility 0s 0.16s;
+  }
+  [data-listed] .late {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.5s 0.34s cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  /* A song's name comes when its line lies still under it. */
+  .songs[data-listed] .late {
+    transition-delay: 0.52s;
+  }
+}
+
+@media (scripting: enabled) {
+  .first {
+    transition:
+      opacity 0.45s 0.12s,
+      translate 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .first:has(+ .flow [data-listed]) {
+    opacity: 0;
+    translate: 0 -1.5rem;
+    transition:
+      opacity 0.22s,
+      translate 0.5s cubic-bezier(0.4, 0, 0.7, 0.4);
+  }
+}
+
+/* They rise above both pages with their cover, and the browser's own look of a popover is not wanted. */
+.words {
+  display: block;
+  overflow: visible;
+  padding: 1.15rem 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.words strong,
+.work h1 {
+  display: block;
+  font-size: clamp(1.55rem, 6.6vw, 1.9rem);
+  font-weight: 300;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.words :lang(ja),
+.words :lang(zh-Hans) {
+  letter-spacing: 0;
+}
+.line {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1.42;
+  color: var(--quiet);
+  text-wrap: pretty;
+}
+
+/* The light that flows down behind the works: one long picture in pieces, none of which is ever painted twice. */
+.sky {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1.15 * var(--step)) -30vw auto;
+  display: grid;
+  pointer-events: none;
+}
+.sky i {
+  background-size: 100% 100%;
+  height: calc(var(--step) + 2px);
+  /* Over the edge of the next one: between two edges on part of a pixel the paper would show. */
+  margin-bottom: -2px;
+}
+
+#glow {
+  position: fixed;
+  inset: 0;
+  height: 100lvh;
+  z-index: -1;
+}
+#glow i {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+  opacity: 0;
+  transition: opacity 0.32s cubic-bezier(0.2, 0, 0.3, 1);
+}
+#glow [hidden] {
+  display: none;
+}
+
+.music {
+  padding: 5rem 0 0;
+}
+.music h2 {
+  padding-inline: var(--left);
+  font-size: clamp(2.6rem, 12vw, 4.6rem);
+  letter-spacing: -0.035em;
+}
+.songs {
+  margin-top: 2.5rem;
+  padding-inline: var(--left);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+.songs li {
+  padding-bottom: 2.1rem;
+}
+.song {
+  line-height: 1.45;
+  color: var(--quiet);
+}
+.song span {
+  color: var(--ink);
+}
+.song small {
+  font-size: inherit;
+}
+.songs em {
+  display: block;
+  width: fit-content;
+  margin-top: 0.1rem;
+  font-size: clamp(1.4rem, 5.9vw, 2rem);
+  font-weight: 300;
+  font-style: normal;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.end {
+  padding: 9rem var(--left);
+}
+.end p {
+  max-width: 18ch;
+  font-size: clamp(2.2rem, 9vw, 4.2rem);
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+.end a {
+  display: inline-block;
+  margin-top: 2rem;
+  padding-block: 0.6rem;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+/* A work: the light is all its own. */
+.sheet {
+  padding: 5.25rem 1.5rem 6rem;
+}
+.stand {
+  position: relative;
+  width: var(--cover);
+  margin-inline: auto;
+}
+.work .cover {
+  border-radius: var(--round);
+}
+/* The shadow belongs to the place, so it waits until the cover has come. */
+.shade {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--round);
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.24);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shade {
+    animation: shade 0.6s 0.28s both;
+  }
+  @keyframes shade {
+    from {
+      opacity: 0;
+    }
+  }
+  .work .enter {
+    animation-delay: calc(var(--i, 0) * 45ms + 190ms);
+  }
+}
+[data-still] .shade {
+  animation: none;
+}
+.work article,
+.work .words {
+  width: var(--cover);
+  margin-inline: auto;
+}
+.work article {
+  width: min(100%, 26rem);
+}
+.review {
+  margin-top: 2.4rem;
+}
+.review dl > div + div {
+  margin-top: 1.4rem;
+}
+.review dt {
+  font-weight: 500;
+  font-size: 1.08rem;
+}
+.review dd {
+  margin-top: 0.25rem;
+  line-height: 1.65;
+}
+.review aside {
+  margin-top: 2.5rem;
+}
+.review aside h2 {
+  margin-bottom: 0.9rem;
+  font-size: 1.08rem;
+  font-weight: 400;
+}
+.steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-top: 3.5rem;
+}
+.steps .next {
+  margin-left: auto;
+  text-align: right;
+}
+.steps small {
+  display: block;
+  font-size: 0.95rem;
+}
+.steps a[data-pressed] {
+  opacity: 0.55;
+}
+.essay article {
+  max-width: 42rem;
+  margin-inline: auto;
+  padding: 6rem 1.5rem;
+  font-size: 1.08rem;
+  line-height: 1.65;
+}
+.essay h1 {
+  font-size: clamp(2.8rem, 13vw, 5rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+.essay .epigraph {
+  margin-top: 1.5rem;
+}
+.essay h2 {
+  margin: 4.5rem 0 1.25rem;
+  font-size: clamp(1.8rem, 7vw, 2.6rem);
+  line-height: 1.12;
+}
+.essay h3 {
+  margin: 2.25rem 0 0.5rem;
+  font-weight: 500;
+  font-size: 1.2rem;
+}
+.essay p + p {
+  margin-top: 1rem;
+}
+.essay section,
+.essay footer {
+  margin-top: 2rem;
+}
+@media (width >= 48rem) {
+  .works a {
+    display: grid;
+    grid-template-columns: var(--cover) var(--text);
+    column-gap: var(--between);
+    align-items: center;
+    width: max-content;
+  }
+  .works .place {
+    width: 100%;
+  }
+  .words {
+    padding: 0;
+  }
+  .words strong,
+  .work h1 {
+    font-size: clamp(2.2rem, 5vw, 5.4rem);
+    line-height: 1.06;
+    letter-spacing: -0.032em;
+  }
+  .words .line {
+    margin-top: 1.15rem;
+    font-size: clamp(1.15rem, 1.75vw, 1.8rem);
+    font-weight: 300;
+  }
+  .sheet {
+    display: grid;
+    grid-template-columns: var(--cover) var(--text);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--between);
+    padding: 13svh 0 6rem var(--left);
+  }
+  .stand {
+    grid-row: 1 / 3;
+    position: sticky;
+    top: 13svh;
+    align-self: start;
+    margin: 0;
+  }
+  .work .words {
+    width: auto;
+    margin: 0;
+  }
+  .work article {
+    width: auto;
+    margin: 0;
+  }
+}

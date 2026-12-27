@@ -6,7 +6,7 @@ import { heading } from "./helpers.ts";
 // The art directions (art/) share one engine, so they share one set of checks. None is hydrated: helpers.ts's waiting is not needed.
 const test = base;
 const COLLECTION = "Perfect Collection";
-const DIRECTIONS = ["/1/", "/2/", "/3/", "/h/", "/i/"];
+const DIRECTIONS = ["/1/", "/2/", "/3/", "/h/", "/i/", "/j/"];
 
 /** Its script runs and the pages are in memory: from now on a tap changes the page in place. */
 async function ready(page: Page) {
@@ -15,7 +15,7 @@ async function ready(page: Page) {
       performance.getEntriesByName("lab-ready").length > 0 &&
       performance.getEntriesByName("lab-pages").length > 0,
   );
-  // At the top of `/i/` the covers drift, and Playwright only clicks what stands still.
+  // At the top of `/i/` and `/j/` the covers drift, and Playwright only clicks what stands still.
   await page.evaluate(() => {
     if (document.querySelector("[data-mover]")) scrollTo(0, 300);
   });
@@ -357,4 +357,61 @@ test("the row at the top is the list: every cover comes to its own place, none l
       expect(Math.abs(r.top - (all[i]?.top ?? 0))).toBeLessThan(1);
     }
   }
+});
+
+test("past one point the wall becomes the list, all the way, wherever the finger stops; and back again", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.goto("/j/");
+  await ready(page);
+  const cover = () =>
+    page.evaluate(() => {
+      const el = document.querySelector(".works [data-mover]");
+      const r = el?.getBoundingClientRect() ?? new DOMRect();
+      const place = el?.closest("li")?.getBoundingClientRect() ?? new DOMRect();
+      return {
+        width: r.width,
+        off: Math.hypot(r.left - place.left, r.top - place.top),
+      };
+    });
+  const scroll = (y: number) => page.evaluate((y) => scrollTo(0, y), y);
+  const big = async () =>
+    expect.poll(async () => (await cover()).off, { timeout: 3000 }).toBe(0);
+  const small = () =>
+    expect
+      .poll(async () => (await cover()).width, { timeout: 3000 })
+      .toBeCloseTo(412 * 0.78 * 0.391, 0);
+  await scroll(0);
+  await small();
+  // Short of the point nothing happens.
+  await scroll(60);
+  await page.waitForTimeout(400);
+  await small();
+  // Just past it, everything does, though the page stands still.
+  await scroll(104);
+  await big();
+  // Inside the band it does not change its mind.
+  await scroll(80);
+  await page.waitForTimeout(300);
+  await big();
+  await scroll(40);
+  await small();
+  // Turned round on its way: no jump.
+  const seen = await page.evaluate(async () => {
+    const el = document.querySelector(".works [data-mover]") as HTMLElement;
+    const widths: number[] = [];
+    scrollTo(0, 104);
+    for (let i = 0; i < 70; i++) {
+      await new Promise(requestAnimationFrame);
+      if (i === 14) scrollTo(0, 40);
+      widths.push(el.getBoundingClientRect().width);
+    }
+    return widths;
+  });
+  const steps = seen.slice(1).map((w, i) => Math.abs(w - (seen[i] ?? w)));
+  expect(Math.max(...seen)).toBeGreaterThan(150);
+  expect(Math.max(...seen)).toBeLessThan(310);
+  expect(Math.max(...steps)).toBeLessThan(60);
+  await small();
 });

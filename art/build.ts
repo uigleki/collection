@@ -1,5 +1,5 @@
 /**
- * Builds the three art directions into dist/client/1, /2 and /3, and the sketches into /a to /g, and what became of them into /h and /i.
+ * Builds the three art directions into dist/client/1, /2 and /3, and the sketches into /a to /g, and what became of them into /h, /i and /j.
  * Run after lab/build.ts, whose files it adds to.
  */
 import { createHash } from "node:crypto";
@@ -16,6 +16,7 @@ import { pages as three } from "./3/page.ts";
 import type { ArtPage } from "./content.ts";
 import { pages as flowing } from "./h/page.ts";
 import { pages as falling } from "./i/page.ts";
+import { pages as landing } from "./j/page.ts";
 import {
   book,
   contents,
@@ -188,6 +189,15 @@ const directions: {
   {
     id: "i",
     pages: falling,
+    faces: ["300", "400", "jpLight", "jp", "sc"],
+    theme: { light: "#ffffff", dark: "#070709" },
+    toggle: false,
+    extra: () =>
+      `<div id="glow" aria-hidden="true">${entries.map(({ work }) => `<i data-glow="${work.slug}" hidden></i>`).join("")}</div>`,
+  },
+  {
+    id: "j",
+    pages: landing,
     faces: ["300", "400", "jpLight", "jp", "sc"],
     theme: { light: "#ffffff", dark: "#070709" },
     toggle: false,
@@ -384,7 +394,7 @@ for (const d of directions) {
     minify: true,
     exclude: Features.LightDark,
     code: Buffer.from(
-      `${css.join("")}${(fallbacks ?? []).join("")}${read("art/base.css")}${d.sketch ? `${read("art/sketch/base.css")}${read(`art/sketch/${d.id}.css`)}${"aeg".includes(d.id) ? lights : ""}` : `${read(`art/${d.id}/style.css`)}${d.id === "h" ? lights : ""}${d.id === "i" ? sky : ""}`}`,
+      `${css.join("")}${(fallbacks ?? []).join("")}${read("art/base.css")}${d.sketch ? `${read("art/sketch/base.css")}${read(`art/sketch/${d.id}.css`)}${"aeg".includes(d.id) ? lights : ""}` : `${read(`art/${d.id}/style.css`)}${d.id === "h" ? lights : ""}${"ij".includes(d.id) ? sky : ""}`}`,
     ),
   }).code.toString();
 
