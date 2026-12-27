@@ -33,3 +33,24 @@
     animation-timing-function: var(--move-easing);
   }
 }
+
+/* The works side by side (lab/pager.ts). A page pushed sideways must not widen the document. */
+[data-layer] {
+  overflow-x: clip;
+}
+/* A page that is swiped in was there all along: it does not animate in, and the controls it shares with the current page show once. */
+[data-still] :is(.enter, .rise) {
+  animation: none;
+}
+[data-still][data-out] .icon-button {
+  visibility: hidden;
+}
+/* Sideways belongs to the strip, up and down and zooming to the browser, also where the finger lands beside the page. */
+html[data-pager] {
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior-x: none;
+}
+html[data-zoomed],
+html[data-zoomed] main {
+  touch-action: auto;
+}

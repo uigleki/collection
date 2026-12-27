@@ -5,6 +5,8 @@
  * Where the browser has the Navigation API, this script answers a navigation itself: it puts the new page beside the old one and animates between them, and the sky never stops.
  * Where it has not, or the pages are not downloaded yet, the browser loads the page as usual.
  */
+
+import { createPager } from "./pager.ts";
 import {
   currentLayer,
   followPage,
@@ -44,9 +46,19 @@ function layerFor(path: string): HTMLElement | null {
   if (!page) return null;
   const layer = document.createElement("div");
   layer.dataset.layer = "";
-  layer.innerHTML = page.html;
+  layer.append(parse(path, page));
   layers.set(path, layer);
   return layer;
+}
+/** Pages parsed ahead. In a template no image loads until the page is used. */
+const parsed = new Map<string, DocumentFragment>();
+function parse(path: string, { html }: PageData): DocumentFragment {
+  const ahead = parsed.get(path);
+  if (ahead) return ahead;
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  parsed.set(path, template.content);
+  return template.content;
 }
 
 // ---- covers ----------------------------------------------------------------
@@ -82,7 +94,7 @@ function coversOf(layer: HTMLElement) {
     const r = el.getBoundingClientRect();
     if (!onScreen(r)) continue;
     const flight = flights.get(el);
-    const v = flight?.run.now().velocities ?? [0, 0, 0];
+    const v = flight?.run.now().velocities ?? [pager.velocity(), 0, 0];
     const art = el.querySelector<HTMLImageElement>("[data-art]");
     boxes.set(el.dataset.cover ?? "", {
       left: r.left,
@@ -177,35 +189,6 @@ function fade(
   };
 }
 
-const slides = new WeakMap<HTMLElement, SpringRun>();
-const slideOf = (layer: HTMLElement) =>
-  layer.querySelector<HTMLElement>("[data-slide]");
-const shiftOf = (el: HTMLElement) =>
-  new DOMMatrix(getComputedStyle(el).transform).m41;
-function slide(el: HTMLElement, from: number, to: number, velocity: number) {
-  slides.get(el)?.animation.cancel();
-  el.style.transform = "";
-  const run = new SpringRun(
-    el,
-    MOVE,
-    { offsets: [from - to], velocities: [velocity], rest: [0.3] },
-    ([x = 0]) => ({ transform: `translateX(${to + x}px)` }),
-  );
-  slides.set(el, run);
-  // A transform left on the page would hold its fixed controls; only one resting off-center is kept, until its page is gone.
-  if (to === 0)
-    run.animation.onfinish = () => {
-      run.animation.cancel();
-      slides.delete(el);
-    };
-}
-
-interface Info {
-  step: 1 | -1;
-  x?: number;
-  velocity?: number;
-}
-
 /** Scroll positions by history entry: WebKit's own restoration leaves an intercepted Back at the top, and a reloaded page short of its place. */
 const scrolls = new Map<string, number>();
 const SCROLLS = "lab-scrolls";
@@ -254,7 +237,6 @@ function restoreScroll() {
 function show(
   path: string,
   event: NavigateEvent,
-  info: Info | undefined,
   instant: boolean,
   leaving: string | undefined,
 ) {
@@ -262,6 +244,7 @@ function show(
   const next = layerFor(path);
   if (!old || !next || old === next) return;
   const covers = coversOf(old);
+  pager.leave();
   const y = scrollY;
   if (leaving) scrolls.set(leaving, y);
   const returning = next.isConnected;
@@ -285,6 +268,7 @@ function show(
   delete next.dataset.out;
   if (next.inert) next.inert = false;
   next.style.cssText = "position:relative;z-index:1";
+  delete next.dataset.still;
   if (!returning) {
     old.after(next);
     prepareCovers(next);
@@ -312,11 +296,7 @@ function show(
 
   const remove = () => {
     old.remove();
-    old.style.cssText = "";
-    old.inert = false;
-    delete old.dataset.out;
-    const moved = slideOf(old);
-    if (moved) slides.get(moved)?.animation.cancel();
+    pager.reset(old);
     for (const el of old.querySelectorAll<HTMLElement>("[data-cover]")) {
       land(el);
       el.style.visibility = "";
@@ -328,24 +308,43 @@ function show(
     fade(old, 0, undefined, () => {
       if (old.dataset.out === "") remove();
     });
-    const distance = innerWidth * 0.3;
-    const [out, into] = [slideOf(old), slideOf(next)];
-    if (info && out)
-      slide(
-        out,
-        info.x ?? shiftOf(out),
-        -info.step * distance,
-        info.velocity ?? 0,
-      );
-    if (info && into)
-      slide(into, returning ? shiftOf(into) : info.step * distance, 0, 0);
   }
 
-  const page = pages.get(path);
-  if (page) document.title = page.title;
+  setTitle(path);
   followPage(next);
   next.querySelector("h1")?.focus({ preventScroll: true });
+  prepareNeighbors(next);
 }
+
+function setTitle(path: string) {
+  const page = pages.get(path);
+  if (page) document.title = page.title;
+}
+
+/** Loads the covers of the works on either side, so a swipe finds them there. */
+function prepareNeighbors(layer: HTMLElement) {
+  whenIdle(() => {
+    for (const { pathname } of layer.querySelectorAll<HTMLAnchorElement>(
+      "a[data-step]",
+    ))
+      layerFor(pathname)
+        ?.querySelector<HTMLImageElement>("[data-art]")
+        ?.decode()
+        .catch(() => {});
+  });
+}
+
+const pager = createPager({
+  layerFor,
+  // Previous and next replace the entry, so Back always returns to the collection.
+  navigate(url) {
+    navigation.navigate(url, { history: "replace", info: STEPPED });
+    const layer = currentLayer();
+    if (layer) prepareNeighbors(layer);
+  },
+});
+/** Marks a navigation whose pages have already changed places. */
+const STEPPED = "stepped";
 
 function onNavigate(event: NavigateEvent) {
   const path = pathOf(event.destination.url);
@@ -359,93 +358,17 @@ function onNavigate(event: NavigateEvent) {
     !(layers.has(path) || pages.has(path))
   )
     return;
-  const info = event.info as Info | undefined;
   // A phone's edge swipe has already been animated by the browser.
   const instant = event.hasUAVisualTransition;
   const leaving = navigation.currentEntry?.key;
   event.intercept({
     scroll: "manual",
     focusReset: "manual",
-    handler: async () => show(path, event, info, instant, leaving),
+    handler: async () => {
+      if (event.info === STEPPED) setTitle(path);
+      else show(path, event, instant, leaving);
+    },
   });
-}
-
-/** Previous and next replace the entry, so Back always returns to the collection. */
-function step(link: HTMLAnchorElement, more: Partial<Info> = {}) {
-  const info: Info = {
-    step: link.dataset.step === "1" ? 1 : -1,
-    ...more,
-  };
-  navigation.navigate(link.href, { history: "replace", info });
-}
-
-// ---- swiping between works -------------------------------------------------
-
-function swipes() {
-  let drag: {
-    id: number;
-    x: number;
-    y: number;
-    base: number;
-    el: HTMLElement;
-    locked: boolean;
-    samples: [t: number, x: number][];
-  } | null = null;
-  const linkTo = (s: 1 | -1) =>
-    currentLayer()?.querySelector<HTMLAnchorElement>(`a[data-step="${s}"]`);
-  addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "touch" || !e.isPrimary) return;
-    if ((visualViewport?.scale ?? 1) > 1.01) return;
-    const layer = currentLayer();
-    const el = layer && slideOf(layer);
-    if (!el || !(e.target instanceof Node && layer.contains(e.target))) return;
-    drag = {
-      id: e.pointerId,
-      x: e.clientX,
-      y: e.clientY,
-      base: shiftOf(el),
-      el,
-      locked: false,
-      samples: [],
-    };
-  });
-  addEventListener("pointermove", (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.x;
-    if (!drag.locked) {
-      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - drag.y))
-        return;
-      drag.locked = true;
-      drag.x = e.clientX;
-      drag.el.setPointerCapture(e.pointerId);
-      slides.get(drag.el)?.animation.cancel();
-      slides.delete(drag.el);
-    }
-    const raw = drag.base + e.clientX - drag.x;
-    const x = linkTo(raw < 0 ? 1 : -1) ? raw : raw * 0.12;
-    drag.el.style.transform = `translateX(${x}px)`;
-    drag.samples.push([e.timeStamp, x]);
-    if (drag.samples.length > 6) drag.samples.shift();
-  });
-  const end = (e: PointerEvent) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const { el, locked, samples } = drag;
-    drag = null;
-    if (!locked) return;
-    const [t0, x0] = samples[0] ?? [0, 0];
-    const [t1, x1] = samples.at(-1) ?? [0, 0];
-    const velocity =
-      t1 > t0 && e.timeStamp - t1 < 80 ? ((x1 - x0) / (t1 - t0)) * 1000 : 0;
-    const link = linkTo(x1 < 0 ? 1 : -1);
-    const far = Math.abs(x1) > Math.min(100, innerWidth * 0.25);
-    const flick = Math.abs(velocity) > 500 && Math.abs(x1) > 40;
-    const same = Math.sign(velocity || x1) === Math.sign(x1);
-    if (e.type === "pointerup" && link && (far || flick) && same)
-      step(link, { x: x1, velocity });
-    else slide(el, x1, 0, velocity);
-  };
-  addEventListener("pointerup", end);
-  addEventListener("pointercancel", end);
 }
 
 startShell();
@@ -458,11 +381,10 @@ if ("navigation" in window) {
     const link = (e.target as Element).closest<HTMLAnchorElement>(
       "a[data-step]",
     );
-    if (!link) return;
-    e.preventDefault();
-    step(link);
+    // With the neighbor not downloaded yet, the link loads it as usual.
+    if (link && pager.step(link.dataset.step === "1" ? 1 : -1))
+      e.preventDefault();
   });
-  swipes();
   const saveData = (navigator as { connection?: { saveData?: boolean } })
     .connection?.saveData;
   if (!saveData)
@@ -473,14 +395,16 @@ if ("navigation" in window) {
         await download(__PAGES__.home);
         performance.mark("lab-pages");
         // Parsed ahead, one page at a time, so a tap only has to lay its page out.
-        const paths = [...pages.keys()];
-        const parse = () => {
-          const path = paths.shift();
-          if (!path) return;
-          layerFor(path);
-          whenIdle(parse);
+        const waiting = [...pages];
+        const next = () => {
+          const page = waiting.shift();
+          if (!page) return;
+          if (!layers.has(page[0])) parse(...page);
+          whenIdle(next);
         };
-        parse();
+        next();
+        const layer = currentLayer();
+        if (layer) prepareNeighbors(layer);
       } catch {
         // Offline: links load their pages as usual.
       }

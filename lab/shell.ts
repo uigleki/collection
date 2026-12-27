@@ -107,6 +107,10 @@ export function followPage(next: HTMLElement) {
   rows.clear();
   layer = next;
   const main = next.querySelector<HTMLElement>("main");
+  document.documentElement.toggleAttribute(
+    "data-pager",
+    next.querySelector("[data-slide]") !== null,
+  );
   if (main?.dataset.night) {
     sendSky({
       night: Number(main.dataset.night),
@@ -215,6 +219,13 @@ export function startShell(resume?: { time: number; night: number }) {
   const page = currentLayer();
   if (page) followPage(page);
   addEventListener("scroll", onScroll, { passive: true });
+  // While the page is zoomed in, one finger moves around it, sideways too.
+  visualViewport?.addEventListener("resize", () =>
+    document.documentElement.toggleAttribute(
+      "data-zoomed",
+      (visualViewport?.scale ?? 1) > 1.01,
+    ),
+  );
   top?.addEventListener("click", () => {
     scrollTo({ top: 0, behavior: reduced() ? "instant" : "smooth" });
     currentLayer()?.querySelector("h1")?.focus({ preventScroll: true });

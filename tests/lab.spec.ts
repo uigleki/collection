@@ -138,6 +138,90 @@ test("many page changes in a row leave one clean page", async ({ page }) => {
   ).toBe(false);
 });
 
+/** A finger on the page, as pointer events: every engine takes them, and only Chromium can be sent real touches. */
+const swipe = (page: Page, path: number[]) =>
+  page.evaluate(async (path) => {
+    const send = (type: string, clientX: number) =>
+      document.elementFromPoint(200, 400)?.dispatchEvent(
+        new PointerEvent(type, {
+          pointerType: "touch",
+          isPrimary: true,
+          pointerId: 7,
+          bubbles: true,
+          clientX,
+          clientY: 400,
+        }),
+      );
+    const frame = () => new Promise(requestAnimationFrame);
+    /** Where each work on the strip is, in order. */
+    const lefts = () =>
+      [...document.querySelectorAll("[data-slide]")]
+        .map((el) => el.getBoundingClientRect().left)
+        .sort((a, b) => a - b);
+    const seen: number[][] = [];
+    send("pointerdown", path[0] ?? 0);
+    for (const x of path.slice(1)) {
+      await frame();
+      send("pointermove", x);
+      seen.push(lefts());
+    }
+    send("pointerup", path.at(-1) ?? 0);
+    for (let i = 0; i < 12; i++) {
+      seen.push(lefts());
+      await frame();
+    }
+    return seen;
+  }, path);
+
+test.describe("swiping between works", () => {
+  test.use({ viewport: { width: 412, height: 839 } });
+
+  test("the neighbor is there under the finger, and both move as one", async ({
+    page,
+  }) => {
+    await page.goto(AT);
+    await ready(page);
+    await row(page, "偽物語").click();
+    await expect(heading(page, "偽物語")).toBeFocused();
+    await expect(page.locator("[data-layer]")).toHaveCount(1);
+    const seen = await swipe(page, [330, 310, 280, 240, 200, 160, 120]);
+    const both = seen.filter((lefts) => lefts.length === 2);
+    expect(both.length).toBeGreaterThan(6);
+    for (const [a = 0, b = 0] of both)
+      expect(Math.abs(b - a - 412)).toBeLessThan(1.5);
+    await expect(heading(page, "ハイスコアガール")).toBeFocused();
+    await expect(page).toHaveURL(/hi-score-girl$/);
+    await expect(page.locator("[data-layer]")).toHaveCount(1);
+    await expect(page.locator("[data-slide]")).toHaveAttribute("style", "");
+  });
+
+  test("a swipe can be caught and turned back", async ({ page }) => {
+    await page.goto(AT);
+    await ready(page);
+    await row(page, "偽物語").click();
+    await expect(heading(page, "偽物語")).toBeFocused();
+    await expect(page.locator("[data-layer]")).toHaveCount(1);
+    await swipe(page, [330, 310, 280, 240, 200, 160, 120]);
+    await swipe(page, [100, 120, 160, 200, 250, 300, 350]);
+    await expect(heading(page, "偽物語")).toBeFocused();
+    await expect(page.locator("[data-layer]")).toHaveCount(1);
+    await page.goBack();
+    await expect(heading(page, HOME)).toBeVisible();
+  });
+
+  test("the first work gives way a little and returns", async ({ page }) => {
+    await page.goto(AT);
+    await ready(page);
+    await row(page, "化物語").click();
+    await expect(heading(page, "化物語")).toBeFocused();
+    await expect(page.locator("[data-layer]")).toHaveCount(1);
+    const seen = await swipe(page, [60, 90, 150, 220, 290, 350]);
+    expect(Math.max(...seen.flat())).toBeLessThan(20 + 160);
+    await expect(page.locator("[data-slide]")).toHaveAttribute("style", "");
+    await expect(heading(page, "化物語")).toBeVisible();
+  });
+});
+
 test("opened directly, a work page's back control goes to the collection", async ({
   page,
 }) => {
