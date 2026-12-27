@@ -16,9 +16,13 @@ async function ready(page: Page) {
       performance.getEntriesByName("lab-pages").length > 0,
   );
   // At the top of `/i/` and `/j/` the covers drift, and Playwright only clicks what stands still.
-  await page.evaluate(() => {
-    if (document.querySelector("[data-mover]")) scrollTo(0, 300);
+  // It also scrolls about when something in flight covers what it wants, so everything has to have landed.
+  const moving = await page.evaluate(() => {
+    const drifts = document.querySelector("[data-mover]") !== null;
+    if (drifts) scrollTo(0, innerHeight * 0.2);
+    return drifts;
   });
+  if (moving) await page.waitForTimeout(1300);
 }
 const link = (page: Page, slug: string) =>
   // `/h/` shows every work once more in the row that drifts at the top.
