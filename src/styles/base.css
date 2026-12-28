@@ -160,26 +160,92 @@ dd {
     scale 0.4s cubic-bezier(0.22, 1.3, 0.36, 1),
     background-color 0.2s;
 }
-.back {
+.back,
+.up {
   position: fixed;
-  top: max(1rem, env(safe-area-inset-top));
-  left: 1rem;
   z-index: 5;
   background: color-mix(in oklab, var(--paper) 72%, transparent);
+  transition:
+    scale 0.4s cubic-bezier(0.22, 1.3, 0.36, 1),
+    background-color 0.2s,
+    translate 0.3s var(--ease),
+    opacity 0.2s;
+}
+.back {
+  top: max(1rem, env(safe-area-inset-top));
+  left: 1rem;
+}
+/* Where a thumb reaches it, and no line begins. */
+.up {
+  right: max(1rem, env(safe-area-inset-right), calc(var(--left) / 2 - 1.4rem));
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+}
+/* It is easily read over text, which can be under it once the page is scrolled. */
+[data-reading] :is(.back, .up) {
+  background: color-mix(in oklab, var(--paper) 94%, transparent);
+}
+.up:not(:focus-visible, [data-reading="back"] [data-below]) {
+  translate: 0 1.5rem;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (width < 48rem) {
+  [data-reading="on"] .back:not(:focus-visible) {
+    translate: 0 calc(-100% - max(1rem, env(safe-area-inset-top)));
+    opacity: 0;
+  }
+}
+/* What moves by itself can be stopped where it moves: on every page, and always in the same place. */
+.controls {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  /* The circle ends where the covers do. They are placed by the width with a scrollbar, whether there is one or not. */
+  right: max(0px, 100% - 100vw + var(--left) - 1rem);
+  z-index: 4;
+  display: flex;
+  color: var(--quiet);
+}
+:root:not([data-paused]) .play,
+[data-paused] .pause {
+  display: none;
+}
+@media (scripting: none) {
+  .controls,
+  .up {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-motion] {
+    display: none;
+  }
+}
+/* A phone on its side. */
+@media (height < 34rem) {
+  .back,
+  .controls {
+    top: max(0.5rem, env(safe-area-inset-top));
+  }
 }
 /* Two of them would lie over each other while one work follows the other. */
-[data-still][data-out] .back {
+[data-still][data-out] :is(.back, .controls) {
   visibility: hidden;
 }
 .back svg {
   translate: -1px 0;
 }
+.up svg {
+  translate: 0 -1px;
+}
 @media (hover: hover) {
   .round:hover {
     background: color-mix(in oklab, var(--ink) 9%, transparent);
   }
-  .back:hover {
+  :is(.back, .up):hover {
     background: color-mix(in oklab, var(--paper) 92%, transparent);
+  }
+  [data-reading] :is(.back, .up):hover {
+    background: color-mix(in oklab, var(--paper) 88%, var(--ink));
   }
 }
 .round[data-pressed],
@@ -188,17 +254,28 @@ dd {
   transition-duration: 0.06s;
 }
 /* A line that can be followed. */
-.link {
+.link,
+.titles .title,
+.steps span {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.3em;
   text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
   transition: text-decoration-color 0.2s;
 }
+.titles .title,
+.steps span {
+  text-decoration-color: transparent;
+}
 @media (hover: hover) {
-  .link:hover {
+  .link:hover,
+  .titles a:hover .title,
+  .steps a:hover span {
     text-decoration-color: currentColor;
   }
+}
+:is(.link, .titles a, .steps a)[data-pressed] {
+  opacity: 0.55;
 }
 
 /* A cover fills its place, and nothing about its place moves when it travels. */

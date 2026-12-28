@@ -6,6 +6,9 @@ import { letters } from "./letters.ts";
 import { currentLayer, origin, reduced, view } from "./screen.ts";
 import { Travel } from "./travel.ts";
 
+/** Marks a navigation whose flight has already set out, and one that leads to the start. */
+const [FLY, START] = ["fly", "start"];
+
 /** What the reader looks at, and how far down the screen it stands. */
 interface Mark {
   el: HTMLElement;
@@ -28,15 +31,17 @@ export interface Home {
 
 export function meet(layer: HTMLElement): Home | null {
   const find = (s: string) => layer.querySelector<HTMLElement>(s);
-  const [overview, list, works, songs, titles, end] = [
+  const [overview, list, works, songs, titles, end, up] = [
     find(".overview"),
     find(".list"),
     find(".works"),
     find(".songs"),
     find(".titles"),
     find(".end"),
+    find(".up"),
   ];
-  if (!overview || !list || !works || !songs || !titles || !end) return null;
+  if (!overview || !list || !works || !songs || !titles || !end || !up)
+    return null;
   // Without motion a link goes to its place as any link does, and only the ground changes.
   const still = reduced();
 
@@ -73,7 +78,11 @@ export function meet(layer: HTMLElement): Home | null {
   const drift = (on: boolean) => {
     if (on === drifting) return;
     drifting = on;
-    for (const one of drifts.values()) on ? one.coast() : one.still();
+    for (const [row, one] of drifts)
+      if (!on) one.still();
+      // What the keyboard is on stays where it is.
+      else if (row.querySelector(":focus-visible")) one.hold();
+      else one.coast();
   };
   /** Covers that are on their way or in the list, and so not up here. */
   const away = new Set<HTMLElement>();
@@ -151,7 +160,8 @@ export function meet(layer: HTMLElement): Home | null {
     if (!line) return null;
     const all = letters(link, line);
     line.style.visibility = "hidden";
-    link.style.visibility = "hidden";
+    // It may have the keyboard's focus, which nothing hidden can keep.
+    link.style.opacity = "0";
     const colored = (on: boolean) => {
       for (const { el } of all) el.toggleAttribute("data-colored", on);
       // Without this the browser would see only where it ends, and nothing would change on the way.
@@ -168,11 +178,14 @@ export function meet(layer: HTMLElement): Home | null {
       done() {
         for (const { el } of all) el.remove();
         line.style.visibility = "";
-        link.style.visibility = "";
+        link.style.opacity = "";
       },
     };
   };
+  /** The keyboard goes on from where the reader is. */
+  const focus = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
   const toList = (row: HTMLElement) => {
+    focus(row.querySelector("a") ?? row);
     if (travel.leadsTo(row) && travel.turn(1)) return;
     if (travel.busy) {
       travel.stop();
@@ -200,9 +213,19 @@ export function meet(layer: HTMLElement): Home | null {
     jumped(down);
   };
   const toOverview = (row: HTMLElement | null) => {
-    if (travel.turn(0)) return jumped(left);
+    const own =
+      row &&
+      overview.querySelector<HTMLElement>(
+        `a[href="#${row.id}"]:not([tabindex="-1"])`,
+      );
+    if (travel.turn(0)) {
+      focus(own);
+      return jumped(left);
+    }
     travel.stop();
     drift(false);
+    // A row of titles moves to show the one the keyboard is on, so this comes before anything is measured.
+    focus(own);
     const down = scrollY;
     if (down <= left) return;
     const link = row && linkTo(row);
@@ -225,6 +248,43 @@ export function meet(layer: HTMLElement): Home | null {
     );
     jumped(left);
   };
+
+  /** The place in the list leaves the address, so that Back does not lead to it again. True if the browser goes back for that. */
+  const leave = (info?: string) => {
+    if (!location.hash) return false;
+    const { currentEntry, entries } = window.navigation ?? {};
+    const before = entries?.call(navigation)[(currentEntry?.index ?? 0) - 1];
+    if (
+      before?.sameDocument &&
+      before.url === new URL("/", location.href).href
+    ) {
+      // Asked for twice, it still only goes back once.
+      navigation.traverseTo(before.key, { info });
+      return true;
+    }
+    // The reader came straight here, and what lies behind is another site.
+    history.replaceState(null, "", "/");
+    return false;
+  };
+  const toStart = () => {
+    if (overviewSeen()) return;
+    travel.stop();
+    const seen = mark?.el.getBoundingClientRect();
+    const row =
+      mark && seen && seen.bottom > 0 && seen.top < innerHeight
+        ? mark.el
+        : null;
+    left = 0;
+    if (still) scrollTo({ top: 0, behavior: "instant" });
+    else toOverview(row);
+    if (still || !row) focus(layer.querySelector("h1"));
+  };
+  up.addEventListener("click", () => {
+    // The flight waits for the address: the browser notes how far the page is scrolled as it leaves it, and may go back to that.
+    if (!leave(START)) toStart();
+    // Without motion nobody takes the navigation over, and the browser scrolls first.
+    else if (still) addEventListener("popstate", toStart, { once: true });
+  });
 
   // ---- where the reader is --------------------------------------------------------
 
@@ -275,7 +335,9 @@ export function meet(layer: HTMLElement): Home | null {
   const run = (now: number) => {
     frame = 0;
     if (!active) return;
-    if (!view.look(now)) {
+    const moved = view.look(now);
+    up.toggleAttribute("data-below", !overviewSeen());
+    if (!moved) {
       if (!still) arrivals.settle();
     } else if (!still && !travel.busy) arrivals.look();
     if (!travel.busy) {
@@ -379,14 +441,18 @@ export function meet(layer: HTMLElement): Home | null {
     const el = target as HTMLElement;
     const row = el.closest<HTMLElement>("ul");
     const one = row && drifts.get(row);
-    if (!one || !el.matches(":focus-visible")) return;
+    // What is on its way to it must find it where it was.
+    if (!one || travel.busy || !el.matches(":focus-visible")) return;
     one.place(innerWidth * 0.2 - el.offsetLeft);
+  });
+  titles.addEventListener("focusout", ({ target }) => {
+    const row = (target as Element).closest("ul");
+    if (row && drifting) drifts.get(row)?.coast();
   });
 
   const rowAt = (url: string) =>
     list.querySelector<HTMLElement>(`[id="${new URL(url).hash.slice(1)}"]`);
-  /** The address says where the reader is, so Back leads back to the overview. */
-  const FLY = "fly";
+  // The address says where the reader is, so Back leads back to the overview.
   overview.addEventListener("click", (e) => {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey)
       return;
@@ -401,19 +467,12 @@ export function meet(layer: HTMLElement): Home | null {
       });
     else history.pushState(null, "", link.hash);
     toList(row);
-    row.querySelector<HTMLElement>("a")?.focus({ preventScroll: true });
   });
   addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || currentLayer() !== layer) return;
     const row = location.hash && rowAt(location.href);
     if (!row) return;
-    const { currentEntry, entries } = window.navigation ?? {};
-    const before = entries?.call(navigation)[(currentEntry?.index ?? 0) - 1];
-    if (before?.sameDocument && before.url === new URL("/", location.href).href)
-      return history.back();
-    // The reader came straight here, and what lies behind is another site.
-    history.replaceState(null, "", "/");
-    toOverview(row);
+    if (!leave()) toOverview(row);
   });
   if (!("navigation" in window)) return home;
   navigation.addEventListener("navigate", (event) => {
@@ -431,8 +490,21 @@ export function meet(layer: HTMLElement): Home | null {
       focusReset: "manual",
       handler: async () => {
         if (event.info === FLY) return;
-        if (to) toList(to);
+        if (event.info === START) toStart();
+        else if (to) toList(to);
         else toOverview(from);
+        // Once the address has changed, Safari still goes to the place it noted, Firefox does so a moment later, and it takes the focus away, though they are told not to.
+        const at = scrollY;
+        const own = document.activeElement as HTMLElement | null;
+        const stay = () => {
+          if (scrollY !== at) scrollTo({ top: at, behavior: "instant" });
+          if (document.activeElement === document.body) focus(own);
+        };
+        const twice = () => {
+          stay();
+          requestAnimationFrame(stay);
+        };
+        addEventListener("popstate", twice, { once: true });
       },
     });
   });

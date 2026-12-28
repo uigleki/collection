@@ -70,14 +70,54 @@ function themes() {
   });
 }
 
+/** Where the reader was when that was last asked. */
+let last = 0;
+/** The way to the start of the home page is only there for who turns back; the way back from a page is there from the beginning. */
+const before = () =>
+  currentLayer()?.querySelector("[data-back]") ? "back" : "on";
+/**
+ * What lies over the text makes room while the reader goes on, also at the end of the page, and is there as soon as they turn back.
+ */
+function reading() {
+  last = scrollY;
+  const look = () => {
+    const end = root.scrollHeight - innerHeight;
+    // A page that is pulled past its end springs back, and nobody turned back.
+    const y = Math.min(scrollY, end);
+    if (y > 40 && Math.abs(y - last) < 6) return;
+    // While the page loads, the browser returns to where the reader left it.
+    const own = document.readyState === "complete";
+    if (y <= 40) delete root.dataset.reading;
+    else root.dataset.reading = !own ? before() : y > last ? "on" : "back";
+    last = y;
+  };
+  addEventListener("scroll", look, { passive: true });
+}
+
+/** Tells a screen reader whether what the button pauses is paused. */
+function tellPaused(page: ParentNode) {
+  for (const button of page.querySelectorAll("[data-motion]"))
+    button.setAttribute("aria-pressed", String("paused" in root.dataset));
+}
+
+/** This page is the current one now, scrolled to where it is shown. */
+export function arrived(page: HTMLElement) {
+  tellPaused(page);
+  last = scrollY;
+  if (last <= 40) delete root.dataset.reading;
+  else root.dataset.reading = before();
+}
+
 /** `pause` stops and starts what moves without being asked to. */
 export function controls(pause: (on: boolean) => void) {
   presses();
   themes();
+  reading();
   addEventListener("click", (e) => {
     if (!(e.target as Element).closest("[data-motion]")) return;
     const on = root.toggleAttribute("data-paused");
     keep("motion", on ? "off" : null);
+    tellPaused(document);
     pause(on);
   });
   addEventListener("keydown", (e) => {

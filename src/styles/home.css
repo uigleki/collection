@@ -31,29 +31,9 @@
   min-height: 34rem;
   overflow: clip;
 }
-/* What moves by itself can be stopped where it moves. */
-.controls {
-  position: absolute;
-  top: max(0.5rem, env(safe-area-inset-top));
-  right: calc(var(--left) - 0.75rem);
-  display: flex;
-  color: var(--quiet);
-}
-:root:not([data-paused]) .play,
-[data-paused] .pause {
-  display: none;
-}
-@media (scripting: none) {
-  .controls {
-    display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-motion] {
-    display: none;
-  }
-}
 .first {
+  /* As wide as what the covers are placed by, whether there is a scrollbar or not. */
+  width: 100vw;
   padding: clamp(3rem, 9svh, 6rem) var(--left) 0;
 }
 .first h1 {
@@ -225,26 +205,32 @@
   scale: 0.97;
   transition-duration: 0.12s;
 }
-.works h2 {
-  position: absolute;
-  bottom: calc(100% + 0.75rem);
-  font-size: 1.1rem;
-  font-weight: 400;
-}
-
 .music {
   padding: 5rem var(--left) 0;
-}
-.music h2 {
-  margin-left: -0.07em;
-  font-size: clamp(2.1rem, 9.4vw, 3.6rem);
-  letter-spacing: -0.035em;
 }
 .songs {
   padding-top: 1.6rem;
 }
 .songs li {
   padding-bottom: 2.1rem;
+}
+/* The names of the kinds. */
+.list h2 {
+  /* Between an A, which begins at its edge, and an M, which does not. */
+  margin-left: -0.03em;
+  font-size: clamp(2.1rem, 9.4vw, 3.6rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+.works h2 {
+  position: absolute;
+  bottom: calc(100% + 1.1rem);
+}
+.works li:has(h2) {
+  margin-top: 5rem;
+}
+.works li:first-child {
+  margin-top: 2.5rem;
 }
 /* What has not been seen yet is not there yet (arrivals.ts). */
 .list[data-live] li:not([data-seen]) {
@@ -331,6 +317,10 @@
   .song {
     font-size: 1.1rem;
   }
+  /* Smaller than a work's title beside it. */
+  .list h2 {
+    font-size: clamp(1.8rem, 3.2vw, 2.6rem);
+  }
   .works li {
     height: var(--step);
     padding: 0;
@@ -353,5 +343,9 @@
   }
   .first h1 {
     font-size: 2.4rem;
+  }
+  .first p {
+    font-size: 0.95rem;
+    line-height: 1.3;
   }
 }

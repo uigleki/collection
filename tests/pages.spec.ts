@@ -136,6 +136,59 @@ test.describe("one page becomes another", () => {
     }
   });
 
+  test("on a phone the way back makes room for the text while the reader goes on", async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await page.goto("/why");
+    await ready(page);
+    const shown = () =>
+      backLink(page).evaluate((el) => Number(getComputedStyle(el).opacity));
+    const scroll = (by: number) =>
+      page.evaluate(async (by) => {
+        for (let i = 0; i < 10; i++) {
+          scrollBy(0, by);
+          await new Promise(requestAnimationFrame);
+        }
+      }, by);
+    expect(await shown()).toBe(1);
+    await scroll(60);
+    await expect.poll(shown).toBe(0);
+    await scroll(-20);
+    await expect.poll(shown).toBe(1);
+    await scroll(60);
+    await expect.poll(shown).toBe(0);
+    // At the end there is text under it too.
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(500);
+    expect(await shown()).toBe(0);
+    await scroll(-20);
+    await expect.poll(shown).toBe(1);
+    // A whole screen at once is read like any other way down.
+    await page.setViewportSize({ width: 500, height: 900 });
+    await page.goto("/works/fireworks");
+    await ready(page);
+    await page.keyboard.press("PageDown");
+    await expect.poll(shown).toBe(0);
+    await page.setViewportSize(PHONE);
+    // Whoever comes to the middle of the page has not read their way there.
+    await page.goto("/");
+    await ready(page);
+    await page.getByRole("link", { name: "Why These Works" }).click();
+    await expect(heading(page, "Why These Works")).toBeFocused();
+    await atRest(page);
+    await scroll(60);
+    await expect.poll(shown).toBe(0);
+    await page.goBack();
+    await expect(heading(page, COLLECTION)).toBeFocused();
+    await atRest(page);
+    await page.goForward();
+    await expect(heading(page, "Why These Works")).toBeFocused();
+    await atRest(page);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(400);
+    expect(await shown()).toBe(1);
+  });
+
   test("turned to another width on a work's page, home still shows that work", async ({
     page,
   }) => {

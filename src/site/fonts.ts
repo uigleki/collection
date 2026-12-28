@@ -53,11 +53,13 @@ const CJK_RANGE =
   "unicode-range:U+3000-30FF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF,U+FF00-FFEF";
 
 const inside = (html: string, elements: RegExp) =>
-  [...html.matchAll(elements)].map(([, text]) => text).join("");
+  [...html.matchAll(elements)]
+    .map(([, , text = ""]) => text.replace(/<[^>]+>/g, ""))
+    .join("");
 
 /** The characters of some HTML, by the font that draws them. */
 export function charactersOf(html: string) {
-  const JAPANESE = /<\w+[^>]*lang="ja"[^>]*>(?:<span>)?([^<]*)/g;
+  const JAPANESE = /<(\w+)[^>]*lang="ja"[^>]*>(.*?)<\/\1>/g;
   const rest = html.replace(JAPANESE, "").replace(/<[^>]+>/g, "");
   const every = html.replace(/<[^>]+>/g, "").replaceAll("&amp;", "&");
   const only = (text: string, cjk: boolean) =>
@@ -66,7 +68,7 @@ export function charactersOf(html: string) {
     latin: only(every, false),
     ja: only(inside(html, JAPANESE), true),
     titles: only(
-      inside(html, /<(?:h1|strong)[^>]*lang="ja"[^>]*>([^<]*)/g),
+      inside(html, /<(h1|strong)[^>]*lang="ja"[^>]*>(.*?)<\/\1>/g),
       true,
     ),
     zh: only(rest, true),
