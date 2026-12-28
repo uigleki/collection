@@ -517,3 +517,77 @@ test("every kind has its name in the same large letters", async ({ page }) => {
     expect(clear).toBe(true);
   }
 });
+
+test("the rows drift again for who scrolled back up before going back", async ({
+  page,
+}) => {
+  await page.locator('.covers a[href="#fireworks"]').click();
+  await expect(page).toHaveURL(/#fireworks$/);
+  await page.waitForTimeout(900);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(400);
+  await page.goBack();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await page.waitForTimeout(400);
+  const left = () =>
+    page
+      .locator(".titles ul")
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().left);
+  const before = await left();
+  await page.waitForTimeout(500);
+  expect(Math.abs((await left()) - before)).toBeGreaterThan(2);
+});
+
+test("the frame around a song does not run through the next one", async ({
+  page,
+}) => {
+  await page.goto("/#song-20");
+  await ready(page);
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(300);
+  const { drawn, room } = await page.evaluate(() => {
+    const li = document.querySelector("#song-20") as HTMLElement;
+    const px = Number.parseFloat;
+    // The frame is on the row itself or on what the style sheet adds to it.
+    const [own, added] = [
+      getComputedStyle(li),
+      getComputedStyle(li, "::after"),
+    ];
+    const css = own.outlineStyle === "none" ? added : own;
+    const inside = css === added ? px(added.bottom) : 0;
+    const bottom =
+      li.getBoundingClientRect().bottom -
+      inside +
+      px(css.outlineOffset) +
+      px(css.outlineWidth);
+    const next = li.nextElementSibling?.querySelector(".song");
+    return {
+      drawn: css.outlineStyle,
+      room: (next?.getBoundingClientRect().top ?? 0) - bottom,
+    };
+  });
+  expect(drawn).toBe("solid");
+  expect(room).toBeGreaterThanOrEqual(0);
+});
+
+test("asked for less motion while it is open, the page does as it is told", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator("#ground canvas")).toHaveCount(0);
+  // Every title once, not three times for a row that goes round.
+  await expect(page.locator(".titles a")).toHaveCount(
+    await page.locator(".songs li").count(),
+  );
+});
+
+test.describe("under a finger", () => {
+  test.use({ hasTouch: true });
+  test("what is tapped gets no frame", async ({ page }) => {
+    await page.locator('.covers a[href="#fireworks"]').tap();
+    await expect(page).toHaveURL(/#fireworks$/);
+    await page.waitForTimeout(900);
+    await expect(page.locator(":focus-visible")).toHaveCount(0);
+  });
+});
