@@ -331,15 +331,17 @@ export function start(hooks: Hooks) {
       scroll: "manual",
       focusReset: "manual",
       handler: async () => {
-        if (event.info === DONE || path === here) return;
-        if (leaving) scrolls.set(leaving, top);
-        const y = scrolls.get(event.destination.key) ?? 0;
-        // A phone's edge swipe has already been animated by the browser.
-        if (!change(path, y, event.hasUAVisualTransition)) return;
+        const noted = scrolls.get(event.destination.key) ?? 0;
+        if (event.info !== DONE && path !== here) {
+          if (leaving) scrolls.set(leaving, top);
+          // A phone's edge swipe has already been animated by the browser.
+          change(path, noted, event.hasUAVisualTransition);
+        }
+        if (event.navigationType !== "traverse") return;
         // Firefox may still go to the place it noted itself, though it is told not to.
         const at = scrollY;
         await new Promise(requestAnimationFrame);
-        if (at !== y && Math.abs(scrollY - y) < 1)
+        if (at !== noted && Math.abs(scrollY - noted) < 1)
           scrollTo({ top: at, behavior: "instant" });
       },
     });
