@@ -44,6 +44,10 @@ describe("the site's files", () => {
       for (const path of paths)
         if (!/^\/(favicon\.svg|assets\/main\.js)$/.test(path))
           expect(exists(path), `${path} on ${name}`).toBe(true);
+      for (const [, id] of body.matchAll(/href="\/#([^"]+)"/g))
+        expect(page("index.html"), `/#${id} on ${name}`).toContain(
+          `<li id="${id}"`,
+        );
       const ids = [...body.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
       expect(new Set(ids).size).toBe(ids.length);
       for (const [, id] of body.matchAll(/href="#([^"]+)"/g))
@@ -64,16 +68,14 @@ describe("the site's files", () => {
   it("allows exactly its own inline scripts and styles", () => {
     for (const { name, html } of pages) {
       const inline = [
-        ...html.matchAll(
-          /<(?:script(?: type="speculationrules")?|style)>([\s\S]*?)<\/(?:script|style)>/g,
-        ),
+        ...html.matchAll(/<(?:script|style)>([\s\S]*?)<\/(?:script|style)>/g),
       ].map(
         ([, body]) =>
           `'sha256-${createHash("sha256")
             .update(body ?? "")
             .digest("base64")}'`,
       );
-      expect(inline).toHaveLength(3);
+      expect(inline).toHaveLength(2);
       const policy = html.match(/Security-Policy" content="([^"]*)"/)?.[1];
       for (const one of inline) expect(policy, name).toContain(one);
     }
@@ -141,6 +143,26 @@ describe("song-colors.json", () => {
 });
 
 describe("the fonts", () => {
+  it("hold the Latin text of the pages and nothing else", () => {
+    const text = pages
+      .map(({ html }) => /<main[\s\S]*<\/main>/.exec(own(html))?.[0] ?? "")
+      .join("")
+      .replace(/<(?:"[^"]*"|[^">])*>/g, "")
+      .replaceAll("&quot;", '"')
+      .replaceAll("&lt;", "<")
+      .replaceAll("&gt;", ">")
+      .replaceAll("&amp;", "&");
+    const latin = (all: Iterable<string>) =>
+      [...new Set(all)].filter((c) => /[!-\u2fff]/.test(c)).sort();
+    for (const weight of [300, 400, 500]) {
+      const file = [...files.keys()].find((f) =>
+        f.startsWith(`assets/ubuntu-${weight}-`),
+      );
+      const font = fontCharacters(files.get(file ?? "") as Buffer);
+      expect(latin(font)).toEqual(latin(text));
+    }
+    expect(text).toContain('"');
+  });
   it("draw every Chinese and Japanese character on the pages", () => {
     const font = (name: string) => {
       const file = [...files.keys()].find((f) =>
