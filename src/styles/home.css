@@ -391,6 +391,12 @@
 :root[data-heads="1"] .works li:first-child {
   margin-top: 2.5rem;
 }
+@media (width >= 48rem) {
+  /* Smaller than a work's title beside it. */
+  :root[data-heads="1"] :is(.works, .music) h2 {
+    font-size: 2.6rem;
+  }
+}
 :root[data-heads="2"] .music h2 {
   margin: 0;
   font-size: 1.1rem;

@@ -31,6 +31,9 @@ const touch = async (path, each) => {
 };
 /** Another page in the frame, once it is ready. */
 const go = async (path) => {
+  // The site changes its pages in place, and then nothing is loaded.
+  f.src = "about:blank";
+  await wait(200);
   f.src = path;
   await new Promise((r) => f.addEventListener("load", r, { once: true }));
   const bar = f.contentDocument.querySelector(".trying");
