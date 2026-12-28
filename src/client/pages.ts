@@ -21,6 +21,7 @@ import {
   homeBefore,
   leavePlace,
   placeOn,
+  returnToPlace,
   scrollToPlace,
   take,
 } from "./place.ts";
@@ -235,6 +236,7 @@ export function start(hooks: Hooks) {
   }
 
   prepareCovers(document);
+  if ("navigation" in window) returnToPlace();
   if (first) {
     hooks.attached(first);
     hooks.arrived(first);

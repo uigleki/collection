@@ -20,6 +20,7 @@ try {
   // Storage may be forbidden.
 }
 addEventListener("pagehide", () => {
+  if ("navigation" in window) leavePlace();
   try {
     sessionStorage.scrolls = JSON.stringify([...left]);
   } catch {
@@ -36,6 +37,15 @@ export function leavePlace(
 }
 export const placeOn = (entry: { key: string } | null | undefined) =>
   (entry && left.get(entry.key)) || 0;
+
+/** Safari does not always return by itself to where a page was scrolled to before it was loaded again. */
+export function returnToPlace() {
+  const [loaded] = performance.getEntriesByType(
+    "navigation",
+  ) as PerformanceNavigationTiming[];
+  const y = placeOn(navigation.currentEntry);
+  if (y && loaded?.type !== "navigate") scrollToPlace(y);
+}
 
 /** The entry that Back leads to, if that is the home page. */
 export function homeBefore() {
