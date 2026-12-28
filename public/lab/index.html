@@ -29,12 +29,22 @@ const touch = async (path, each) => {
   for (const p of path.slice(1)) { await frame(w); send("pointermove", p); each && each(); }
   send("pointerup", path.at(-1));
 };
+/** Another page in the frame, once it is ready. */
+const go = async (path) => {
+  f.src = path;
+  await new Promise((r) => f.addEventListener("load", r, { once: true }));
+  const bar = f.contentDocument.querySelector(".trying");
+  if (bar && !q.has("bar")) bar.style.display = "none";
+  await wait(700);
+};
+let soon;
+document.getElementById("code").addEventListener("input", () => { clearTimeout(soon); soon = setTimeout(() => document.getElementById("run").click(), 250); });
 document.getElementById("run").onclick = async () => {
   const out = document.getElementById("out");
   out.textContent = "…";
   try {
-    const run = new Function("w", "d", "wait", "frame", "touch", `return (async()=>{${document.getElementById("code").value}})()`);
-    const r = await run(f.contentWindow, f.contentDocument, wait, () => frame(f.contentWindow), touch);
+    const run = new Function("f", "go", "wait", "frame", "touch", `return (async()=>{let w,d;const at=()=>{w=f.contentWindow;d=f.contentDocument};at();${document.getElementById("code").value}})()`);
+    const r = await run(f, go, wait, () => frame(f.contentWindow), touch);
     out.textContent = typeof r === "string" ? r : JSON.stringify(r, null, 1);
   } catch (e) { out.textContent = String(e); }
 };
