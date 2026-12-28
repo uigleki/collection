@@ -6,7 +6,7 @@ import { heading } from "./helpers.ts";
 // The art directions (art/) share one engine, so they share one set of checks. None is hydrated: helpers.ts's waiting is not needed.
 const test = base;
 const COLLECTION = "Perfect Collection";
-const DIRECTIONS = ["/1/", "/2/", "/3/", "/h/", "/i/", "/j/", "/k/"];
+const DIRECTIONS = ["/1/", "/2/", "/3/", "/h/", "/i/", "/j/", "/k/", "/l/"];
 
 /** Its script runs and the pages are in memory: from now on a tap changes the page in place. */
 async function ready(page: Page) {
@@ -596,31 +596,34 @@ test("the screen stands on the light of the work it shows, and of no other", asy
   await expect.poll(lit).toEqual([]);
 });
 
-test("a narrower window keeps the reader's place", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/k/");
-  await ready(page);
-  for (const [selector, n] of [
-    [".works li", 8],
-    [".songs li", 14],
-  ] as const) {
-    const at = () =>
-      page.evaluate(
-        ([selector, n]) =>
-          document.querySelectorAll(selector)[n]?.getBoundingClientRect().top ??
-          0,
-        [selector, n] as const,
-      );
-    await page.evaluate((y) => scrollBy(0, y), (await at()) - 300);
-    await page.waitForTimeout(700);
-    for (const width of [1000, 600, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
-      await expect
-        .poll(async () => Math.abs((await at()) - 300))
-        .toBeLessThan(90);
+for (const base of ["/k/", "/l/"])
+  test(`${base} a narrower window keeps the reader's place`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(base);
+    await ready(page);
+    for (const [selector, n] of [
+      [".works li", 8],
+      [".songs li", 14],
+    ] as const) {
+      const at = () =>
+        page.evaluate(
+          ([selector, n]) =>
+            document.querySelectorAll(selector)[n]?.getBoundingClientRect()
+              .top ?? 0,
+          [selector, n] as const,
+        );
+      await page.evaluate((y) => scrollBy(0, y), (await at()) - 300);
+      await page.waitForTimeout(700);
+      for (const width of [1000, 600, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect
+          .poll(async () => Math.abs((await at()) - 300))
+          .toBeLessThan(90);
+      }
     }
-  }
-});
+  });
 
 test("the songs' lines wait in one row, and one by one rise to their song", async ({
   page,
@@ -691,4 +694,167 @@ test("the songs' lines wait in one row, and one by one rise to their song", asyn
   // And back among those who wait.
   await go(start + 839 * 0.6);
   expect((await waiting()).read).toBeLessThan(read);
+});
+
+test.describe("/l/", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 839 });
+    await page.goto("/l/");
+    await ready(page);
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(400);
+  });
+  const nothingLeft = (page: Page) =>
+    expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            document.querySelectorAll(".flying").length +
+            [...document.querySelectorAll<HTMLElement>("[data-home] *")].filter(
+              (el) =>
+                el.style.visibility || el.style.clipPath || el.style.zIndex,
+            ).length,
+        ),
+      )
+      .toBe(0);
+  /** Presses the first link of the overview that can be seen and leads there, and tells where the thing itself is after each frame. Where it says so, it goes back after so many frames. */
+  const follow = (page: Page, hash: string, frames: number, turn = -1) =>
+    page.evaluate(
+      async ([hash, frames, turn]) => {
+        const link = [
+          ...document.querySelectorAll<HTMLAnchorElement>(
+            `.overview a[href^="#${hash}"]`,
+          ),
+        ].find((a) => {
+          const r = a.getBoundingClientRect();
+          return r.left >= 0 && r.left < innerWidth - 100;
+        });
+        const row = document.getElementById(link?.hash.slice(1) ?? "");
+        const at = (el?: Element | null) => {
+          const r = el?.getBoundingClientRect();
+          return { x: r?.left ?? 0, y: r?.top ?? 0, w: r?.width ?? 0 };
+        };
+        const text = !row?.querySelector("[data-mover]");
+        const from = at(link?.querySelector(text ? "span" : ".box"));
+        link?.click();
+        const seen: ReturnType<typeof at>[] = [];
+        for (let i = 0; i < frames; i++) {
+          if (i === turn) history.back();
+          await new Promise(requestAnimationFrame);
+          seen.push(
+            at(
+              text
+                ? (row?.querySelector(".flying span") ??
+                    row?.querySelector(".song span"))
+                : row?.querySelector("[data-mover]"),
+            ),
+          );
+        }
+        return { from, seen, scrolled: scrollY };
+      },
+      [hash, frames, turn] as const,
+    );
+
+  test("everything there is can be seen on the first screen", async ({
+    page,
+  }) => {
+    for (const [width, height] of [
+      [412, 839],
+      [360, 640],
+      [1440, 900],
+      [1280, 680],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const inside = (el: Element) => {
+              const r = el.getBoundingClientRect();
+              return r.top >= 0 && r.bottom <= innerHeight + 1;
+            };
+            return [
+              [...document.querySelectorAll(".covers .box")].filter(inside)
+                .length,
+              [...document.querySelectorAll(".titles ul")].filter(inside)
+                .length,
+            ];
+          }),
+        )
+        .toEqual([14, 6]);
+    }
+  });
+
+  for (const hash of ["edith-finch", "song-"])
+    test(`${hash} itself goes from the overview to its place, and back`, async ({
+      page,
+    }) => {
+      const { from, seen, scrolled } = await follow(page, hash, 90);
+      const [first, last] = [seen[0], seen.at(-1)];
+      if (!first || !last) throw new Error("nothing seen");
+      expect(Math.hypot(first.x - from.x, first.y - from.y)).toBeLessThan(120);
+      expect(scrolled).toBeGreaterThan(2000);
+      expect(last.y).toBeGreaterThan(80);
+      expect(last.y).toBeLessThan(500);
+      // It never leaves the screen on the way, however far away its place is.
+      for (const { y } of seen) {
+        expect(y).toBeGreaterThan(0);
+        expect(y).toBeLessThan(839);
+      }
+      expect(page.url()).toContain(`#${hash}`);
+      await page.goBack();
+      await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+      await nothingLeft(page);
+      expect(page.url()).not.toContain("#");
+    });
+
+  test("turned round halfway it goes back from where it is", async ({
+    page,
+  }) => {
+    const { from, seen, scrolled } = await follow(page, "edith-finch", 100, 8);
+    expect(scrolled).toBe(0);
+    const steps = seen
+      .slice(1)
+      .map((s, i) =>
+        Math.hypot(s.x - (seen[i]?.x ?? 0), s.y - (seen[i]?.y ?? 0)),
+      );
+    // At its place it is thousands of pixels further down: only then is it no longer in the overview.
+    const flight = steps.slice(
+      0,
+      steps.findIndex((d) => d > 1000),
+    );
+    expect(Math.max(...flight)).toBeLessThan(260);
+    const before = seen[flight.length];
+    expect(
+      Math.hypot((before?.x ?? 0) - from.x, (before?.y ?? 0) - from.y),
+    ).toBeLessThan(6);
+    await nothingLeft(page);
+  });
+
+  test("scrolled to, a work comes a short way from the side, once", async ({
+    page,
+  }) => {
+    const watch = (by: number) =>
+      page.evaluate(async (by) => {
+        const el = document.querySelectorAll(".works [data-mover]")[3];
+        const seen: number[] = [];
+        for (let i = 0; i < 70; i++) {
+          if (i < 20) scrollBy(0, by);
+          await new Promise(requestAnimationFrame);
+          seen.push(el?.getBoundingClientRect().left ?? 0);
+        }
+        return seen;
+      }, by);
+    await page.evaluate(() => {
+      const el = document.querySelectorAll<HTMLElement>(".works li")[3];
+      scrollTo(0, (el?.getBoundingClientRect().top ?? 0) - innerHeight - 40);
+    });
+    await page.waitForTimeout(500);
+    const seen = await watch(16);
+    const rest = seen.at(-1) ?? 0;
+    expect(Math.max(...seen) - rest).toBeGreaterThan(20);
+    expect(Math.max(...seen) - rest).toBeLessThan(130);
+    await watch(-30);
+    const again = await watch(30);
+    expect(Math.max(...again) - rest).toBeLessThan(1);
+  });
 });
