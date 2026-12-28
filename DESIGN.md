@@ -40,7 +40,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
   What flies goes first, and what stands around it comes out as it lands.
 - What goes across is a little behind what goes up or down, so a way is a slight bow.
 - Only transform and opacity move, and the compositor moves them.
-- What moves without being asked to, the rows of songs and the ground, can be paused where it moves, and the choice is remembered.
+- What moves without being asked to, the rows of songs and the ground, can be paused on every page, in the same place, and the choice is remembered.
 - With reduced motion everything is in its place at once.
 
 ## Pages
@@ -50,10 +50,14 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - Between the list and a work's page the cover and the words under it travel as one, and the list moves with them as a camera would.
 - A work can be pulled down to go back, and swiped to the next one; Escape and the arrow keys do the same.
 - The page a visitor returns to is where they left it, or where the work they ended at stands.
+  The keyboard's focus goes along with what flies, there and back.
+- Nothing lies over text that is being read: on a phone the way back leaves while the reader goes on, and returns as they turn back or come to the end.
+- What can be pressed says so before it is pressed: a cover rises, a line is underlined.
 
 ## Type
 
 - Each title's language is data (`lang` in `src/content/catalog.ts`), never guessed from its characters: Han unification gives Chinese and Japanese the same code points, and Japanese titles need the Japanese font.
+- A Japanese title of several phrases is only broken after one of them.
 - Text is never painted in another font first: every font is preloaded, small, and waited for.
 - The left edge of large letters is set to the edge of the covers, not to the empty space in front of the letter.
 

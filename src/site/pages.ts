@@ -2,7 +2,7 @@
 import type { ReviewPoint, RichText, Track } from "../content/types.ts";
 import { contentLicense, siteTitle, workPath } from "./address.ts";
 import { art, cover, coverOf } from "./covers.ts";
-import { each, esc, lang, rich } from "./html.ts";
+import { each, esc, lang, phrases, rich } from "./html.ts";
 import { colorsOf, type Entry, tracks, why, works } from "./shelf.ts";
 
 export interface Page {
@@ -19,8 +19,11 @@ const ROWS = 6;
 
 const icon = (body: string) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
-const backLink = `<a class="round back" data-back href="/" aria-label="Back to the collection">${icon('<path d="M14.5 5.5 8 12l6.5 6.5"/>')}</a>`;
-const controls = `<div class="controls"><button type="button" class="round" data-motion aria-label="Pause the background and the rows of songs">${icon('<path class="pause" d="M9 6.5v11M15 6.5v11"/><path class="play" d="M9 6.5v11l8.5-5.5z"/>')}</button><button type="button" class="round" data-theme-toggle aria-label="Switch between light and dark">${icon('<circle cx="12" cy="12" r="7.2"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/>')}</button></div>`;
+const named = (name: string) => `aria-label="${name}" title="${name}"`;
+const backLink = `<a class="round back" data-back href="/" ${named("Back to the collection")}>${icon('<path d="M14.5 5.5 8 12l6.5 6.5"/>')}</a>`;
+const controls = (
+  moves = "the background",
+) => `<div class="controls"><button type="button" class="round" data-motion ${named(`Pause ${moves}`)}>${icon('<path class="pause" d="M9 6.5v11M15 6.5v11"/><path class="play" d="M9 6.5v11l8.5-5.5z"/>')}</button><button type="button" class="round" data-theme-toggle ${named("Switch between light and dark")}>${icon('<circle cx="12" cy="12" r="7.2"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/>')}</button></div>`;
 
 /** Said the same way in the overview and in the list: it is the same line that goes from one to the other. In the list the title has its song's own color. */
 function label(t: Track, colored = false) {
@@ -36,12 +39,12 @@ function home(asset: Asset): string {
   const covers = each(
     works,
     ({ work }) =>
-      `<li><a href="#${work.slug}" aria-label="${esc(work.title)}"${lang(work.lang)}><span class="box" style="--accent:${work.accent}"><span class="cover">${art(work, asset)}</span></span></a></li>`,
+      `<li><a href="#${work.slug}" ${named(esc(work.title))}${lang(work.lang)}><span class="box" style="--accent:${work.accent}"><span class="cover">${art(work, asset)}</span></span></a></li>`,
   );
   const list = each(
     works,
     ({ work, kind }) =>
-      `<li id="${work.slug}">${kind ? `<h2>${esc(kind)}</h2>` : ""}<a data-with href="${workPath(work.slug)}"><span class="mover" data-mover>${cover(work, asset)}</span><span class="place"><span class="words" data-words><strong${lang(work.lang)}>${esc(work.title)}</strong><span class="line">${esc(work.subtitle)}</span></span></span></a></li>`,
+      `<li id="${work.slug}">${kind ? `<h2>${esc(kind)}</h2>` : ""}<a data-with href="${workPath(work.slug)}"><span class="mover" data-mover>${cover(work, asset)}</span><span class="place"><span class="words" data-words><strong${lang(work.lang)}>${phrases(work)}</strong><span class="line">${esc(work.subtitle)}</span></span></span></a></li>`,
   );
   const numbered = tracks.map((track, n) => ({ track, n: n + 1 }));
   const rows = Array.from({ length: ROWS }, (_, r) => {
@@ -54,9 +57,9 @@ function home(asset: Asset): string {
   const songs = each(
     numbered,
     ({ track, n }) =>
-      `<li id="song-${n}"><p class="song">${label(track, true)}</p><em>${esc(track.subtitle)}</em></li>`,
+      `<li id="song-${n}" tabindex="-1"><p class="song">${label(track, true)}</p><em>${esc(track.subtitle)}</em></li>`,
   );
-  return `<main id="main" class="home" data-home><div data-camera><div class="overview">${controls}<header class="first"><h1 tabindex="-1">${siteTitle}</h1><p>${esc(textOf(why.data.opening[0] ?? []))}</p></header><nav aria-label="Everything here"><ul class="covers">${covers}</ul><div class="titles">${rows}</div></nav></div><div class="list"><ol class="works">${list}</ol><section class="music" aria-label="Music"><h2>Music</h2><ol class="songs">${songs}</ol></section><section class="end" data-end><p>${esc(why.meta.description)}</p><nav aria-label="About"><a class="link" href="/why">${esc(why.meta.title)}</a><a class="link" href="/credits">Colophon</a></nav></section></div></div></main>`;
+  return `<main id="main" class="home" data-home><div data-camera><div class="overview">${controls("the background and the rows of songs")}<header class="first"><h1 tabindex="-1">${siteTitle}</h1><p>${esc(textOf(why.data.opening[0] ?? []))}</p></header><nav aria-label="Everything here"><ul class="covers">${covers}</ul><div class="titles">${rows}</div></nav></div><div class="list"><ol class="works">${list}</ol><section class="music" aria-label="Music"><h2>Music</h2><ol class="songs">${songs}</ol></section><section class="end" data-end><p>${esc(why.meta.description)}</p><nav aria-label="About"><a class="link" href="/why">${esc(why.meta.title)}</a><a class="link" href="/credits">Colophon</a></nav></section></div></div></main>`;
 }
 
 const points = (list: readonly ReviewPoint[]) =>
@@ -70,14 +73,14 @@ function step(to: Entry | undefined, side: -1 | 1) {
 
 function workPage({ work }: Entry, n: number, asset: Asset): string {
   const less = work.shortcomings;
-  return `<main id="main" class="work" data-work="${work.slug}"><div data-body>${backLink}</div><div data-slide class="sheet" data-with><div class="stand" data-sticky><i class="shade" data-body></i>${cover(work, asset, `Cover art of ${work.title}`)}</div><div class="place"><div class="words" data-words><h1 tabindex="-1"${lang(work.lang)}>${esc(work.title)}</h1><p class="line">${esc(work.subtitle)}</p></div></div><article data-body><div class="review enter">${points(work.review)}${less ? `<aside><h2>${esc(less.heading)}</h2>${points(less.points)}</aside>` : ""}</div><nav class="steps enter" style="--i:1" aria-label="Other works">${step(works[n - 1], -1)}${step(works[n + 1], 1)}</nav></article></div></main>`;
+  return `<main id="main" class="work" data-work="${work.slug}"><div data-body>${backLink}${controls()}</div><div data-slide class="sheet" data-with><div class="stand" data-sticky><i class="shade" data-body></i>${cover(work, asset, `Cover art of ${work.title}`)}</div><div class="place"><div class="words" data-words><h1 tabindex="-1"${lang(work.lang)}>${phrases(work)}</h1><p class="line">${esc(work.subtitle)}</p></div></div><article data-body><div class="review enter">${points(work.review)}${less ? `<aside><h2>${esc(less.heading)}</h2>${points(less.points)}</aside>` : ""}</div><nav class="steps enter" style="--i:1" aria-label="Other works">${step(works[n - 1], -1)}${step(works[n + 1], 1)}</nav></article></div></main>`;
 }
 
 /** The essay, word for word. */
 function essay(): string {
   const { meta, data } = why;
   const p = (text: RichText) => `<p>${rich(text)}</p>`;
-  return `<main id="main" class="text">${backLink}<article><header><h1 tabindex="-1">${esc(meta.title)}</h1><p class="epigraph">${esc(meta.description)}</p></header><section>${each(data.opening, p)}</section>${each(
+  return `<main id="main" class="text">${backLink}${controls()}<article><header><h1 tabindex="-1">${esc(meta.title)}</h1><p class="epigraph">${esc(meta.description)}</p></header><section>${each(data.opening, p)}</section>${each(
     data.sections,
     (s) =>
       `<section><h2>${esc(s.title)}</h2>${p(s.intro)}${each(
@@ -97,14 +100,14 @@ function credits(): string {
     const meta = coverOf(work.slug);
     return meta ? [{ work, meta }] : [];
   });
-  return `<main id="main" class="text">${backLink}<article><header><h1 tabindex="-1">Colophon</h1></header>
+  return `<main id="main" class="text">${backLink}${controls()}<article><header><h1 tabindex="-1">Colophon</h1></header>
 <section><h2>Cover art</h2><p>Shown in true color, unfiltered, at reduced size, linking to each source — the art belongs to its creators.</p><ul class="sources">${each(covered, ({ work, meta }) => `<li><span${lang(work.lang)}>${esc(work.title)}</span><a class="link" href="${meta.sourceUrl}" rel="noopener">${esc(meta.credit)}</a></li>`)}</ul></section>
 <section><h2>Letterforms</h2><p>Latin — Ubuntu, by Dalton Maag (Ubuntu Font Licence), self-hosted.</p><p>CJK — Noto Sans CJK (SIL OFL), subset to this site's glyphs in both Simplified-Chinese and Japanese forms, so every title keeps its own regional letterforms.</p></section>
 <section><h2>Machinery</h2><p>Plain HTML, CSS and TypeScript, built with Vite — the ground is WebGL, the scrolling is the browser's own. No trackers, no analytics, no cookies.</p></section>
 <section><h2>License</h2><p>Text and curation <a class="link" href="${contentLicense.url}" rel="license noopener">${contentLicense.name}</a>; code <a class="link" href="https://www.gnu.org/licenses/agpl-3.0.html" rel="license noopener">AGPL-3.0-only</a>, with <a class="link" href="https://github.com/uigleki/collection" rel="noopener">source on GitHub</a>. Cover art remains the property of its creators, shown reduced with credit — any rights holder's removal request will be honored immediately.</p></section></article></main>`;
 }
 
-const lost = `<main id="main" class="lost"><h1 tabindex="-1">Nothing stands here.</h1><p>Whatever stood here has set below the horizon.</p><a class="link" href="/">Return to the collection</a></main>`;
+const lost = `<main id="main" class="lost">${controls()}<h1 tabindex="-1">Nothing stands here.</h1><p>Whatever stood here has set below the horizon.</p><a class="link" href="/">Return to the collection</a></main>`;
 
 const titled = (name: string) => `${name} — ${siteTitle}`;
 

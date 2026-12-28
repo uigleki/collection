@@ -4,6 +4,7 @@ import {
   COLLECTION,
   expect,
   heading,
+  LAPTOP,
   PHONE,
   ready,
   row,
@@ -52,6 +53,32 @@ test("nothing makes the page wider than the screen", async ({ page }) => {
         path,
       ).toBeLessThanOrEqual(0);
     }
+  }
+});
+
+test("a title of several phrases is only broken after one", async ({ page }) => {
+  for (const size of [PHONE, LAPTOP, { width: 320, height: 640 }]) {
+    await page.setViewportSize(size);
+    await page.goto("/works/fireworks");
+    const rows = await page
+      .locator("h1 .phrase")
+      .evaluateAll((all) => all.map((el) => el.getClientRects().length));
+    expect(rows).toEqual([1, 1, 1]);
+  }
+});
+
+test("on every page what moves can be paused, and says whether it is", async ({
+  page,
+}) => {
+  await page.goto("/works/astlibra");
+  await ready(page);
+  const pause = page.getByRole("button", { name: "Pause the background" });
+  await expect(pause).toHaveAttribute("aria-pressed", "false");
+  await pause.click();
+  for (const path of ["/works/astlibra", "/why", "/credits", "/404", "/"]) {
+    await page.goto(path);
+    await ready(page);
+    await expect(pause).toHaveAttribute("aria-pressed", "true");
   }
 });
 

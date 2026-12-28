@@ -140,13 +140,14 @@ export class Travel {
         look: ([y]) => ({ opacity: clamp(1 - (1 - far(y)) * 5) }),
       },
       // Only one thing is looked at on the way, and so the others come out around it as it lands.
-      ...this.#around.map(
-        (el): Part => ({
+      ...this.#around.map((el): Part => {
+        // Until it is nearly there, or its line would run across theirs. What is cut off at the top waits until the cut has left the screen.
+        const late = this.#cut.includes(el) ? 90 : 8;
+        return {
           el,
-          // Until it is nearly there, or its line would run across theirs.
-          look: ([y]) => ({ opacity: clamp(1 - far(y) * 8) }),
-        }),
-      ),
+          look: ([y]) => ({ opacity: clamp(1 - far(y) * late) }),
+        };
+      }),
       ...flyers.map(
         (f): Part => ({
           el: f.el,
