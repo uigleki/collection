@@ -15,7 +15,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - A work the visitor scrolls to comes in from the side, once.
   What has been seen, and what flies past too fast to be looked at, is simply there.
 - A song in the list is only read: nothing about it says it could be pressed, and nothing happens when it is.
-- Wherever the visitor turns back up in the list, the way to the start is there, in the corner where a work's page has its way back.
+- Wherever the visitor turns back up in the list, the way to the start is there, in the lower right corner: a thumb reaches it, and no line begins there.
   What stands on the screen flies home with it, and Back does not lead down again.
 - The page ends on one line and a full moon that stands still.
 

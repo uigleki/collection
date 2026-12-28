@@ -242,12 +242,11 @@ test("the rows of songs drift until they are paused, and stay paused", async ({
 
 const up = (page: Page) =>
   page.getByRole("button", { name: "Back to the start" });
-/** Far enough up to see it, or not at all. */
 const shown = (page: Page) =>
   up(page).evaluate(
     (el) =>
       getComputedStyle(el).opacity === "1" &&
-      el.getBoundingClientRect().top >= 0,
+      getComputedStyle(el).pointerEvents !== "none",
   );
 const scroll = (page: Page, by: number) =>
   page.evaluate(async (by) => {
@@ -258,7 +257,7 @@ const scroll = (page: Page, by: number) =>
   }, by);
 
 for (const [name, size] of Object.entries({ PHONE, LAPTOP }))
-  test(`the way to the start is there for who turns back, where a work has its way back (${name.toLowerCase()})`, async ({
+  test(`the way to the start is there for who turns back (${name.toLowerCase()})`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
@@ -268,16 +267,12 @@ for (const [name, size] of Object.entries({ PHONE, LAPTOP }))
     expect(await shown(page)).toBe(false);
     await scroll(page, -20);
     await expect.poll(() => shown(page)).toBe(true);
-    await page.waitForTimeout(300);
-    const place = await up(page).boundingBox();
     await scroll(page, 20);
     await expect.poll(() => shown(page)).toBe(false);
     // Whoever comes back from a work has not turned back.
     await page.locator("[data-home] .works a").nth(3).click();
     await atRest(page);
-    const back = page.getByRole("link", { name: "Back to the collection" });
-    expect(await back.boundingBox()).toEqual(place);
-    await back.click();
+    await page.getByRole("link", { name: "Back to the collection" }).click();
     await atRest(page);
     await page.waitForTimeout(400);
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(size.height);
@@ -287,6 +282,46 @@ for (const [name, size] of Object.entries({ PHONE, LAPTOP }))
     await page.waitForTimeout(400);
     expect(await shown(page)).toBe(false);
   });
+
+test("the way to the start stands in the lower right corner and covers no link at the end", async ({
+  page,
+}) => {
+  for (const size of [
+    PHONE,
+    { width: 320, height: 640 },
+    { width: 844, height: 390 },
+    LAPTOP,
+  ]) {
+    await page.setViewportSize(size);
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(400);
+    await scroll(page, -2);
+    await expect.poll(() => shown(page)).toBe(true);
+    await page.waitForTimeout(300);
+    const { right, bottom, covered } = await page.evaluate(() => {
+      const own = document.querySelector(".up")?.getBoundingClientRect();
+      const width = document.documentElement.clientWidth;
+      return {
+        right: width - (own?.right ?? 0),
+        bottom: innerHeight - (own?.bottom ?? 0),
+        covered: [...document.querySelectorAll(".end a")].filter((el) => {
+          const r = el.getBoundingClientRect();
+          return (
+            own &&
+            r.right > own.left &&
+            r.left < own.right &&
+            r.bottom > own.top &&
+            r.top < own.bottom
+          );
+        }).length,
+      };
+    });
+    expect(right).toBeGreaterThanOrEqual(16);
+    expect(right).toBeLessThan(size.width * 0.1);
+    expect(bottom).toBeCloseTo(20, 0);
+    expect(covered).toBe(0);
+  }
+});
 
 test("the way to the start takes along what is on the screen, and leaves nothing to go back to", async ({
   page,

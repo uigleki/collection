@@ -21,7 +21,7 @@ const icon = (body: string) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 const named = (name: string) => `aria-label="${name}" title="${name}"`;
 const backLink = `<a class="round back" data-back href="/" ${named("Back to the collection")}>${icon('<path d="M14.5 5.5 8 12l6.5 6.5"/>')}</a>`;
-const upButton = `<button type="button" class="round back up" ${named("Back to the start")}>${icon('<path d="M5.5 14.5 12 8l6.5 6.5"/>')}</button>`;
+const upButton = `<button type="button" class="round up" ${named("Back to the start")}>${icon('<path d="M5.5 14.5 12 8l6.5 6.5"/>')}</button>`;
 const controls = (moves = "the background") =>
   `<div class="controls"><button type="button" class="round" data-motion ${named(`Pause ${moves}`)}>${icon('<path class="pause" d="M9 6.5v11M15 6.5v11"/><path class="play" d="M9 6.5v11l8.5-5.5z"/>')}</button><button type="button" class="round" data-theme-toggle ${named("Switch between light and dark")}>${icon('<circle cx="12" cy="12" r="7.2"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/>')}</button></div>`;
 

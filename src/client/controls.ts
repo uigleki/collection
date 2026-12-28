@@ -76,7 +76,7 @@ let last = 0;
 const before = () =>
   currentLayer()?.querySelector("[data-back]") ? "back" : "on";
 /**
- * What lies over the text in the corner makes room while the reader goes on, also at the end of the page, and is there as soon as they turn back.
+ * What lies over the text makes room while the reader goes on, also at the end of the page, and is there as soon as they turn back.
  */
 function reading() {
   last = scrollY;
