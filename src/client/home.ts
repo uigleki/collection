@@ -249,23 +249,19 @@ export function meet(layer: HTMLElement): Home | null {
     jumped(left);
   };
 
-  /** The place in the list leaves the address, so that Back does not lead to it again. True if the browser goes back for that. */
-  const leave = (info?: string) => {
-    if (!location.hash) return false;
+  /** The place in the list leaves the address, so that Back does not lead to it again. If the browser goes back for that, this tells when it has. */
+  const leave = (info?: string): Promise<unknown> | undefined => {
+    if (!location.hash) return undefined;
     const { currentEntry, entries } = window.navigation ?? {};
     const before = entries?.call(navigation)[(currentEntry?.index ?? 0) - 1];
-    if (
-      before?.sameDocument &&
-      before.url === new URL("/", location.href).href
-    ) {
-      navigation.back({ info });
-      return true;
-    }
+    if (before?.sameDocument && before.url === new URL("/", location.href).href)
+      // Asked for twice, it still only goes back once.
+      return navigation.traverseTo(before.key, { info }).committed;
     // The reader came straight here, and what lies behind is another site.
     history.replaceState(null, "", "/");
-    return false;
+    return undefined;
   };
-  up.addEventListener("click", () => {
+  const toStart = () => {
     if (overviewSeen()) return;
     travel.stop();
     const seen = mark?.el.getBoundingClientRect();
@@ -274,10 +270,15 @@ export function meet(layer: HTMLElement): Home | null {
         ? mark.el
         : null;
     left = 0;
-    leave(FLY);
     if (still) scrollTo({ top: 0, behavior: "instant" });
     else toOverview(row);
     if (still || !row) focus(layer.querySelector("h1"));
+  };
+  up.addEventListener("click", () => {
+    // The address first: the browser notes how far the page is scrolled as it leaves it, and Firefox and Safari go back to that.
+    const gone = leave(FLY);
+    if (gone) gone.then(toStart, () => {});
+    else toStart();
   });
 
   // ---- where the reader is --------------------------------------------------------

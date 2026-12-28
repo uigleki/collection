@@ -310,6 +310,7 @@ test("the way to the start takes along what is on the screen, and leaves nothing
     document.querySelector<HTMLElement>(".up")?.click();
     // Pressed twice it is as good as once.
     document.querySelector<HTMLElement>(".up")?.click();
+    while (scrollY > 0) await new Promise((done) => setTimeout(done));
     for (const one of document.getAnimations()) one.currentTime = 0;
     const start = at(cover);
     let last = start;
