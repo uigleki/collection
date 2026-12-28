@@ -6,7 +6,7 @@ import { heading } from "./helpers.ts";
 // The art directions (art/) share one engine, so they share one set of checks. None is hydrated: helpers.ts's waiting is not needed.
 const test = base;
 const COLLECTION = "Perfect Collection";
-const DIRECTIONS = ["/1/", "/2/", "/3/", "/h/", "/i/", "/j/"];
+const DIRECTIONS = ["/1/", "/2/", "/3/", "/h/", "/i/", "/j/", "/k/"];
 
 /** Its script runs and the pages are in memory: from now on a tap changes the page in place. */
 async function ready(page: Page) {
@@ -15,11 +15,14 @@ async function ready(page: Page) {
       performance.getEntriesByName("lab-ready").length > 0 &&
       performance.getEntriesByName("lab-pages").length > 0,
   );
-  // At the top of `/i/` and `/j/` the covers drift, and Playwright only clicks what stands still.
+  // At the top of `/i/`, `/j/` and `/k/` the covers drift, and Playwright only clicks what stands still.
   // It also scrolls about when something in flight covers what it wants, so everything has to have landed.
   const moving = await page.evaluate(() => {
     const drifts = document.querySelector("[data-mover]") !== null;
-    if (drifts) scrollTo(0, innerHeight * 0.2);
+    const queue = document.querySelector(".queue");
+    const list = document.querySelector(".works")?.getBoundingClientRect();
+    if (queue && list) scrollTo(0, list.top + scrollY - innerHeight * 0.25);
+    else if (drifts) scrollTo(0, innerHeight * 0.2);
     return drifts;
   });
   if (moving) await page.waitForTimeout(1300);
@@ -418,4 +421,94 @@ test("past one point the wall becomes the list, all the way, wherever the finger
   expect(Math.max(...seen)).toBeLessThan(310);
   expect(Math.max(...steps)).toBeLessThan(60);
   await small();
+});
+
+test("only the work the reader comes to moves in, on a bow from the side, all the way; the others stay; and it goes back the way it came", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.goto("/k/");
+  await ready(page);
+  const n = 4;
+  const top = await page.evaluate((n) => {
+    let y = 0;
+    let el = document
+      .querySelectorAll(".works li")
+      [n]?.querySelector<HTMLElement>("[data-mover]");
+    for (; el; el = el.offsetParent as HTMLElement | null) y += el.offsetTop;
+    return y;
+  }, n);
+  /** Where every cover is seen, frame by frame, after the page has gone to `y`. */
+  const watch = (y: number, frames: number, then?: [number, number]) =>
+    page.evaluate(
+      async ([y, frames, then]) => {
+        const rows = [...document.querySelectorAll(".works li")];
+        const cards = [...document.querySelectorAll(".queue .mover")];
+        const seen: { x: number; y: number; w: number; on: boolean }[][] = [];
+        scrollTo(0, y);
+        for (let i = 0; i < frames; i++) {
+          await new Promise(requestAnimationFrame);
+          if (then && i === then[0]) scrollTo(0, then[1]);
+          seen.push(
+            rows.map((row, i) => {
+              const card = cards[i] as HTMLElement;
+              const el =
+                getComputedStyle(card).visibility === "visible"
+                  ? card
+                  : (row.querySelector("[data-mover]") as HTMLElement);
+              const r = el.getBoundingClientRect();
+              return {
+                x: r.left + r.width / 2,
+                y: r.top + r.height / 2,
+                w: r.width,
+                on: row.hasAttribute("data-on"),
+              };
+            }),
+          );
+        }
+        return seen;
+      },
+      [y, frames, then] as const,
+    );
+  const line = 839 * 0.66;
+  await page.evaluate((y) => scrollTo(0, y), top - line - 120);
+  await page.waitForTimeout(1500);
+
+  // Short of it, it waits at the edge of the screen, small.
+  const before = (await watch(top - line - 110, 40)).at(-1);
+  expect(before?.[n]?.on).toBe(false);
+  expect(before?.[n]?.x).toBeGreaterThan(412 * 0.85);
+  expect(before?.[n]?.w).toBeLessThan(130);
+
+  // A little further and the page stands still; it comes all the way.
+  const way = await watch(top - line + 10, 150);
+  const last = way.at(-1);
+  expect(last?.[n]?.on).toBe(true);
+  expect(last?.[n]?.x).toBeCloseTo(412 * 0.43, 0);
+  expect(last?.[n]?.w).toBeCloseTo(412 * 0.72, 0);
+  // On a bow: well below the straight line, halfway in.
+  const from = before?.[n]?.y ?? 0;
+  const to = last?.[n]?.y ?? 0;
+  const half = way.find((all) => (all[n]?.x ?? 999) < (412 * 0.93 + 177) / 2);
+  expect(half?.[n]?.y).toBeGreaterThan((from + to) / 2 + 40);
+  // Nobody else has set out: who waits only moves up one, who is in place stays there.
+  for (const all of way) {
+    expect(all.filter((c) => c.on).length).toBe(n + 1);
+    for (const c of all.slice(n + 1)) expect(c.x).toBeGreaterThan(412 * 0.8);
+    for (const c of all.slice(0, n)) expect(c.x).toBeCloseTo(412 * 0.43, 0);
+  }
+
+  // Back a little it does not change its mind; further, it goes back to where it was.
+  expect((await watch(top - line - 40, 30)).at(-1)?.[n]?.on).toBe(true);
+  const back = (await watch(top - line - 110, 150)).at(-1);
+  expect(back?.[n]?.on).toBe(false);
+  expect(Math.abs((back?.[n]?.x ?? 0) - (before?.[n]?.x ?? 0))).toBeLessThan(8);
+  expect(Math.abs((back?.[n]?.y ?? 0) - from)).toBeLessThan(16);
+
+  // Turned round on its way: no jump.
+  const turned = await watch(top - line + 10, 60, [16, top - line - 110]);
+  const widths = turned.map((all) => all[n]?.w ?? 0);
+  const steps = widths.slice(1).map((w, i) => Math.abs(w - (widths[i] ?? w)));
+  expect(Math.max(...steps)).toBeLessThan(45);
+  expect(widths.at(-1)).toBeLessThan(140);
 });
