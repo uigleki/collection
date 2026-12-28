@@ -1,10 +1,13 @@
-/* Direction K. An opening of drifting covers; each comes to its place in the list when the reader does. */
+/* Direction K. An opening of drifting covers; each comes to its place in the list when the reader does.
+   One thing moves at a time, all of it at one pace, and when the reader stops the page is still. */
 :root {
   --lanes: 3;
   color-scheme: light dark;
   --paper: light-dark(#fff, #070709);
   --ink: light-dark(#0d0d10, #f5f5f7);
   --quiet: light-dark(#3f424a, #c9cbd2);
+  /* The script's spring, for what the style sheet moves. */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --round: 0.5rem;
   --shape: 0.7;
   /* Between the wall and the first work. */
@@ -18,23 +21,24 @@
   );
   /* The left edge everything stands on. */
   --left: 7vw;
-  --cover: 72vw;
+  --cover: 56vw;
+  --text: 70vw;
   /* A drifting cover's size, of its size in the list, and the wall they make. */
-  --k: 0.4236;
+  --k: 0.545;
   --gap: 3vw;
   --pitch: calc(var(--cover) * var(--k) + var(--gap));
   --tall: calc(var(--cover) / var(--shape));
-  --step: calc(var(--tall) + 7rem + 6.5rem);
+  --step: calc(var(--tall) + 6.4rem + 3.8rem);
   background: var(--paper);
   color: var(--ink);
 }
 @media (width >= 48rem) {
   :root {
-    --cover: min(26.6vw, 46svh);
+    --cover: min(21vw, 34svh);
     --between: clamp(2.5rem, 6vw, 7rem);
     --text: min(41vw, 46rem);
     --left: calc((100vw - var(--cover) - var(--between) - var(--text)) / 2);
-    --k: 0.5625;
+    --k: 0.7;
     --lanes: 2;
     --gap: 1.45vw;
     --pitch: max(
@@ -44,7 +48,7 @@
       (100vw + var(--cover) * var(--k) + 16px) /
       7
     );
-    --step: calc(var(--tall) + clamp(7rem, 20svh, 13rem));
+    --step: calc(var(--tall) + clamp(5rem, 12.5svh, 9rem));
   }
 }
 h1,
@@ -81,9 +85,6 @@ h2 {
   font-weight: 300;
   line-height: 1.45;
 }
-.flow {
-  position: relative;
-}
 
 /* The wall's room. What is on it belongs to the list, and is only up here for now. */
 .wall {
@@ -106,7 +107,7 @@ h2 {
 }
 .works a {
   display: block;
-  width: var(--cover);
+  width: var(--text);
 }
 .mover {
   position: relative;
@@ -121,7 +122,19 @@ h2 {
 .mover .box {
   border-radius: var(--round);
   box-shadow: 0 1.1rem 2.6rem -0.6rem rgb(0 0 0 / 0.32);
-  transition: scale 0.5s cubic-bezier(0.22, 1.2, 0.36, 1);
+  transition:
+    scale 0.2s var(--ease),
+    box-shadow 0.2s;
+}
+/* What the pointer is on comes a little closer. */
+@media (hover: hover) {
+  .works a:hover .box,
+  .queue .mover:hover .box {
+    box-shadow: 0 1.5rem 3.2rem -0.5rem rgb(0 0 0 / 0.55);
+  }
+  .queue .mover:hover .box {
+    scale: 1.06;
+  }
 }
 .works a[data-pressed] .box {
   scale: 0.97;
@@ -170,7 +183,7 @@ h2 {
   }
 }
 
-/* What a row says comes when its cover has nearly landed, and is gone as it leaves. */
+/* What a row says comes in behind its cover, from the same side, and stands when it does. */
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .wall {
     display: block;
@@ -182,19 +195,28 @@ h2 {
     margin: clamp(2.25rem, 5.5svh, 3.5rem) 0 var(--air);
   }
   .late {
+    --behind: 0.08s;
     opacity: 0;
     visibility: hidden;
+    translate: 1.5rem 0;
     transition:
-      opacity 0.16s,
-      visibility 0s 0.16s;
+      opacity 0.1s,
+      translate 0s 0.1s,
+      visibility 0s 0.1s;
   }
   [data-on] .late {
     opacity: 1;
     visibility: visible;
-    transition: opacity 0.5s 0.42s cubic-bezier(0.3, 0, 0.3, 1);
+    translate: none;
+    transition:
+      opacity 0.2s var(--behind),
+      translate 0.36s var(--behind) var(--ease);
   }
-  .songs [data-on] .late {
-    transition-delay: 0.6s;
+  .songs .late {
+    translate: none;
+  }
+  [data-set] .late {
+    transition: none;
   }
 }
 .queue {
@@ -204,6 +226,12 @@ h2 {
   width: 0;
   height: 0;
   pointer-events: none;
+  transition: opacity 0.25s;
+}
+/* The page flies past: who waits would only flicker. */
+[data-rushing] {
+  opacity: 0;
+  transition-duration: 0.1s;
 }
 .queue .mover {
   position: absolute;
@@ -233,6 +261,9 @@ h2 {
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
+.words :lang(ja) {
+  word-break: auto-phrase;
+}
 .words :lang(ja),
 .words :lang(zh-Hans) {
   letter-spacing: 0;
@@ -247,36 +278,23 @@ h2 {
   text-wrap: pretty;
 }
 
-/* The light that flows down behind the works: one long picture in pieces, none of which is ever painted twice. */
-.sky {
-  position: absolute;
-  z-index: -1;
-  inset: calc(-1 * var(--high) - 5rem) -30vw auto;
-  display: grid;
-  pointer-events: none;
-}
-.sky i {
-  background-size: 100% 100%;
-  height: calc(var(--step) + 2px);
-  /* Over the edge of the next one: between two edges on part of a pixel the paper would show. */
-  margin-bottom: -2px;
-}
-.sky .dawn {
-  height: calc(var(--high) + 5rem - 0.15 * var(--step));
-}
-
+/* What the page stands on: each cover's light, all over the screen, one over the other (ground.ts). */
 #glow {
   position: fixed;
   inset: 0;
   height: 100lvh;
   z-index: -1;
+  overflow: hidden;
 }
 #glow i {
   position: absolute;
-  inset: 0;
-  background-size: 100% 100%;
+  /* A picture this much enlarged fades at its edges. */
+  inset: -6%;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
   opacity: 0;
-  transition: opacity 0.32s cubic-bezier(0.2, 0, 0.3, 1);
+  transition: opacity 0.45s cubic-bezier(0.3, 0, 0.3, 1);
 }
 #glow [hidden] {
   display: none;
@@ -308,7 +326,8 @@ h2 {
   font-size: inherit;
 }
 .songs em,
-.air em {
+.air em,
+.air p {
   display: block;
   width: fit-content;
   font-size: clamp(1.4rem, 5.9vw, 2rem);
@@ -323,13 +342,7 @@ h2 {
   margin-top: 0.1rem;
   transform-origin: 0 0;
 }
-.songs em span,
-.air em span {
-  display: block;
-  width: fit-content;
-  white-space: nowrap;
-}
-/* The songs' lines on their way across the screen. The sheet of them comes up with the page and then stays with the screen. */
+/* Where the lines wait. It comes up with the page and then stays with the screen, and it has no edges. */
 .air {
   display: none;
 }
@@ -342,22 +355,32 @@ h2 {
     height: 64svh;
     margin-bottom: -64svh;
     pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent, #000 6vw 84vw, transparent);
+    transition: opacity 0.25s;
   }
   /* What has gone out must not make the page longer. */
   .heard {
     overflow: clip;
   }
-  .air em {
+  .air em,
+  .air p {
     position: absolute;
     inset: 0 auto auto 0;
-    white-space: nowrap;
     transform-origin: 0 0;
     will-change: transform;
-    pointer-events: auto;
-    touch-action: pan-y pinch-zoom;
-    user-select: none;
-    cursor: grab;
     visibility: hidden;
+  }
+  /* Two tones: what comes next, and everything else. */
+  .air em {
+    opacity: 0.32;
+    transition: opacity 0.2s;
+  }
+  .air [data-next] {
+    opacity: 1;
+  }
+  .air p {
+    color: color-mix(in srgb, var(--ink) 32%, transparent);
+    white-space: nowrap;
   }
 }
 .end {
@@ -380,12 +403,11 @@ h2 {
 
 /* A work: the light is all its own. */
 .sheet {
-  padding: 5.25rem 1.5rem 6rem;
+  padding: 5.25rem var(--left) 6rem;
 }
 .stand {
   position: relative;
   width: var(--cover);
-  margin-inline: auto;
 }
 .work .cover {
   border-radius: var(--round);
@@ -399,7 +421,7 @@ h2 {
 }
 @media (prefers-reduced-motion: no-preference) {
   .shade {
-    animation: shade 0.6s 0.28s both;
+    animation: shade 0.25s 0.15s both;
   }
   @keyframes shade {
     from {
@@ -407,16 +429,15 @@ h2 {
     }
   }
   .work .enter {
-    animation-delay: calc(var(--i, 0) * 45ms + 190ms);
+    animation-duration: 0.36s;
+    animation-delay: calc(var(--i, 0) * 30ms + 90ms);
   }
 }
 [data-still] .shade {
   animation: none;
 }
-.work article,
 .work .words {
-  width: var(--cover);
-  margin-inline: auto;
+  width: var(--text);
 }
 .work article {
   width: min(100%, 26rem);
@@ -503,22 +524,23 @@ h2 {
   .works .place {
     width: 100%;
   }
-  /* The cover comes over from the right: its name waits until it has passed. */
-  .works [data-on] .words.late {
-    transition-delay: 0.55s;
+  /* The cover comes across here, and uncovers it (covers.ts). */
+  .works .words {
+    --behind: 0s;
+    translate: none;
   }
   .words {
     padding: 0;
   }
   .words strong,
   .work h1 {
-    font-size: clamp(2.1rem, 4.5vw, 5rem);
+    font-size: clamp(2rem, 3.7vw, 4.2rem);
     line-height: 1.06;
     letter-spacing: -0.032em;
   }
   .words .line {
     margin-top: 1.15rem;
-    font-size: clamp(1.15rem, 1.75vw, 1.8rem);
+    font-size: clamp(1.1rem, 1.45vw, 1.6rem);
     font-weight: 300;
   }
   .sheet {

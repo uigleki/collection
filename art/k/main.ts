@@ -1,39 +1,15 @@
-/** Direction K: what moves on the home page, and the light behind the works' own pages. */
+/** Direction K: what moves on the home page, and what every page stands on. */
 import { currentLayer, reduced } from "../../lab/page.ts";
 import { start } from "../engine.ts";
 import { handle } from "../h/drift.ts";
-import { view } from "./body.ts";
+import { origin, view } from "./body.ts";
 import { Covers, type Shape } from "./covers.ts";
+import { Ground } from "./ground.ts";
 import { Lines } from "./lines.ts";
 
-// ---- the light behind a work ----------------------------------------------------
-
-const glow = new Map<string, HTMLElement>();
-for (const el of document.querySelectorAll<HTMLElement>("#glow i")) {
-  glow.set(el.dataset.glow ?? "", el);
-  el.addEventListener("transitionend", () => {
-    if (el.style.opacity === "0") el.hidden = true;
-  });
-}
-/** Each work's share of the light, 0 to 1. The browser fades it, unless a finger sets it. */
-function light(shares: Record<string, number>, held = false) {
-  for (const [slug, el] of glow) {
-    const share = shares[slug] ?? 0;
-    if (el.hidden) {
-      if (!share) continue;
-      el.hidden = false;
-      el.style.opacity = "0";
-      void el.offsetWidth;
-    }
-    el.style.transitionDuration = held ? "0s" : "";
-    el.style.opacity = String(share);
-    if (held && !share) el.hidden = true;
-  }
-}
+const ground = new Ground(document);
 const workOf = (layer: HTMLElement | null) =>
   layer?.querySelector<HTMLElement>("[data-work]")?.dataset.work;
-
-// ---- the home page ------------------------------------------------------------------
 
 const wide = matchMedia("(width >= 48rem)");
 
@@ -54,12 +30,12 @@ function shape(works: HTMLElement): Shape {
     (el) => (el.dataset.place ?? "").split(" ").map(Number),
   );
   const from = big ? 2 : 0;
-  // The queue: small, tilted like cards in a hand, the next one lowest.
-  const small = (big ? W * 0.078 : W * 0.25) / w;
-  const x = big ? W - w * small - W * 0.045 : W - w * small * 0.58;
-  const step = h * small + (big ? 26 : 20);
-  const head = H * (big ? 0.52 : 0.45);
-  const waiting = Math.max(2, Math.ceil((head + h * small * 1.15) / step));
+  // The queue: a small upright column, the next one lowest.
+  const small = (big ? W * 0.066 : W * 0.17) / w;
+  const x = W - w * small - W * (big ? 0.05 : 0.045);
+  const step = h * small + (big ? 18 : 12);
+  const head = H * (big ? 0.5 : 0.44);
+  const waiting = 3;
   return {
     lane: (i) => places[i]?.[from] ?? 0,
     slot: (i) => places[i]?.[from + 1] ?? 0,
@@ -75,24 +51,32 @@ function shape(works: HTMLElement): Shape {
     gap,
     k,
     queue: Array.from({ length: waiting + 1 }, (_, j) => [
-      x + (j % 2 ? 7 : 0),
-      head - j * step,
+      x,
+      j < waiting ? head - j * step : -h * small - 40,
       small,
-      j % 2 ? 3 : 6,
     ]),
-    line: H * 0.66,
+    line: H * 0.84,
   };
 }
 
+/** What the reader looks at, and how far down the screen it stands. */
+interface Mark {
+  el: HTMLElement;
+  at: number;
+}
+interface Row {
+  el: HTMLElement;
+  y: number;
+}
 interface Home {
   layer: HTMLElement;
-  covers: Covers;
-  lines: Lines;
   start(): void;
   stop(): void;
   place(y: number): void;
+  reveal(slug: string): number | undefined;
 }
 let home: Home | null = null;
+
 function meet(layer: HTMLElement) {
   if (home || !layer.querySelector("[data-home]")) return;
   const find = (s: string) => layer.querySelector<HTMLElement>(s);
@@ -103,18 +87,64 @@ function meet(layer: HTMLElement) {
     find(".songs"),
     find(".air"),
   ];
-  if (!wall || !works || !queue || !songs || !air || reduced()) return;
+  if (!wall || !works || !queue || !songs || !air) return;
+  // Without motion everything is in its place from the start, and only the ground changes.
+  const still = reduced();
   const covers = new Covers(wall, works, queue, () => shape(works));
   const lines = new Lines(songs, air);
   let frame = 0;
   let last = 0;
   let active = false;
+
+  // The width of the window changes how long the page is, and the reader must not lose the place.
+  let rows: Row[] = [];
+  let mark: Mark | undefined;
+  const remember = () => {
+    const middle = view.y + view.height * 0.4;
+    const near = rows.reduce<Row | undefined>(
+      (a, b) => (a && Math.abs(a.y - middle) <= Math.abs(b.y - middle) ? a : b),
+      undefined,
+    );
+    mark =
+      near && view.y > view.height * 0.4
+        ? { el: near.el, at: (near.y - view.y) / view.height }
+        : undefined;
+  };
+  const measure = () => {
+    rows = [...works.children, ...songs.children].map((el) => ({
+      el: el as HTMLElement,
+      y: origin(el as HTMLElement)[1],
+    }));
+    ground.measure(works);
+    if (still) return;
+    covers.measure();
+    lines.measure();
+  };
+  /** At once: nothing that is told about where the reader is fades in either. */
+  const place = (fresh = false) => {
+    layer.dataset.set = "";
+    if (!still) {
+      covers.place();
+      lines.place();
+    }
+    ground.to(ground.look(), fresh);
+    remember();
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => delete layer.dataset.set),
+    );
+  };
   const run = (now: number) => {
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
-    view.look(now);
-    const busy = [covers.step(dt), lines.step(dt), view.speed !== 0];
-    frame = active && busy.includes(true) ? requestAnimationFrame(run) : 0;
+    frame = 0;
+    if (!active) return;
+    // After a jump there may be something that moves by itself.
+    let busy = !still;
+    if (!view.look(now)) place(true);
+    else if (!still) busy = [covers.step(dt), lines.step(dt)].includes(true);
+    if (!view.rushing) ground.to(ground.look());
+    remember();
+    if (busy || view.speed !== 0) frame = requestAnimationFrame(run);
   };
   const wake = () => {
     if (frame || !active) return;
@@ -123,17 +153,15 @@ function meet(layer: HTMLElement) {
   };
   const settle = () => {
     view.look(performance.now());
-    covers.measure();
-    lines.measure();
-    covers.place();
-    lines.place();
+    measure();
+    place(true);
+    wake();
   };
   home = {
     layer,
-    covers,
-    lines,
     start() {
       active = true;
+      ground.to(ground.look());
       wake();
     },
     stop() {
@@ -144,41 +172,51 @@ function meet(layer: HTMLElement) {
     place(y) {
       view.y = y;
       view.speed = 0;
+      view.rushing = false;
       view.time = performance.now();
-      covers.place();
-      lines.place();
+      place();
     },
+    reveal: (slug) =>
+      covers.reveal(works.querySelector(`[data-cover="${slug}"]`)),
   };
   settle();
   // The rows are as high as their text, and that changes when the typeface arrives.
-  let tall = works.offsetHeight + songs.offsetHeight;
-  new ResizeObserver(() => {
-    const now = works.offsetHeight + songs.offsetHeight;
-    if (now === tall || !now || currentLayer() !== layer) return;
-    tall = now;
-    settle();
-    wake();
-  }).observe(works.parentElement ?? works);
-  document.fonts.ready.then(() => {
+  const height = () => works.offsetHeight + songs.offsetHeight;
+  let tall = height();
+  let width = innerWidth;
+  const again = () => {
     if (currentLayer() !== layer) return;
+    const now = height();
+    // A phone's address bar coming and going changes only the height of the screen.
+    if (!now || (now === tall && innerWidth === width)) return;
+    const kept = innerWidth === width ? undefined : mark;
+    tall = now;
+    width = innerWidth;
+    if (kept)
+      scrollTo({
+        top: origin(kept.el)[1] - kept.at * innerHeight,
+        behavior: "instant",
+      });
     settle();
-    wake();
+  };
+  new ResizeObserver(again).observe(works.parentElement ?? works);
+  addEventListener("resize", again);
+  document.fonts.ready.then(() => {
+    if (currentLayer() === layer) settle();
   });
   addEventListener("scroll", wake, { passive: true });
+  if (still) return;
   handle(works, (target) => covers.handleAt(target));
-  handle(air, (target) => lines.handleAt(target));
+  if (matchMedia("(hover: hover)").matches) {
+    works.addEventListener("pointerover", ({ target }) =>
+      covers.hold(target as Element),
+    );
+    works.addEventListener("pointerleave", () => covers.hold(null));
+  }
   // To touch one who waits is to go there.
   queue.addEventListener("click", ({ target }) => {
     const top = covers.reveal(covers.waiting(target as Element));
     if (top) scrollTo({ top, behavior: "smooth" });
-  });
-  let width = innerWidth;
-  addEventListener("resize", () => {
-    // A phone's address bar coming and going changes only the height.
-    if (innerWidth === width || currentLayer() !== layer) return;
-    width = innerWidth;
-    settle();
-    wake();
   });
 }
 
@@ -192,20 +230,16 @@ start({
   shown(layer, y) {
     if (home?.layer === layer) home.place(y);
   },
-  reveal: (slug) =>
-    home?.covers.reveal(
-      home.layer.querySelector(`.works [data-cover="${slug}"]`),
-    ),
+  reveal: (slug) => home?.reveal(slug),
   arrived(layer) {
-    const work = workOf(layer);
-    light(work ? { [work]: 1 } : {});
     if (home?.layer === layer) home.start();
+    else ground.to(workOf(layer));
   },
   dragged(towards, progress) {
     const here = workOf(currentLayer());
-    const there = workOf(towards);
     if (!here) return;
-    if (there) light({ [here]: 1 - progress, [there]: progress }, true);
-    else light({ [here]: 1 });
+    const there = workOf(towards);
+    if (there) ground.mix(here, there, progress);
+    else ground.to(here);
   },
 });

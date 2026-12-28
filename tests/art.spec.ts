@@ -423,7 +423,7 @@ test("past one point the wall becomes the list, all the way, wherever the finger
   await small();
 });
 
-test("only the work the reader comes to moves in, on a bow from the side, all the way; the others stay; and it goes back the way it came", async ({
+test("only the work the reader comes to moves in, from the side, all the way and at once; the others stay; and it goes back the way it came", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 412, height: 839 });
@@ -444,7 +444,13 @@ test("only the work the reader comes to moves in, on a bow from the side, all th
       async ([y, frames, then]) => {
         const rows = [...document.querySelectorAll(".works li")];
         const cards = [...document.querySelectorAll(".queue .mover")];
-        const seen: { x: number; y: number; w: number; on: boolean }[][] = [];
+        const seen: {
+          x: number;
+          y: number;
+          w: number;
+          on: boolean;
+          shown: boolean;
+        }[][] = [];
         // As a finger does it: in one step it would be a throw.
         const from = scrollY;
         for (let i = 1; i <= 8; i++) {
@@ -466,6 +472,7 @@ test("only the work the reader comes to moves in, on a bow from the side, all th
                 x: r.left + r.width / 2,
                 y: r.top + r.height / 2,
                 w: r.width,
+                shown: getComputedStyle(el).visibility === "visible",
                 on: row.hasAttribute("data-on"),
               };
             }),
@@ -475,7 +482,7 @@ test("only the work the reader comes to moves in, on a bow from the side, all th
       },
       [y, frames, then] as const,
     );
-  const line = 839 * 0.66;
+  const line = 839 * 0.84;
   await page.evaluate((y) => scrollTo(0, y), top - line - 120);
   await page.waitForTimeout(1500);
 
@@ -489,147 +496,199 @@ test("only the work the reader comes to moves in, on a bow from the side, all th
   const way = await watch(top - line + 10, 150);
   const last = way.at(-1);
   expect(last?.[n]?.on).toBe(true);
-  expect(last?.[n]?.x).toBeCloseTo(412 * 0.43, 0);
-  expect(last?.[n]?.w).toBeCloseTo(412 * 0.72, 0);
-  // On a bow: well below the straight line, halfway in.
-  const from = before?.[n]?.y ?? 0;
-  const to = last?.[n]?.y ?? 0;
-  const half = way.find((all) => (all[n]?.x ?? 999) < (412 * 0.93 + 177) / 2);
-  expect(half?.[n]?.y).toBeGreaterThan((from + to) / 2 + 40);
+  expect(last?.[n]?.x).toBeCloseTo(412 * 0.35, 0);
+  expect(last?.[n]?.w).toBeCloseTo(412 * 0.56, 0);
+  // On a slight bow: further down than across.
+  const [from, to] = [before?.[n]?.y ?? 0, last?.[n]?.y ?? 0];
+  const half = way.find((all) => (all[n]?.x ?? 999) < 412 * 0.6);
+  expect(half?.[n]?.y).toBeGreaterThan(from + (to - from) * 0.55);
   // Nobody else has set out: who waits only moves up one, who is in place stays there.
   for (const all of way) {
     expect(all.filter((c) => c.on).length).toBe(n + 1);
-    for (const c of all.slice(n + 1)) expect(c.x).toBeGreaterThan(412 * 0.8);
-    for (const c of all.slice(0, n)) expect(c.x).toBeCloseTo(412 * 0.43, 0);
+    for (const c of all.slice(n + 1))
+      if (c.shown) expect(c.x).toBeGreaterThan(412 * 0.8);
+    for (const c of all.slice(0, n)) expect(c.x).toBeCloseTo(412 * 0.35, 0);
   }
 
   // Back a little it does not change its mind; further, it goes back to where it was.
   expect((await watch(top - line - 40, 30)).at(-1)?.[n]?.on).toBe(true);
   const back = (await watch(top - line - 110, 150)).at(-1);
   expect(back?.[n]?.on).toBe(false);
-  expect(Math.abs((back?.[n]?.x ?? 0) - (before?.[n]?.x ?? 0))).toBeLessThan(8);
-  expect(Math.abs((back?.[n]?.y ?? 0) - from)).toBeLessThan(16);
+  expect(Math.abs((back?.[n]?.x ?? 0) - (before?.[n]?.x ?? 0))).toBeLessThan(1);
+  expect(Math.abs((back?.[n]?.y ?? 0) - from)).toBeLessThan(1);
 
   // Turned round on its way: no jump.
   const turned = await watch(top - line + 10, 60, [16, top - line - 110]);
   const widths = turned.map((all) => all[n]?.w ?? 0);
   const steps = widths.slice(1).map((w, i) => Math.abs(w - (widths[i] ?? w)));
-  expect(Math.max(...steps)).toBeLessThan(45);
+  expect(Math.max(...steps)).toBeLessThan(60);
   expect(widths.at(-1)).toBeLessThan(140);
 });
 
-test("the songs' lines cross the screen like comments, and one by one fly up under their song's name", async ({
+test("when the reader stops, everything is in its place within a second and then stands still", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/k/");
+  await ready(page);
+  const seen = () =>
+    page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          ".works [data-mover], .works .words, .queue .mover, .songs em, .air em, .air p",
+        ),
+      ]
+        .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+        .map((el) => {
+          const { x, y, width } = el.getBoundingClientRect();
+          return `${x.toFixed(1)} ${y.toFixed(1)} ${width.toFixed(1)}`;
+        }),
+    );
+  // Among the works, and among the songs.
+  for (const [selector, n] of [
+    [".works li", 5],
+    [".songs li", 12],
+  ] as const) {
+    await page.evaluate(
+      ([selector, n]) => {
+        const row = document.querySelectorAll(selector)[n];
+        const y = (row?.getBoundingClientRect().top ?? 0) + scrollY;
+        scrollTo(0, y - innerHeight * 0.5);
+      },
+      [selector, n] as const,
+    );
+    await page.waitForTimeout(1000);
+    const first = await seen();
+    expect(first.length).toBeGreaterThan(5);
+    await page.waitForTimeout(600);
+    expect(await seen()).toEqual(first);
+  }
+});
+
+test("the screen stands on the light of the work it shows, and of no other", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/k/");
+  await ready(page);
+  const lit = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("#glow i:not([hidden])")].map(
+        (el) => `${el.dataset.glow} ${getComputedStyle(el).opacity}`,
+      ),
+    );
+  const show = (n: number) =>
+    page.evaluate((n) => {
+      const row = document.querySelectorAll(".works li")[n];
+      const el = row?.querySelector("[data-cover]");
+      scrollTo(0, (row?.getBoundingClientRect().top ?? 0) + scrollY - 120);
+      return (el as HTMLElement).dataset.cover;
+    }, n);
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect.poll(lit).toEqual([]);
+  // One after the other, faster than they fade, and back.
+  for (const n of [2, 3, 4, 3]) {
+    const slug = await show(n);
+    await page.waitForTimeout(n === 4 ? 150 : 900);
+    if (n !== 4) expect(await lit()).toEqual([`${slug} 1`]);
+  }
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect.poll(lit).toEqual([]);
+});
+
+test("a narrower window keeps the reader's place", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/k/");
+  await ready(page);
+  for (const [selector, n] of [
+    [".works li", 8],
+    [".songs li", 14],
+  ] as const) {
+    const at = () =>
+      page.evaluate(
+        ([selector, n]) =>
+          document.querySelectorAll(selector)[n]?.getBoundingClientRect().top ??
+          0,
+        [selector, n] as const,
+      );
+    await page.evaluate((y) => scrollBy(0, y), (await at()) - 300);
+    await page.waitForTimeout(700);
+    for (const width of [1000, 600, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect
+        .poll(async () => Math.abs((await at()) - 300))
+        .toBeLessThan(90);
+    }
+  }
+});
+
+test("the songs' lines wait in one row, and one by one rise to their song", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 412, height: 839 });
   await page.goto("/k/");
   await ready(page);
-  const top = (selector: string, n = 0) =>
-    page.evaluate(
-      ([selector, n]) => {
-        let y = 0;
-        let el: HTMLElement | null =
-          document.querySelectorAll<HTMLElement>(selector)[n] ?? null;
-        for (; el; el = el.offsetParent as HTMLElement | null)
-          y += el.offsetTop;
-        return y;
-      },
-      [selector, n] as const,
-    );
-  const scroll = (y: number) => page.evaluate((y) => scrollTo(0, y), y);
-
-  // The opening: many at once, on many heights and in several sizes, and all of them move.
-  await scroll((await top(".songs")) - 839 * 0.36);
-  await page.waitForTimeout(1500);
-  const across = () =>
-    page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>(".air em")]
-        .filter((el) => getComputedStyle(el).visibility === "visible")
-        .map((el) => ({ r: el.getBoundingClientRect(), el }))
-        .filter(({ r }) => r.right > 0 && r.left < innerWidth)
-        .map(({ r, el }) => ({
-          text: el.textContent,
-          x: r.left,
-          y: Math.round(r.top),
-          size: getComputedStyle(el).fontSize,
-        })),
-    );
-  const first = await across();
-  await page.waitForTimeout(400);
-  const then = await across();
-  expect(new Set(first.map(({ y }) => y)).size).toBeGreaterThan(9);
-  expect(new Set(first.map(({ size }) => size)).size).toBeGreaterThan(5);
-  const moved = first.flatMap(({ text, x }) => {
-    const now = then.find((one) => one.text === text);
-    return now ? [x - now.x] : [];
-  });
-  expect(moved.length).toBeGreaterThan(8);
-  for (const d of moved) expect(d).toBeGreaterThan(5);
-
-  // There is one sheet of them. It fills the screen under the heading, goes out as the list grows, and nothing of it is ever above or on the list.
-  const start = await top(".songs");
-  const sheet = () =>
+  const start = await page.evaluate(
+    () =>
+      (document.querySelector(".songs")?.getBoundingClientRect().top ?? 0) +
+      scrollY,
+  );
+  const go = async (y: number) => {
+    await page.evaluate((y) => scrollTo(0, y), y);
+    await page.waitForTimeout(1000);
+  };
+  const waiting = () =>
     page.evaluate(() => {
-      const tops = [...document.querySelectorAll<HTMLElement>(".air em")]
-        .filter((el) => getComputedStyle(el).visibility === "visible")
-        .map((el) => el.getBoundingClientRect().top)
-        .filter((y) => y < innerHeight);
-      const list = [...document.querySelectorAll(".songs [data-on] em")];
+      const seen = (selector: string) =>
+        [...document.querySelectorAll<HTMLElement>(selector)]
+          .filter(
+            (el) =>
+              getComputedStyle(el).visibility === "visible" &&
+              Number(getComputedStyle(el).opacity) > 0,
+          )
+          .map((el) => {
+            const { left: x, top: y } = el.getBoundingClientRect();
+            return { text: el.textContent, x, y };
+          });
+      const read = [
+        ...document.querySelectorAll<HTMLElement>(".songs [data-on] em"),
+      ];
       return {
-        from: Math.min(...tops),
-        count: tops.length,
-        read: list.at(-1)?.getBoundingClientRect().bottom ?? 0,
+        queue: seen(".air em"),
+        passing: seen(".air p"),
+        read: read.length,
+        end: read.at(-1)?.getBoundingClientRect().bottom ?? 0,
+        next: document.querySelectorAll(".songs em")[read.length]?.textContent,
       };
     });
-  let last = await sheet();
-  const full = last.count;
-  expect(last.from).toBeLessThan(839 * 0.42);
-  for (const part of [-0.1, 0.15, 0.4, 0.7]) {
-    await scroll(start + 839 * part);
-    await page.waitForTimeout(1500);
-    const now = await sheet();
-    expect(now.from).toBeGreaterThan(last.from);
-    expect(now.from).toBeGreaterThan(now.read);
-    last = now;
-  }
-  expect(last.from).toBeGreaterThan(839 * 0.75);
-  expect(last.count).toBeLessThan(full / 2);
 
-  // Not yet come to, a line is far below its place; then it goes there by itself, and nobody else in the list moves.
-  const n = 20;
-  const place = await top(".songs em", n);
-  const line = 839 * 0.66;
-  const seen = (n: number) =>
-    page.evaluate((n) => {
-      const own = document.querySelectorAll<HTMLElement>(".songs em")[n];
-      const twin = document.querySelectorAll<HTMLElement>(".air em")[n];
-      const aloft = twin && getComputedStyle(twin).visibility === "visible";
-      const r = (aloft ? twin : own)?.getBoundingClientRect();
-      return { aloft, x: r?.left ?? 0, y: r?.top ?? 0 };
-    }, n);
-  await scroll(place - line - 90);
-  await page.waitForTimeout(1500);
-  const waiting = await seen(n);
-  expect(waiting.aloft).toBe(true);
-  expect(waiting.y - (line + 90)).toBeGreaterThan(10);
-  await scroll(place - line + 10);
-  await expect.poll(async () => (await seen(n)).aloft).toBe(false);
-  await page.waitForTimeout(1300);
-  const there = await seen(n);
-  expect(there.x).toBeCloseTo(412 * 0.07, 0);
-  expect(there.y).toBeCloseTo(line - 10, -1);
-  // What waits is never over what has been read.
-  const lowest = await page.evaluate(
-    () =>
-      [...document.querySelectorAll(".songs [data-on] em")]
-        .at(-1)
-        ?.getBoundingClientRect().bottom ?? 0,
-  );
-  for (const { y } of (await across()).filter(({ y }) => y > there.y))
-    expect(y).toBeGreaterThan(lowest);
-  // And back among the others.
-  await scroll(place - line - 90);
-  await page.waitForTimeout(1500);
-  expect((await seen(n)).aloft).toBe(true);
-  expect(Math.abs((await seen(n)).y - waiting.y)).toBeLessThan(2);
+  // Before the first song: the next line at the margin, and a few rows that pass by.
+  await go(start - 839 * 0.4);
+  const first = await waiting();
+  expect(first.passing.length).toBe(4);
+  expect(first.queue[0]?.x).toBeCloseTo(412 * 0.07, 0);
+  await page.waitForTimeout(400);
+  const then = await waiting();
+  for (const [n, { x }] of first.passing.entries())
+    expect(Math.abs(x - (then.passing[n]?.x ?? x))).toBeGreaterThan(3);
+  expect(then.queue).toEqual(first.queue);
+
+  // Then only the queue is left: one row, the next song's line first, always below what has been read.
+  let read = 0;
+  for (const part of [0.6, 1, 1.4]) {
+    await go(start + 839 * part);
+    const now = await waiting();
+    expect(now.passing).toEqual([]);
+    expect(now.read).toBeGreaterThan(read);
+    expect(now.queue[0]?.text).toBe(now.next);
+    expect(now.queue[0]?.x).toBeCloseTo(412 * 0.07, 0);
+    expect(new Set(now.queue.map(({ y }) => Math.round(y))).size).toBe(1);
+    expect(now.queue[0]?.y).toBeGreaterThan(now.end + 15);
+    expect(now.queue[0]?.y).toBeGreaterThan(839 * 0.8);
+    read = now.read;
+  }
+
+  // And back among those who wait.
+  await go(start + 839 * 0.6);
+  expect((await waiting()).read).toBeLessThan(read);
 });

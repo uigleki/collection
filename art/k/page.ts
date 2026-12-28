@@ -20,7 +20,7 @@ import {
 
 const FONTS = ["300", "400"];
 /** The same on both pages, so that both show the same file and nothing has to be decoded while a cover flies. */
-const SIZES = "(width >= 48rem) 27vw, 72vw";
+const SIZES = "(width >= 48rem) 22vw, 56vw";
 
 /**
  * Every work's lane and place in it: dealt out in turn, so that the first ones are on the screen.
@@ -52,11 +52,6 @@ export function pages(context: Context): ArtPage[] {
       return `<li style="--n:${n};--pl:${pl};--ps:${ps};--dl:${dl};--ds:${ds}">${kind ? `<h2 class="late">${esc(kind)}</h2>` : ""}<a data-with href="${base}works/${work.slug}"><span class="mover" data-mover data-place="${pl} ${ps} ${dl} ${ds}">${cover(entry, context, { sizes: SIZES, eager: true })}</span><span class="place"><span class="words late" data-words><strong${lang(work.lang)}>${esc(work.title)}</strong><span class="line">${esc(work.subtitle)}</span></span></span></a></li>`;
     })
     .join("");
-  const sky = [
-    '<i class="dawn"></i>',
-    ...entries.map((_, n) => `<i data-sky="${n + 1}"></i>`),
-    '<i class="dusk"></i>',
-  ].join("");
   const songs = collection.music
     .map(
       (t) =>
@@ -68,7 +63,7 @@ export function pages(context: Context): ArtPage[] {
       path: "",
       title: "Perfect Collection",
       fonts: FONTS,
-      html: `<main id="main" class="home" data-home><div data-camera><header class="first"><h1 tabindex="-1">Perfect Collection</h1><p>If we're here to experience beauty, what beauty is worth our finite time?</p></header><div class="wall" aria-hidden="true"></div><div class="flow"><div class="sky" aria-hidden="true">${sky}</div><ol class="works">${works}</ol></div><div class="heard"><section class="music"><h2>Music</h2></section><div class="air" aria-hidden="true"></div><ol class="songs" aria-label="Music">${songs}</ol><section class="end"><p>${esc(why.meta.description)}</p><a href="${base}why">Why these works</a></section></div></div><div class="queue" aria-hidden="true"></div></main>`,
+      html: `<main id="main" class="home" data-home><div data-camera><header class="first"><h1 tabindex="-1">Perfect Collection</h1><p>If we're here to experience beauty, what beauty is worth our finite time?</p></header><div class="wall" aria-hidden="true"></div><ol class="works">${works}</ol><div class="heard"><section class="music"><h2>Music</h2></section><div class="air" aria-hidden="true"></div><ol class="songs" aria-label="Music">${songs}</ol><section class="end"><p>${esc(why.meta.description)}</p><a href="${base}why">Why these works</a></section></div></div><div class="queue" aria-hidden="true"></div></main>`,
     },
     ...entries.map(
       (entry, i): ArtPage => ({

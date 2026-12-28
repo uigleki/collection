@@ -1,58 +1,48 @@
-/** Something that moves on springs, a different one for each direction. */
+/** Something that moves on springs, and the one pace everything on the page keeps. */
 import { offsetAt, type Spring } from "../../lab/spring.ts";
 
 /** A spring without bounce that seems to take this long. */
-export const spring = (seconds: number): Spring => {
+const spring = (seconds: number): Spring => {
   const rate = (2 * Math.PI) / seconds;
   return { stiffness: rate * rate, damping: 2 * rate };
 };
 
-/** Across, down, size, tilt. */
-export type Pose = [x: number, y: number, s: number, r: number];
-export type Pace = [Spring, Spring, Spring, Spring];
+/** Across, down, size. */
+export type Pose = [x: number, y: number, s: number];
 
-/** How long it takes to come round, in seconds. */
-const ROUND = 0.12;
+/** Everything that travels does it like this: most of the way at once, and still after half a second. */
+const MOVE = spring(0.35);
+/** Down and up a little quicker than across, and so its way is a slight bow. */
+const RISE = spring(0.28);
+const PACE = [MOVE, RISE, MOVE] as const;
 /** No finger throws a page faster than this, in px/s. */
 const FASTEST = 10000;
-const NEAR: Pose = [0.25, 0.25, 0.0008, 0.05];
+const NEAR: Pose = [0.4, 0.4, 0.001];
 
-/**
- * Across and down take different times, and so its way is a curve: what is quick comes first.
- * It can also aim somewhere else at first and only then come round to its target. This is what makes a way start softly and still be round.
- * Whatever its target becomes, it goes on from where it is and at the speed it has.
- */
+/** Whatever its target becomes, it goes on from where it is and at the speed it has. */
 export class Body {
-  at: Pose = [0, 0, 1, 0];
-  v: Pose = [0, 0, 0, 0];
-  /** How far beside its target it aims, for now. */
-  aside: Pose = [0, 0, 0, 0];
+  at: Pose = [0, 0, 1];
+  v: Pose = [0, 0, 0];
 
-  /** Moves on by `dt` seconds; `drift` is the speed of the target itself. True once it is there. */
-  step(target: Pose, pace: Pace, dt: number, drift: Pose = [0, 0, 0, 0]) {
+  /** Moves on by `dt` seconds; `drift` is the speed of the target itself, across. True once it is there. */
+  step(target: Pose, dt: number, drift = 0) {
     let there = true;
-    const less = Math.exp(-dt / ROUND);
-    for (const k of [0, 1, 2, 3] as const) {
-      this.aside[k] *= less;
-      const aim = target[k] + this.aside[k];
+    for (const k of [0, 1, 2] as const) {
+      const own = k ? 0 : drift;
       const [offset, speed] = offsetAt(
-        pace[k],
-        this.at[k] - (aim - drift[k] * dt),
-        this.v[k] - drift[k],
+        PACE[k],
+        this.at[k] - (target[k] - own * dt),
+        this.v[k] - own,
         dt,
       );
-      this.at[k] = aim + offset;
-      this.v[k] = speed + drift[k];
-      if (
-        Math.abs(this.at[k] - target[k]) > NEAR[k] ||
-        Math.abs(speed) > NEAR[k] * 20
-      )
+      this.at[k] = target[k] + offset;
+      this.v[k] = speed + own;
+      if (Math.abs(offset) > NEAR[k] || Math.abs(speed) > NEAR[k] * 30)
         there = false;
     }
     return there;
   }
-  put(at: Pose, v: Pose = [0, 0, 0, 0]) {
-    this.aside = [0, 0, 0, 0];
+  put(at: Pose, v: Pose = [0, 0, 0]) {
     this.at = [...at];
     this.v = [...v];
   }
@@ -75,6 +65,9 @@ export function origin(el: HTMLElement): [number, number] {
 
 const clamp = (v: number) => Math.max(-FASTEST, Math.min(FASTEST, v));
 
+/** Faster than this many screens a second nobody looks at anything; below the second number they do again. */
+const [FAST, SLOW] = [4.5, 2];
+
 /** The reader's place on the page, read once a frame, and how fast it changes. */
 export const view = {
   y: 0,
@@ -82,19 +75,32 @@ export const view = {
   height: 0,
   /** px/s, smoothed. */
   speed: 0,
+  /** The reader last went back up. */
+  up: false,
   time: 0,
+  /** The page flies past: nothing sets out now, what comes into sight is in its place already. */
+  rushing: false,
+  /** How much further down than usual the reader's coming is felt, so that it is. */
+  get ahead() {
+    return this.rushing ? this.height * 0.5 : 0;
+  },
+  /** False when the page has jumped somewhere else instead of moving there. */
   look(now: number) {
     const { scrollY: y, innerWidth, innerHeight } = window;
     const dt = now - this.time;
-    if (dt > 3) {
-      // A jump to another part of the page is not a speed.
-      const v = dt > 120 ? 0 : clamp(((y - this.y) / dt) * 1000);
-      this.speed += (v - this.speed) * 0.4;
+    const jumped = Math.abs(y - this.y) > innerHeight * 0.6;
+    this.width = innerWidth;
+    this.height = innerHeight;
+    if (dt > 3 || jumped) {
+      const v = dt > 120 || jumped ? 0 : clamp(((y - this.y) / dt) * 1000);
+      this.speed = jumped ? 0 : this.speed + (v - this.speed) * 0.4;
       if (Math.abs(this.speed) < 1) this.speed = 0;
+      if (y !== this.y) this.up = !jumped && y < this.y;
       this.time = now;
       this.y = y;
     }
-    this.width = innerWidth;
-    this.height = innerHeight;
+    this.rushing =
+      Math.abs(this.speed) > innerHeight * (this.rushing ? SLOW : FAST);
+    return !jumped;
   },
 };

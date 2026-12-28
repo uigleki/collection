@@ -348,6 +348,62 @@ let sky = "";
   }
 }
 
+/** Direction K's ground: each cover on its own, as soft as frosted glass, and never so dark or so light that what is written on it cannot be read. */
+let ground = "";
+{
+  const SIDE = 32;
+  for (const { work } of entries) {
+    const small = readdirSync(join(ROOT, "src/assets/works"))
+      .filter((f) => f.startsWith(`${work.slug}-`))
+      .sort()[0];
+    // Without a cover, the plate that stands in for it.
+    const plate = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIDE}" height="${SIDE}"><defs><linearGradient id="a" x2=".5" y2="1"><stop stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="${work.accent}" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient></defs><rect width="100%" height="100%" fill="${work.accent}"/><rect width="100%" height="100%" fill="url(#a)"/></svg>`;
+    const { data } = await sharp(
+      small && placeholders.has(work.slug)
+        ? read(`src/assets/works/${small}`)
+        : Buffer.from(plate),
+    )
+      .removeAlpha()
+      .resize(SIDE, SIDE, { fit: "fill" })
+      .blur(3.6)
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const luma = (i: number) =>
+      0.3 * (data[i] ?? 0) +
+      0.59 * (data[i + 1] ?? 0) +
+      0.11 * (data[i + 2] ?? 0);
+    // How light it is, and how much light and color there is in it: covers differ far more in this than grounds may.
+    let mean = 0;
+    let spread = 0;
+    let color = 0;
+    const count = SIDE * SIDE;
+    for (let i = 0; i < data.length; i += 3) mean += luma(i) / count;
+    for (let i = 0; i < data.length; i += 3) {
+      spread += Math.abs(luma(i) - mean) / count;
+      for (const c of [0, 1, 2])
+        color += Math.abs((data[i + c] ?? 0) - luma(i)) / 3 / count;
+    }
+    const near = (want: number, is: number, [low, high]: [number, number]) =>
+      Math.max(low, Math.min(high, want / Math.max(1, is)));
+    const tone = async (middle: number, light: number, tint: number) => {
+      const contrast = near(light, spread, [0.25, 1.1]);
+      const depth = near(tint, color, [0.45, 1.35]);
+      const pixels = Uint8Array.from(data, (v, i) => {
+        const at = luma(i - (i % 3));
+        const to = middle + (at - mean) * contrast;
+        return Math.max(0, Math.min(255, to + (v - at) * depth));
+      });
+      const image = await sharp(pixels, {
+        raw: { width: SIDE, height: SIDE, channels: 3 },
+      })
+        .webp({ lossless: true })
+        .toBuffer();
+      return `[data-glow="${work.slug}"]{background-image:url(data:image/webp;base64,${image.toString("base64")})}`;
+    };
+    ground += `${await tone(208, 13, 19)}@media(prefers-color-scheme:dark){${await tone(50, 13, 18)}}`;
+  }
+}
+
 const fallbacks = readFileSync(
   join(
     OUT,
@@ -404,7 +460,7 @@ for (const d of directions) {
     minify: true,
     exclude: Features.LightDark,
     code: Buffer.from(
-      `${css.join("")}${(fallbacks ?? []).join("")}${read("art/base.css")}${d.sketch ? `${read("art/sketch/base.css")}${read(`art/sketch/${d.id}.css`)}${"aeg".includes(d.id) ? lights : ""}` : `${read(`art/${d.id}/style.css`)}${d.id === "h" ? lights : ""}${"ijk".includes(d.id) ? sky : ""}`}`,
+      `${css.join("")}${(fallbacks ?? []).join("")}${read("art/base.css")}${d.sketch ? `${read("art/sketch/base.css")}${read(`art/sketch/${d.id}.css`)}${"aeg".includes(d.id) ? lights : ""}` : `${read(`art/${d.id}/style.css`)}${d.id === "h" ? lights : ""}${"ij".includes(d.id) ? sky : ""}${d.id === "k" ? ground : ""}`}`,
     ),
   }).code.toString();
 

@@ -1,12 +1,12 @@
 /**
- * The covers' way: from the wall at the top into the queue at the edge of the screen, and from there, when the reader comes to a work, on a curve into its place. One at a time, and nobody else moves for it.
+ * The covers' way: when the reader comes to a work, its cover leaves the wall at the top for its place. Once the wall is out of sight, those to come wait in a queue at the edge of the screen and set out from there. One at a time, and nobody else moves for it but the queue, which closes up.
  *
  * What a cover is heading for depends only on what the reader sees. Getting there is its own affair: it never stops on the way because the scrolling stopped, and it turns round wherever it is.
  *
  * The wall and the places are parts of the page and scroll with it. The queue belongs to the screen. So a cover has two bodies, one in the page and one on the screen, and it always is the one its target belongs to: nothing has to be moved after the scrolling.
  */
 
-import { Body, origin, type Pace, type Pose, spring, view } from "./body.ts";
+import { Body, origin, type Pose, view } from "./body.ts";
 import { Lane } from "./lane.ts";
 
 export interface Shape {
@@ -17,7 +17,7 @@ export interface Shape {
   pitch: number;
   gap: number;
   k: number;
-  /** The queue: how many wait in it, where each stands on the screen, and what lies past its end. The first is the next. */
+  /** The queue: where each stands on the screen, and what lies past its end. The first is the next. */
   queue: Pose[];
   /** A work is come to when its cover's top is this far down the screen. */
   line: number;
@@ -28,6 +28,9 @@ interface Cover {
   el: HTMLElement;
   twin: HTMLElement;
   row: HTMLElement;
+  words: HTMLElement | null;
+  /** Where its words begin, if the cover comes across them. */
+  over: number;
   body: Body;
   goal: Goal;
   on: boolean;
@@ -43,13 +46,6 @@ interface Cover {
   h: number;
 }
 
-/** Into a place: down first, then in from the side. */
-const IN: Pace = [spring(0.75), spring(0.5), spring(0.75), spring(0.6)];
-/** The same curve, back: aside first, then up. */
-const OUT: Pace = [spring(0.5), spring(0.75), spring(0.6), spring(0.7)];
-/** One place on in the queue. */
-const ON: Pace = [spring(0.7), spring(0.7), spring(0.7), spring(0.7)];
-
 export class Covers {
   readonly #wall: HTMLElement;
   readonly #root: HTMLElement;
@@ -58,8 +54,6 @@ export class Covers {
   #shape!: Shape;
   #lanes: Lane[] = [];
   #all: Cover[] = [];
-  #left = 0;
-  #time = 0;
   #top = 0;
   #bottom = 0;
 
@@ -86,21 +80,24 @@ export class Covers {
           shape.pitch * els.filter((_, i) => shape.lane(i) === l).length,
         ),
     );
-    this.#left = 0;
     this.#top = origin(this.#wall)[1];
     this.#bottom = this.#top + this.#wall.offsetHeight;
     this.#all = els.map((el, i) => {
       const [px, py] = origin(el);
       const old = this.#all[i];
+      const words =
+        el.closest("li")?.querySelector<HTMLElement>("[data-words]") ?? null;
       return {
         i,
         el,
         twin: old?.twin ?? this.#twin(el),
         row: el.closest("li") ?? el,
+        words,
+        over: words && origin(words)[0] > px + 10 ? origin(words)[0] : 0,
         body: old?.body ?? new Body(),
         goal: old?.goal ?? "wall",
         on: old?.on ?? false,
-        turn: 0,
+        turn: old?.turn ?? 0,
         rest: true,
         screen: false,
         round: 0,
@@ -128,54 +125,33 @@ export class Covers {
     const { lane, slot, pitch, gap, k } = this.#shape;
     const l = lane(c.i);
     const at = this.#lanes[l] as Lane;
-    return [
-      [
-        this.#left + at.x + slot(c.i) * pitch,
-        this.#top + l * (c.h * k + gap),
-        k,
-        0,
-      ],
-      at,
-    ];
+    return [[at.x + slot(c.i) * pitch, this.#top + l * (c.h * k + gap), k], at];
   }
   #out(c: Cover) {
     return c.w * this.#shape.k + 8;
   }
-  /** Those who wait do not stand still: they float, each to its own time. */
-  #inQueue(turn: number, i: number): Pose {
+  #inQueue(turn: number): Pose {
     const { queue } = this.#shape;
-    const [x, y, s, r] = queue[
-      Math.max(0, Math.min(turn, queue.length - 1))
-    ] as Pose;
-    const t = this.#time + i * 2.4;
-    return [
-      x + Math.sin(t * 0.7) * 2.5,
-      y + Math.sin(t) * 6,
-      s,
-      r + Math.sin(t * 0.8 + 1) * 1.3,
-    ];
+    return queue[Math.max(0, Math.min(turn, queue.length - 1))] as Pose;
   }
   /** Whom the reader has come to, and who waits where. */
   #assign() {
-    const { line, queue } = this.#shape;
-    const { y, speed } = view;
-    // At speed the works to come set out before they can be seen, so that they are there when the page slows down.
-    const ahead = Math.max(0, Math.min(speed, 9000) - 1200) * 0.3;
+    const { line } = this.#shape;
+    const { y, up, ahead, height } = view;
     let next = 0;
     for (const c of this.#all) {
       const top = c.py - y;
-      c.on = top < line + ahead + (c.on ? 70 : 0);
+      // Who is in place and in sight stays, as long as the reader does not go back up.
+      c.on = c.on
+        ? top < height && (!up || top < line + ahead + 70)
+        : top < line + ahead;
       if (c.on) next = c.i + 1;
     }
     for (const c of this.#all) {
       const turn = c.i - next;
       let goal: Goal = c.on ? "place" : "wall";
       if (!c.on) {
-        const spot = this.#inQueue(turn, c.i);
-        // A place in the queue is free as soon as the wall has gone past it.
-        const free = this.#bottom - y < spot[1] + (c.goal === "queue" ? 60 : 0);
-        if (this.#bottom - y < 0 || (turn < queue.length - 1 && free))
-          goal = "queue";
+        if (this.#bottom < y) goal = "queue";
       }
       if (goal !== c.goal || (goal === "queue" && turn !== c.turn))
         this.#send(c, goal, turn);
@@ -200,7 +176,7 @@ export class Covers {
     if (c.rest && from === "wall") {
       const [at, lane] = this.#inWall(c);
       at[0] += c.round * lane.length;
-      body.put(at, [lane.v, 0, 0, 0]);
+      body.put(at, [lane.v, 0, 0]);
     }
     if (screen !== c.screen) {
       // The same place and the same movement, as seen by the reader.
@@ -214,35 +190,24 @@ export class Covers {
       c.round = lane.round(at[0], this.#out(c));
     }
     c.rest = false;
-    // Nobody sees it go: it is there.
-    if (
-      !this.#seen(body.at, c, c.screen) &&
-      !this.#seen(this.#target(c), c, c.screen)
-    ) {
+    // Nobody sees it arrive, or nobody saw it wait: it is there.
+    const seen = this.#seen(body.at, c, screen);
+    const there = this.#seen(this.#target(c), c, screen);
+    // The wall and the queue are never seen together: between them nobody travels, one fades.
+    const swap = from !== "place" && goal !== "place" && from !== goal;
+    if (swap && turn < this.#shape.queue.length - 1)
+      c.twin.animate(
+        [{ opacity: Number(!screen) }, { opacity: Number(screen) }].map(
+          (frame) => ({ ...frame, visibility: "visible" }),
+        ),
+        200,
+      );
+    if (swap || (goal === "queue" ? view.rushing || !(seen || there) : !there))
       this.#settle(c);
-      return;
-    }
-    // Its way is a bow. What comes last sets out last: it goes on aiming at where it is and comes round a moment later. From the wall it first swings out to the side.
-    const to = this.#target(c);
-    // The page carries its place up while it is on its way, and would pull the bow straight.
-    const dip =
-      view.height * 0.24 + Math.max(0, Math.min(view.speed, 2500)) * 0.12;
-    const late = (k: 0 | 1 | 2) => body.at[k] - to[k];
-    body.aside =
-      goal === "place"
-        ? [
-            from === "wall" ? view.width * 0.8 : late(0),
-            from === "wall" ? 0 : dip,
-            late(2),
-            0,
-          ]
-        : from === "place"
-          ? [0, late(1), 0, 0]
-          : [0, 0, 0, 0];
   }
   #target(c: Cover): Pose {
-    if (c.goal === "place") return [c.px, c.py, 1, 0];
-    if (c.goal === "queue") return this.#inQueue(c.turn, c.i);
+    if (c.goal === "place") return [c.px, c.py, 1];
+    if (c.goal === "queue") return this.#inQueue(c.turn);
     const [at, lane] = this.#inWall(c);
     at[0] += c.round * lane.length;
     return at;
@@ -256,45 +221,47 @@ export class Covers {
 
   /** True while something moves. */
   step(dt: number) {
-    this.#time += dt;
-    for (const lane of this.#lanes) lane.step(dt);
     this.#assign();
-    let busy = false;
+    const seen = this.#bottom > view.y - 20;
+    if (seen) for (const lane of this.#lanes) lane.step(dt);
+    this.#screen.toggleAttribute("data-rushing", view.rushing);
+    let busy = seen;
     for (const c of this.#all) {
-      if (c.goal === "wall" && c.rest) {
+      if (!c.rest) {
+        busy = true;
+        const drift = c.goal === "wall" ? this.#inWall(c)[1].v : 0;
+        if (c.body.step(this.#target(c), dt, drift)) this.#settle(c);
+      } else if (c.goal === "wall") {
         const [at, lane] = this.#inWall(c);
         c.round = lane.round(at[0], this.#out(c));
         at[0] += c.round * lane.length;
-        c.body.put(at, [lane.v, 0, 0, 0]);
-      } else if (c.goal === "queue" && c.rest) {
-        c.body.put(this.#inQueue(c.turn, c.i));
-        if (c.turn < this.#shape.queue.length - 1) busy = true;
-      } else if (!c.rest) {
-        busy = true;
-        const drift: Pose =
-          c.goal === "wall" ? [this.#inWall(c)[1].v, 0, 0, 0] : [0, 0, 0, 0];
-        const pace = c.goal === "place" ? IN : c.on ? ON : OUT;
-        if (c.body.step(this.#target(c), pace, dt, drift)) this.#settle(c);
+        c.body.put(at, [lane.v, 0, 0]);
       }
       this.#show(c);
     }
-    return busy || this.wallSeen;
-  }
-  get wallSeen() {
-    return this.#bottom > view.y - 20;
+    return busy;
   }
   #show(c: Cover) {
-    const [x, y, s, r] = c.body.at;
+    const [x, y, s] = c.body.at;
     const { el, twin, row } = c;
     row.toggleAttribute("data-on", c.on);
     el.style.visibility = c.screen ? "hidden" : "";
     const last = c.turn >= this.#shape.queue.length - 1;
     twin.style.visibility = c.screen && !(c.rest && last) ? "visible" : "";
     if (c.screen)
-      twin.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${r.toFixed(3)}deg) scale(${s.toFixed(4)})`;
+      twin.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
     else if (c.goal === "place" && c.rest) el.style.transform = "none";
     else
-      el.style.transform = `translate3d(${(x - c.px).toFixed(2)}px, ${(y - c.py).toFixed(2)}px, 0) rotate(${r.toFixed(3)}deg) scale(${s.toFixed(4)})`;
+      el.style.transform = `translate3d(${(x - c.px).toFixed(2)}px, ${(y - c.py).toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
+    // It uncovers its name as it goes past.
+    if (c.words && c.over) {
+      const covered = x + (c.w * s) / 2 - c.over;
+      const clip =
+        c.goal === "place" && !c.rest && covered > 0
+          ? `inset(-1rem -1rem -1rem ${covered.toFixed(1)}px)`
+          : "";
+      if (c.words.style.clipPath !== clip) c.words.style.clipPath = clip;
+    }
     const z = c.rest ? "" : "120";
     if (el.style.zIndex !== z) el.style.zIndex = z;
   }
@@ -315,6 +282,14 @@ export class Covers {
     const c = this.#all.find((one) => one.el === el);
     if (c?.goal !== "wall" || !c.rest) return null;
     return this.#lanes[this.#shape.lane(c.i)]?.handle ?? null;
+  }
+  /** What the pointer is on does not drift away from it. */
+  hold(target: Element | null) {
+    const el = target?.closest<HTMLElement>("[data-mover]");
+    const under = this.#all.find((one) => one.el === el && one.goal === "wall");
+    for (const [l, lane] of this.#lanes.entries())
+      if (under && this.#shape.lane(under.i) === l) lane.handle.hold();
+      else lane.handle.coast();
   }
   /** The work whose card in the queue this is. */
   waiting(target: Element) {
