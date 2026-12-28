@@ -1,5 +1,5 @@
 /**
- * Fetches true-color cover art from official sources that need no API key, and writes the optimized assets ahead of the build, so the Vite build needs no native dependencies.
+ * Fetches true-color cover art from official sources that need no API key, and writes the optimized assets ahead of the build, so a build needs no network.
  *
  *   AniList (anime + anime films) · Steam CDN (games)
  *

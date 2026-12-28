@@ -15,13 +15,12 @@ export class Lights {
       el.addEventListener("transitionend", () => this.#clear());
     }
   }
-  /** To this work's light, or to the bare paper. `fresh`: it was never anything else. */
-  to(slug: string | undefined, fresh = false) {
-    if (slug && !this.#all.has(slug)) return;
-    if (slug && slug === this.#pile.at(-1) && this.#rising(slug)) return;
-    const at = slug ? this.#pile.indexOf(slug) : -1;
+  /** To this light. `fresh`: it was never anything else. */
+  to(slug: string, fresh = false) {
+    if (slug === this.#pile.at(-1) && this.#rising(slug)) return;
+    const at = this.#pile.indexOf(slug);
     // Back to one that still lies there: what is on it goes. A new one comes on top.
-    if (slug && at < 0) this.#pile.push(slug);
+    if (at < 0) this.#pile.push(slug);
     for (const [n, one] of this.#pile.entries()) {
       const el = this.#all.get(one) as HTMLElement;
       if (el.hidden) {
@@ -32,13 +31,13 @@ export class Lights {
       el.style.zIndex = String(n);
       el.style.transitionDuration = fresh ? "0s" : "";
       if (one === slug) el.style.opacity = "1";
-      else if (!slug || (at >= 0 && n > at)) el.style.opacity = "0";
+      else if (at >= 0 && n > at) el.style.opacity = "0";
     }
     this.#clear();
   }
   /** Between two works, as far as the finger has gone. */
-  mix(here: string, there: string | undefined, part: number) {
-    const pile = there ? [here, there] : [here];
+  mix(here: string, there: string, part: number) {
+    const pile = [here, there];
     for (const [slug, el] of this.#all) {
       const n = pile.indexOf(slug);
       el.hidden = n < 0;
