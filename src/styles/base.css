@@ -189,7 +189,7 @@ dd {
   position: absolute;
   top: max(1rem, env(safe-area-inset-top));
   /* The circle ends where the covers do. They are placed by the width with a scrollbar, whether there is one or not. */
-  right: calc(100% - 100vw + var(--left) - 1rem);
+  right: max(0px, 100% - 100vw + var(--left) - 1rem);
   z-index: 4;
   display: flex;
   color: var(--quiet);
