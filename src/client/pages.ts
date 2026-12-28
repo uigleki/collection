@@ -317,9 +317,10 @@ export function start(hooks: Hooks) {
     const { step } = link.dataset;
     if ("back" in link.dataset) {
       e.preventDefault();
-      back();
-    } else if (link.hash) return;
-    else if (step ? pager.step(step === "1" ? 1 : -1) : open(link.pathname))
+      return back();
+    }
+    if (link.hash) return;
+    if (step ? pager.step(step === "1" ? 1 : -1) : open(link.pathname))
       e.preventDefault();
   });
   navigation.addEventListener("navigate", (event) => {

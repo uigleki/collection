@@ -215,24 +215,6 @@
   position: relative;
   padding-bottom: 2.1rem;
 }
-.song {
-  position: relative;
-}
-.song .title {
-  color: var(--own, inherit);
-}
-/* A row of it on its way (letters.ts). Its color comes and goes with it. */
-.flying {
-  position: absolute;
-  visibility: visible;
-  white-space: pre;
-}
-.flying .title {
-  transition: color 0.3s;
-}
-.flying:not([data-colored]) .title {
-  color: var(--ink);
-}
 /* The names of the kinds. */
 .list h2 {
   /* Between an A, which begins at its edge, and an M, which does not. */
@@ -266,6 +248,24 @@
 /* What has not been seen yet is not there yet (arrivals.ts). */
 .list[data-live] li:not([data-seen]) {
   opacity: 0;
+}
+.song {
+  position: relative;
+}
+.song .title {
+  color: var(--own, inherit);
+}
+/* A row of it on its way (letters.ts). Its color comes and goes with it. */
+.flying {
+  position: absolute;
+  visibility: visible;
+  white-space: pre;
+}
+.flying .title {
+  transition: color 0.3s;
+}
+.flying:not([data-colored]) .title {
+  color: var(--ink);
 }
 .songs em {
   display: block;
