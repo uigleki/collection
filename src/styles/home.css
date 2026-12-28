@@ -376,6 +376,7 @@
     visibility 0.2s;
 }
 :root[data-below][data-up="1"][data-reading="back"] .up,
+:root[data-below][data-up="1"][data-end] .up,
 :root[data-below][data-up="2"] .up {
   opacity: 1;
   visibility: visible;
