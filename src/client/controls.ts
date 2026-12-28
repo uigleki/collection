@@ -72,8 +72,11 @@ function themes() {
 
 /** Where the reader was when that was last asked. */
 let last = 0;
+/** The way to the start of the home page is only there for who turns back; the way back from a page is there from the beginning. */
+const before = () =>
+  currentLayer()?.querySelector("[data-back]") ? "back" : "on";
 /**
- * On a phone the way back lies over the text, so it makes room while the reader goes on, also at the end of the page, and is there again as soon as they turn back.
+ * What lies over the text in the corner makes room while the reader goes on, also at the end of the page, and is there as soon as they turn back.
  */
 function reading() {
   last = scrollY;
@@ -83,9 +86,9 @@ function reading() {
     const y = Math.min(scrollY, end);
     if (y > 40 && Math.abs(y - last) < 6) return;
     // While the page loads, the browser returns to where the reader left it.
-    const on = y > last && document.readyState === "complete";
+    const own = document.readyState === "complete";
     if (y <= 40) delete root.dataset.reading;
-    else root.dataset.reading = on ? "on" : "back";
+    else root.dataset.reading = !own ? before() : y > last ? "on" : "back";
     last = y;
   };
   addEventListener("scroll", look, { passive: true });
@@ -102,7 +105,7 @@ export function arrived(page: HTMLElement) {
   tellPaused(page);
   last = scrollY;
   if (last <= 40) delete root.dataset.reading;
-  else root.dataset.reading = "back";
+  else root.dataset.reading = before();
 }
 
 /** `pause` stops and starts what moves without being asked to. */

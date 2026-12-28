@@ -239,3 +239,245 @@ test("the rows of songs drift until they are paused, and stay paused", async ({
   expect(await moved()).toBeGreaterThan(2);
   await atRest(page);
 });
+
+const up = (page: Page) =>
+  page.getByRole("button", { name: "Back to the start" });
+/** Far enough up to see it, or not at all. */
+const shown = (page: Page) =>
+  up(page).evaluate(
+    (el) =>
+      getComputedStyle(el).opacity === "1" &&
+      el.getBoundingClientRect().top >= 0,
+  );
+const scroll = (page: Page, by: number) =>
+  page.evaluate(async (by) => {
+    for (let i = 0; i < 10; i++) {
+      scrollBy(0, by);
+      await new Promise(requestAnimationFrame);
+    }
+  }, by);
+
+for (const [name, size] of Object.entries({ PHONE, LAPTOP }))
+  test(`the way to the start is there for who turns back, where a work has its way back (${name.toLowerCase()})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    expect(await shown(page)).toBe(false);
+    await scroll(page, 200);
+    await page.waitForTimeout(400);
+    expect(await shown(page)).toBe(false);
+    await scroll(page, -20);
+    await expect.poll(() => shown(page)).toBe(true);
+    await page.waitForTimeout(300);
+    const place = await up(page).boundingBox();
+    await scroll(page, 20);
+    await expect.poll(() => shown(page)).toBe(false);
+    // Whoever comes back from a work has not turned back.
+    await page.locator("[data-home] .works a").nth(3).click();
+    await atRest(page);
+    const back = page.getByRole("link", { name: "Back to the collection" });
+    expect(await back.boundingBox()).toEqual(place);
+    await back.click();
+    await atRest(page);
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(size.height);
+    expect(await shown(page)).toBe(false);
+    // In the overview there is nowhere to go.
+    await page.evaluate(() => scrollTo(0, innerHeight * 0.5));
+    await page.waitForTimeout(400);
+    expect(await shown(page)).toBe(false);
+  });
+
+test("the way to the start takes along what is on the screen, and leaves nothing to go back to", async ({
+  page,
+}) => {
+  await page.locator('.covers a[href="#edith-finch"]').click();
+  await expect(page).toHaveURL(/#edith-finch$/);
+  await page.waitForTimeout(900);
+  // On to another work, a little too far, and back.
+  await page.evaluate(() => {
+    const el = document.getElementById("bakemonogatari");
+    scrollTo(0, (el?.getBoundingClientRect().top ?? 0) + scrollY - 100);
+  });
+  await page.waitForTimeout(300);
+  await scroll(page, -8);
+  await expect.poll(() => shown(page)).toBe(true);
+  const seen = await page.evaluate(async () => {
+    const cover = document.querySelector("#bakemonogatari [data-mover]");
+    const thumb = document.querySelector('.covers a[href="#bakemonogatari"]');
+    const at = (el: Element | null) => el?.getBoundingClientRect();
+    const before = at(cover);
+    document.querySelector<HTMLElement>(".up")?.click();
+    // Pressed twice it is as good as once.
+    document.querySelector<HTMLElement>(".up")?.click();
+    for (const one of document.getAnimations()) one.currentTime = 0;
+    const start = at(cover);
+    let last = start;
+    for (let i = 0; i < 90; i++) {
+      await new Promise(requestAnimationFrame);
+      const now = at(cover);
+      // At its place in the list it is thousands of pixels further down.
+      if (!now || now.top > innerHeight) break;
+      last = now;
+    }
+    const home = at(thumb);
+    return {
+      jump: Math.abs((start?.top ?? 0) - (before?.top ?? 0)),
+      left: Math.abs((last?.top ?? 0) - (home?.top ?? 0)),
+      y: scrollY,
+    };
+  });
+  expect(seen.jump).toBeLessThan(8);
+  expect(seen.left).toBeLessThan(20);
+  expect(seen.y).toBe(0);
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect.poll(() => shown(page)).toBe(false);
+  await nothingLeft(page);
+  await expect(
+    page.locator('.covers a[href="#bakemonogatari"]'),
+  ).toBeFocused();
+  // The browser went back itself, so what it can still do is go forward.
+  await page.goForward();
+  await expect(page).toHaveURL(/#edith-finch$/);
+  await page.waitForTimeout(900);
+  await expect(page.locator("#edith-finch [data-mover]")).toBeInViewport();
+});
+
+test("on the way to the start the reader can scroll, or press something else", async ({
+  page,
+}) => {
+  const press = async () => {
+    await page.evaluate(() => {
+      const el = document.getElementById("astlibra");
+      scrollTo(0, (el?.getBoundingClientRect().top ?? 0) + scrollY - 100);
+    });
+    await page.waitForTimeout(300);
+    await scroll(page, -8);
+    await expect.poll(() => shown(page)).toBe(true);
+  };
+  await press();
+  const y = await page.evaluate(async () => {
+    const frames = async (n: number) => {
+      for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame);
+    };
+    document.querySelector<HTMLElement>(".up")?.click();
+    await frames(8);
+    scrollBy(0, 300);
+    await frames(2);
+    return scrollY;
+  });
+  expect(y).toBe(300);
+  await nothingLeft(page);
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => scrollY)).toBe(300);
+  await press();
+  await page.evaluate(async () => {
+    document.querySelector<HTMLElement>(".up")?.click();
+    for (let i = 0; i < 8; i++) await new Promise(requestAnimationFrame);
+    document
+      .querySelector<HTMLElement>('.covers a[href="#fireworks"]')
+      ?.click();
+  });
+  await expect(page).toHaveURL(/#fireworks$/);
+  await page.waitForTimeout(900);
+  await expect(page.locator("#fireworks [data-mover]")).toBeInViewport({
+    ratio: 0.9,
+  });
+  await nothingLeft(page);
+});
+
+test("from the end the keyboard gets to the start", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", "Safari's Tab skips links by default");
+  await page.getByRole("link", { name: "Colophon" }).focus();
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Tab");
+  await expect(up(page)).toBeFocused();
+  await expect.poll(() => shown(page)).toBe(true);
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect(page.locator("[data-home] h1")).toBeFocused();
+  await expect.poll(() => shown(page)).toBe(false);
+});
+
+test("without motion the way to the start is a jump", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await ready(page);
+  await scroll(page, 300);
+  await scroll(page, -20);
+  await expect.poll(() => shown(page)).toBe(true);
+  const y = await page.evaluate(async () => {
+    document.querySelector<HTMLElement>(".up")?.click();
+    await new Promise(requestAnimationFrame);
+    return scrollY;
+  });
+  expect(y).toBe(0);
+  await expect.poll(() => shown(page)).toBe(false);
+});
+
+test("a song in the list is only read", async ({ page }) => {
+  const songs = page.locator(".songs li");
+  await expect(songs.locator("a, button, [role]")).toHaveCount(0);
+  const song = songs.nth(2);
+  await song.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(600);
+  const look = () =>
+    song.evaluate((li) =>
+      [li, ...li.querySelectorAll("*")].map((el) => {
+        const css = getComputedStyle(el);
+        return [
+          css.cursor,
+          css.opacity,
+          css.scale,
+          css.textDecorationLine,
+          css.backgroundColor,
+          css.outlineStyle,
+          css.color,
+        ].join();
+      }),
+    );
+  const before = await look();
+  for (const one of before) expect(one).toMatch(/^auto,1,none,none,/);
+  const box = await song.locator(".title").boundingBox();
+  await page.mouse.move((box?.x ?? 0) + 5, (box?.y ?? 0) + 5);
+  expect(await look()).toEqual(before);
+  await page.mouse.down();
+  await page.waitForTimeout(100);
+  expect(await look()).toEqual(before);
+  await page.mouse.up();
+  expect(await look()).toEqual(before);
+  await expect(page).toHaveURL(/:\d+\/$/);
+});
+
+test("every kind has its name in the same large letters", async ({ page }) => {
+  for (const size of [PHONE, LAPTOP, { width: 768, height: 1024 }]) {
+    await page.setViewportSize(size);
+    const { kinds, title, clear } = await page.evaluate(() => {
+      const px = (el: Element | null) =>
+        el ? Number.parseFloat(getComputedStyle(el).fontSize) : 0;
+      const heads = [...document.querySelectorAll(".list h2")];
+      return {
+        kinds: heads.map(px),
+        title: px(document.querySelector(".works strong")),
+        // Nothing of the work before reaches down to it.
+        clear: heads.every((head) => {
+          const before = head.closest("li, .music")?.previousElementSibling;
+          const last = [...(before?.querySelectorAll("a") ?? [])].at(-1);
+          return (
+            !last ||
+            last.getBoundingClientRect().bottom <
+              head.getBoundingClientRect().top
+          );
+        }),
+      };
+    });
+    expect(kinds).toHaveLength(4);
+    expect(new Set(kinds).size).toBe(1);
+    expect(kinds[0]).toBeGreaterThan(28);
+    if (size.width >= 768) expect(title).toBeGreaterThan(kinds[0] ?? 0);
+    expect(clear).toBe(true);
+  }
+});

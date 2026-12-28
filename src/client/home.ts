@@ -6,6 +6,9 @@ import { letters } from "./letters.ts";
 import { currentLayer, origin, reduced, view } from "./screen.ts";
 import { Travel } from "./travel.ts";
 
+/** Marks a navigation whose flight has already set out. */
+const FLY = "fly";
+
 /** What the reader looks at, and how far down the screen it stands. */
 interface Mark {
   el: HTMLElement;
@@ -28,15 +31,17 @@ export interface Home {
 
 export function meet(layer: HTMLElement): Home | null {
   const find = (s: string) => layer.querySelector<HTMLElement>(s);
-  const [overview, list, works, songs, titles, end] = [
+  const [overview, list, works, songs, titles, end, up] = [
     find(".overview"),
     find(".list"),
     find(".works"),
     find(".songs"),
     find(".titles"),
     find(".end"),
+    find(".up"),
   ];
-  if (!overview || !list || !works || !songs || !titles || !end) return null;
+  if (!overview || !list || !works || !songs || !titles || !end || !up)
+    return null;
   // Without motion a link goes to its place as any link does, and only the ground changes.
   const still = reduced();
 
@@ -244,6 +249,37 @@ export function meet(layer: HTMLElement): Home | null {
     jumped(left);
   };
 
+  /** The place in the list leaves the address, so that Back does not lead to it again. True if the browser goes back for that. */
+  const leave = (info?: string) => {
+    if (!location.hash) return false;
+    const { currentEntry, entries } = window.navigation ?? {};
+    const before = entries?.call(navigation)[(currentEntry?.index ?? 0) - 1];
+    if (
+      before?.sameDocument &&
+      before.url === new URL("/", location.href).href
+    ) {
+      navigation.back({ info });
+      return true;
+    }
+    // The reader came straight here, and what lies behind is another site.
+    history.replaceState(null, "", "/");
+    return false;
+  };
+  up.addEventListener("click", () => {
+    if (overviewSeen()) return;
+    travel.stop();
+    const seen = mark?.el.getBoundingClientRect();
+    const row =
+      mark && seen && seen.bottom > 0 && seen.top < innerHeight
+        ? mark.el
+        : null;
+    left = 0;
+    leave(FLY);
+    if (still) scrollTo({ top: 0, behavior: "instant" });
+    else toOverview(row);
+    if (still || !row) focus(layer.querySelector("h1"));
+  });
+
   // ---- where the reader is --------------------------------------------------------
 
   let frame = 0;
@@ -293,7 +329,9 @@ export function meet(layer: HTMLElement): Home | null {
   const run = (now: number) => {
     frame = 0;
     if (!active) return;
-    if (!view.look(now)) {
+    const moved = view.look(now);
+    up.toggleAttribute("data-below", !overviewSeen());
+    if (!moved) {
       if (!still) arrivals.settle();
     } else if (!still && !travel.busy) arrivals.look();
     if (!travel.busy) {
@@ -408,8 +446,7 @@ export function meet(layer: HTMLElement): Home | null {
 
   const rowAt = (url: string) =>
     list.querySelector<HTMLElement>(`[id="${new URL(url).hash.slice(1)}"]`);
-  /** The address says where the reader is, so Back leads back to the overview. */
-  const FLY = "fly";
+  // The address says where the reader is, so Back leads back to the overview.
   overview.addEventListener("click", (e) => {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey)
       return;
@@ -429,13 +466,7 @@ export function meet(layer: HTMLElement): Home | null {
     if (e.key !== "Escape" || currentLayer() !== layer) return;
     const row = location.hash && rowAt(location.href);
     if (!row) return;
-    const { currentEntry, entries } = window.navigation ?? {};
-    const before = entries?.call(navigation)[(currentEntry?.index ?? 0) - 1];
-    if (before?.sameDocument && before.url === new URL("/", location.href).href)
-      return history.back();
-    // The reader came straight here, and what lies behind is another site.
-    history.replaceState(null, "", "/");
-    toOverview(row);
+    if (!leave()) toOverview(row);
   });
   if (!("navigation" in window)) return home;
   navigation.addEventListener("navigate", (event) => {

@@ -14,6 +14,9 @@ The site should meet the three criteria the collection applies to works (docs/wh
   However far away the place is, the way is at most one screen long.
 - A work the visitor scrolls to comes in from the side, once.
   What has been seen, and what flies past too fast to be looked at, is simply there.
+- A song in the list is only read: nothing about it says it could be pressed, and nothing happens when it is.
+- Wherever the visitor turns back up in the list, the way to the start is there, in the corner where a work's page has its way back.
+  What stands on the screen flies home with it, and Back does not lead down again.
 - The page ends on one line and a full moon that stands still.
 
 ## The ground
@@ -58,6 +61,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
 
 - Each title's language is data (`lang` in `src/content/catalog.ts`), never guessed from its characters: Han unification gives Chinese and Japanese the same code points, and Japanese titles need the Japanese font.
 - A Japanese title of several phrases is only broken after one of them.
+- The names of the kinds are the largest letters in the list, Music like the others; on a wide screen a work's title beside its cover is larger.
 - Text is never painted in another font first: every font is preloaded, small, and waited for.
 - The left edge of large letters is set to the edge of the covers, not to the empty space in front of the letter.
 
