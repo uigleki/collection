@@ -23,7 +23,15 @@ await page.waitForSelector("#ground canvas[data-shown]");
 await page
   .locator(".controls")
   .evaluate((el) => el.style.setProperty("visibility", "hidden"));
-await page.waitForTimeout(1500);
+// What fades in is there; the rows of songs go on for ever.
+await page.evaluate(() =>
+  Promise.allSettled(
+    document
+      .getAnimations()
+      .filter(({ effect }) => effect?.getComputedTiming().endTime !== Infinity)
+      .map(({ finished }) => finished),
+  ),
+);
 await page.screenshot({ path: OUT, quality: 88 });
 await browser.close();
 console.log(`✓ wrote ${OUT}`);

@@ -1,11 +1,19 @@
 import type { Page } from "@playwright/test";
-import { atRest, expect, LAPTOP, PHONE, ready, test } from "./helpers.ts";
+import {
+  atRest,
+  expect,
+  LAPTOP,
+  PHONE,
+  ready,
+  settled,
+  test,
+} from "./helpers.ts";
 
 test.use({ viewport: PHONE });
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await ready(page);
-  await page.waitForTimeout(400);
+  await settled(page);
 });
 
 const nothingLeft = (page: Page) =>
@@ -148,7 +156,7 @@ test("another one pressed on the way is the one it goes to", async ({
     press("astlibra");
   });
   await expect(page).toHaveURL(/#astlibra$/);
-  await page.waitForTimeout(900);
+  await settled(page);
   await expect(page.locator("#astlibra [data-mover]")).toBeInViewport({
     ratio: 0.9,
   });
@@ -163,7 +171,7 @@ test("Escape leads to the overview, also for one who came straight to a work", a
   await page.goto("/credits");
   await page.goto("/#edith-finch");
   await ready(page);
-  await page.waitForTimeout(400);
+  await settled(page);
   await page.keyboard.press("Escape");
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await expect(page).toHaveURL(/:\d+\/$/);
@@ -188,7 +196,7 @@ test("scrolled to, a work comes a short way from the side, once", async ({
     const el = document.querySelectorAll(".works li")[3];
     scrollTo(0, (el?.getBoundingClientRect().top ?? 0) - innerHeight - 40);
   });
-  await page.waitForTimeout(500);
+  await settled(page);
   const seen = await watch(16);
   const rest = seen.at(-1) ?? 0;
   expect(Math.max(...seen) - rest).toBeGreaterThan(20);
@@ -200,7 +208,7 @@ test("scrolled to, a work comes a short way from the side, once", async ({
 
 test("a narrower window keeps the reader's place", async ({ page }) => {
   await page.setViewportSize(LAPTOP);
-  await page.waitForTimeout(500);
+  await settled(page);
   await page.evaluate(() => {
     const el = document.getElementById("finding-paradise");
     scrollTo(0, (el?.getBoundingClientRect().top ?? 0) - 200);
@@ -208,7 +216,7 @@ test("a narrower window keeps the reader's place", async ({ page }) => {
   const work = page.locator("#finding-paradise [data-mover]");
   await expect(work).toBeInViewport();
   // It has come to rest, and its place is known.
-  await page.waitForTimeout(1000);
+  await settled(page);
   await page.setViewportSize({ width: 800, height: 900 });
   await expect(work).toBeInViewport();
 });
@@ -228,16 +236,14 @@ test("the rows of songs drift until they are paused, and stay paused", async ({
   const pause = page.getByRole("button", { name: /^Pause/ });
   await pause.click();
   await page.mouse.move(0, 0);
-  await page.waitForTimeout(2500);
-  expect(await moved()).toBeLessThan(0.5);
+  await expect.poll(moved).toBeLessThan(0.5);
   await page.reload();
   await ready(page);
-  await page.waitForTimeout(400);
+  await settled(page);
   expect(await moved()).toBeLessThan(0.5);
   await page.getByRole("button", { name: /^Pause/ }).click();
   await page.mouse.move(0, 0);
-  await page.waitForTimeout(2500);
-  expect(await moved()).toBeGreaterThan(2);
+  await expect.poll(moved).toBeGreaterThan(2);
   await atRest(page);
 });
 
@@ -304,7 +310,7 @@ for (const [name, size] of Object.entries({ PHONE, LAPTOP }))
     await page.setViewportSize(size);
     expect(await shown(page)).toBe(false);
     await scroll(page, 200);
-    await page.waitForTimeout(400);
+    await settled(page);
     expect(await shown(page)).toBe(false);
     await scroll(page, -20);
     await expect.poll(() => shown(page)).toBe(true);
@@ -315,12 +321,12 @@ for (const [name, size] of Object.entries({ PHONE, LAPTOP }))
     await atRest(page);
     await page.getByRole("link", { name: "Back to the collection" }).click();
     await atRest(page);
-    await page.waitForTimeout(400);
+    await settled(page);
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(size.height);
     expect(await shown(page)).toBe(false);
     // In the overview there is nowhere to go.
     await page.evaluate(() => scrollTo(0, innerHeight * 0.5));
-    await page.waitForTimeout(400);
+    await settled(page);
     expect(await shown(page)).toBe(false);
   });
 
@@ -335,10 +341,10 @@ test("the way to the start stands in the lower right corner and covers no link a
   ]) {
     await page.setViewportSize(size);
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-    await page.waitForTimeout(400);
+    await settled(page);
     await scroll(page, -2);
     await expect.poll(() => shown(page)).toBe(true);
-    await page.waitForTimeout(300);
+    await settled(page);
     const { right, bottom, covered } = await page.evaluate(() => {
       const own = document.querySelector(".up")?.getBoundingClientRect();
       const width = document.documentElement.clientWidth;
@@ -369,13 +375,13 @@ test("the way to the start takes along what is on the screen, and leaves nothing
 }) => {
   await page.locator('.covers a[href="#edith-finch"]').click();
   await expect(page).toHaveURL(/#edith-finch$/);
-  await page.waitForTimeout(900);
+  await settled(page);
   // On to another work, a little too far, and back.
   await page.evaluate(() => {
     const el = document.getElementById("penguin-highway");
     scrollTo(0, (el?.getBoundingClientRect().top ?? 0) + scrollY - 100);
   });
-  await page.waitForTimeout(300);
+  await settled(page);
   await scroll(page, -8);
   await expect.poll(() => shown(page)).toBe(true);
   const seen = await page.evaluate(async () => {
@@ -416,7 +422,7 @@ test("the way to the start takes along what is on the screen, and leaves nothing
   // The browser went back itself, so what it can still do is go forward.
   await page.goForward();
   await expect(page).toHaveURL(/#edith-finch$/);
-  await page.waitForTimeout(900);
+  await settled(page);
   await expect(page.locator("#edith-finch [data-mover]")).toBeInViewport();
 });
 
@@ -428,7 +434,7 @@ test("on the way to the start the reader can scroll, or press something else", a
       const el = document.getElementById("astlibra");
       scrollTo(0, (el?.getBoundingClientRect().top ?? 0) + scrollY - 100);
     });
-    await page.waitForTimeout(300);
+    await settled(page);
     await scroll(page, -8);
     await expect.poll(() => shown(page)).toBe(true);
   };
@@ -445,7 +451,7 @@ test("on the way to the start the reader can scroll, or press something else", a
   });
   expect(y).toBe(300);
   await nothingLeft(page);
-  await page.waitForTimeout(700);
+  await settled(page);
   expect(await page.evaluate(() => scrollY)).toBe(300);
   await press();
   await page.evaluate(async () => {
@@ -456,7 +462,7 @@ test("on the way to the start the reader can scroll, or press something else", a
       ?.click();
   });
   await expect(page).toHaveURL(/#fireworks$/);
-  await page.waitForTimeout(900);
+  await settled(page);
   await expect(page.locator("#fireworks [data-mover]")).toBeInViewport({
     ratio: 0.9,
   });
@@ -469,7 +475,7 @@ test("from the end the keyboard gets to the start", async ({
 }) => {
   test.skip(browserName === "webkit", "Safari's Tab skips links by default");
   await page.getByRole("link", { name: "Colophon" }).focus();
-  await page.waitForTimeout(400);
+  await settled(page);
   await page.keyboard.press("Tab");
   await expect(up(page)).toBeFocused();
   await expect.poll(() => shown(page)).toBe(true);
@@ -501,7 +507,7 @@ test("a song in the list is only read", async ({ page }) => {
   await expect(songs.locator("a, button, [role]")).toHaveCount(0);
   const song = songs.nth(2);
   await song.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(600);
+  await settled(page);
   const look = () =>
     song.evaluate((li) =>
       [li, ...li.querySelectorAll("*")].map((el) => {
@@ -523,7 +529,7 @@ test("a song in the list is only read", async ({ page }) => {
   await page.mouse.move((box?.x ?? 0) + 5, (box?.y ?? 0) + 5);
   expect(await look()).toEqual(before);
   await page.mouse.down();
-  await page.waitForTimeout(100);
+  await settled(page);
   expect(await look()).toEqual(before);
   await page.mouse.up();
   expect(await look()).toEqual(before);
@@ -565,20 +571,21 @@ test("the rows drift again for who scrolled back up before going back", async ({
 }) => {
   await page.locator('.covers a[href="#fireworks"]').click();
   await expect(page).toHaveURL(/#fireworks$/);
-  await page.waitForTimeout(900);
+  await settled(page);
   await page.evaluate(() => scrollTo(0, 0));
-  await page.waitForTimeout(400);
+  await settled(page);
   await page.goBack();
   await expect(page).toHaveURL(/:\d+\/$/);
-  await page.waitForTimeout(400);
+  await settled(page);
   const left = () =>
     page
       .locator(".titles ul")
       .first()
       .evaluate((el) => el.getBoundingClientRect().left);
   const before = await left();
-  await page.waitForTimeout(500);
-  expect(Math.abs((await left()) - before)).toBeGreaterThan(2);
+  await expect
+    .poll(async () => Math.abs((await left()) - before))
+    .toBeGreaterThan(2);
 });
 
 test("the frame around a song does not run through the next one", async ({
@@ -587,7 +594,7 @@ test("the frame around a song does not run through the next one", async ({
   await page.goto("/#song-20");
   await ready(page);
   await page.keyboard.press("ArrowDown");
-  await page.waitForTimeout(300);
+  await settled(page);
   const { drawn, room } = await page.evaluate(() => {
     const li = document.querySelector("#song-20") as HTMLElement;
     const px = Number.parseFloat;
@@ -620,7 +627,7 @@ test("asked for less motion while it is open, the page does as it is told", asyn
   await page.evaluate(() =>
     document.getElementById("edith-finch")?.scrollIntoView(),
   );
-  await page.waitForTimeout(900);
+  await settled(page);
   for (const [reducedMotion, titles] of [
     ["reduce", songs],
     ["no-preference", songs * 3],
@@ -644,7 +651,7 @@ test.describe("under a finger", () => {
   test("what is tapped gets no frame", async ({ page }) => {
     await page.locator('.covers a[href="#fireworks"]').tap();
     await expect(page).toHaveURL(/#fireworks$/);
-    await page.waitForTimeout(900);
+    await settled(page);
     await expect(page.locator(":focus-visible")).toHaveCount(0);
     await page.goto("/works/fireworks");
     await ready(page);

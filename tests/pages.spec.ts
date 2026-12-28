@@ -10,6 +10,7 @@ import {
   PHONE,
   ready,
   row,
+  settled,
   test,
 } from "./helpers.ts";
 
@@ -23,7 +24,7 @@ test.describe("one page becomes another", () => {
     });
     // Playwright scrolls a link to where it can be clicked, so that is done before measuring.
     await row(page, "nisemonogatari").click({ trial: true });
-    await page.waitForTimeout(600);
+    await settled(page);
     const where = () =>
       row(page, "nisemonogatari").evaluate(
         (el) => el.parentElement?.getBoundingClientRect().top ?? 0,
@@ -107,7 +108,7 @@ test.describe("one page becomes another", () => {
   test("a reload in between loses no place", async ({ page }) => {
     await atTheList(page);
     await row(page, "fireworks").click({ trial: true });
-    await page.waitForTimeout(600);
+    await settled(page);
     const y = await page.evaluate(() => scrollY);
     await row(page, "fireworks").click();
     await expect(heading(page, /^打ち上げ花火/)).toBeFocused();
@@ -160,7 +161,7 @@ test.describe("one page becomes another", () => {
     await expect.poll(shown).toBe(0);
     // At the end there is text under it too.
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-    await page.waitForTimeout(500);
+    await settled(page);
     expect(await shown()).toBe(0);
     await scroll(-20);
     await expect.poll(shown).toBe(1);
@@ -198,7 +199,7 @@ test.describe("one page becomes another", () => {
     await expect(heading(page, "Why These Works")).toBeFocused();
     await atRest(page);
     await page.evaluate(() => scrollTo(0, 900));
-    await page.waitForTimeout(300);
+    await settled(page);
     await page.evaluate(() =>
       document.querySelector<HTMLElement>("[data-back]")?.click(),
     );
@@ -236,7 +237,7 @@ test.describe("one page becomes another", () => {
     await page.goto("/works/edith-finch");
     await ready(page);
     await page.keyboard.press("Shift+ArrowRight");
-    await page.waitForTimeout(300);
+    await settled(page);
     await expect(page).toHaveURL(/edith-finch$/);
   });
 
@@ -249,10 +250,10 @@ test.describe("one page becomes another", () => {
     await expect(heading(page, "ペンギン・ハイウェイ")).toBeFocused();
     await atRest(page);
     await page.setViewportSize({ width: 839, height: 412 });
-    await page.waitForTimeout(300);
+    await settled(page);
     await backLink(page).click();
     await atRest(page);
-    await page.waitForTimeout(500);
+    await settled(page);
     await expect(
       page.locator("#penguin-highway [data-mover]"),
     ).toBeInViewport();
@@ -303,7 +304,7 @@ test.describe("one page becomes another", () => {
     await backLink(page).click();
     await expect(row(page, "astlibra")).toBeFocused();
     await atRest(page);
-    await page.waitForTimeout(500);
+    await settled(page);
     await expect(row(page, "astlibra")).toBeFocused();
     await expect(row(page, "astlibra")).toBeInViewport();
   });
@@ -426,6 +427,7 @@ test("a link the pointer rests on loads nothing: its page is here already", asyn
   await devtools.send("Preload.enable");
   await atTheList(page);
   await row(page, "bakemonogatari").hover();
+  // biome-ignore lint/suspicious/noPlaywrightWaitForTimeout: a browser that loads ahead does so after the pointer has rested a while, and nothing tells that it will not.
   await page.waitForTimeout(1500);
   expect(loaded).toEqual([]);
 });

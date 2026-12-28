@@ -17,7 +17,7 @@ description: Drives this site in headless Chromium and observes a change. Use wh
   Elsewhere, import `chromium` from `@playwright/test` in a script inside the checkout, and delete it afterwards.
 - Launch with `executablePath: process.env.CHROME_PATH` when that variable is set.
 - Wait for `html[data-ready]`: until then the browser loads each page itself.
-- Playwright clicks only what stands still: scroll to the row first and wait a second.
+- Playwright clicks only what stands still: scroll to the row first and wait until nothing is on its way, as `settled` in `tests/helpers.ts` does.
 - Add `?gl` to the address to see the flowing ground without a GPU; without it the still lights show.
 - The page is still when no `:popover-open` is left and there is one `[data-layer]`.
 - Work slugs don't derive from the titles (`7年後で待ってる` is `/works/7-years-from-now`); collect them from the `a[href^="/works/"]` links on the home page.

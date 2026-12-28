@@ -10,6 +10,21 @@ const color = (page: Page) =>
     small?.drawImage(canvas as HTMLCanvasElement, 0, 0, 1, 1);
     return [...(small?.getImageData(0, 0, 1, 1).data ?? [])].slice(0, 3);
   });
+/** It is drawn again and again, however slowly the machine does it. */
+const flows = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const draw = WebGL2RenderingContext.prototype.drawArrays;
+        let left = 12;
+        WebGL2RenderingContext.prototype.drawArrays = function (...args) {
+          draw.apply(this, args);
+          if (--left) return;
+          WebGL2RenderingContext.prototype.drawArrays = draw;
+          done();
+        };
+      }),
+  );
 /** How often it is drawn within a moment. */
 const drawn = (page: Page) =>
   page.evaluate(async () => {
@@ -38,15 +53,18 @@ test("it flows, takes on the color of what the reader looks at, and rests while 
       const el = document.getElementById(id);
       scrollBy(0, (el?.getBoundingClientRect().top ?? 0) - innerHeight / 3);
     }, id);
+  /** How much more of one color there is than of another. */
+  const more = (one: number, other: number) => async () => {
+    const all = await color(page);
+    return (all[one] ?? 0) - (all[other] ?? 0);
+  };
+  const [red, green, blue] = [0, 1, 2];
   await go("fireworks");
-  await page.waitForTimeout(1500);
-  const blue = await color(page);
+  await expect.poll(more(blue, red)).toBeGreaterThan(10);
   await go("kantoku");
-  await page.waitForTimeout(1500);
-  const pink = await color(page);
-  expect((blue[2] ?? 0) - (blue[0] ?? 0)).toBeGreaterThan(10);
-  expect((pink[0] ?? 0) - (pink[1] ?? 0)).toBeGreaterThan(10);
-  expect(await drawn(page)).toBeGreaterThan(5);
+  await expect.poll(more(red, blue)).toBeGreaterThan(0);
+  await expect.poll(more(red, green)).toBeGreaterThan(10);
+  await flows(page);
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", {
       value: true,
@@ -71,29 +89,32 @@ test("it stands while nobody does anything, and goes on after that, but not if i
   browserName,
 }) => {
   test.skip(browserName !== "chromium", "needs WebGL without a GPU");
-  test.setTimeout(150_000);
+  test.setTimeout(90_000);
+  await page.clock.install();
   await page.goto("/?gl=page");
   await ready(page);
   await expect(page.locator("#ground canvas[data-shown]")).toBeAttached();
-  await page.waitForTimeout(12_000);
-  expect(await drawn(page)).toBeGreaterThan(5);
-  await expect.poll(() => drawn(page), { timeout: 25_000 }).toBe(0);
+  await page.clock.fastForward(12_000);
+  await flows(page);
+  await page.clock.fastForward(8_000);
+  await expect.poll(() => drawn(page), { timeout: 20_000 }).toBe(0);
   const before = await color(page);
-  await page.waitForTimeout(1000);
+  expect(await drawn(page)).toBe(0);
   expect(await color(page)).toEqual(before);
   for (const wake of [
     () => page.mouse.move(5, 5),
     () => page.keyboard.press("Shift"),
   ]) {
     await wake();
-    expect(await drawn(page)).toBeGreaterThan(5);
-    await page.waitForTimeout(6000);
-    expect(await drawn(page)).toBeGreaterThan(5);
-    await expect.poll(() => drawn(page), { timeout: 30_000 }).toBe(0);
+    await flows(page);
+    await page.clock.fastForward(12_000);
+    await flows(page);
+    await page.clock.fastForward(8_000);
+    await expect.poll(() => drawn(page), { timeout: 20_000 }).toBe(0);
   }
   await page.getByRole("button", { name: /^Pause/ }).click();
   await expect.poll(() => drawn(page), { timeout: 20_000 }).toBe(0);
-  await page.waitForTimeout(21_000);
+  await page.clock.fastForward(21_000);
   await page.mouse.move(9, 9);
   expect(await drawn(page)).toBe(0);
 });
