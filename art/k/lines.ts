@@ -39,9 +39,9 @@ interface Line {
   fold: number;
 }
 
-/** Up first, then across. */
-const IN: Pace = [spring(0.52), spring(0.52), spring(0.6), spring(0.62)];
-const OUT: Pace = [spring(0.6), spring(0.74), spring(0.66), spring(0.6)];
+/** Across first, among the others, and then up: that it comes from below has to be seen. */
+const IN: Pace = [spring(0.52), spring(0.6), spring(0.58), spring(0.62)];
+const OUT: Pace = [spring(0.52), spring(0.72), spring(0.7), spring(0.6)];
 /** Fold is counted to a hundred. */
 const FLAT = 100;
 /** Near and far: how large the lines of a lane are, from the top. What is near is large, clear and fast. */
@@ -366,16 +366,9 @@ export class Lines {
       this.#settle(l);
       return;
     }
-    // On a bow: it goes on across for a moment while it already rises.
-    body.aside =
-      goal === "place"
-        ? [
-            body.at[0] - to[0] + Math.min(140, view.width * 0.25),
-            0,
-            body.at[2] - to[2],
-            0,
-          ]
-        : [0, body.at[1] - to[1], 0, 0];
+    // In on a bow: it goes on aiming low for a moment. Back it goes aside while it sinks, or it would slide along over the line it shares its lane with.
+    const late = Math.max(0, body.at[1] - to[1]);
+    body.aside = [0, goal === "place" ? late * 0.6 : 0, 0, 0];
   }
   #settle(l: Line) {
     l.rest = true;
