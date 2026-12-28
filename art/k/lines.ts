@@ -42,7 +42,7 @@ const OUTGOING = 0.75;
 /** Between the heading and the queue. */
 const EDGE = 14;
 /** Between a line in the list and the queue. */
-const CLEAR = 34;
+const CLEAR = 46;
 /** How many rows pass by, and how fast. */
 const PASSING = [-26, -18, -26, -18];
 
@@ -168,7 +168,7 @@ export class Lines {
     let before: Line | undefined;
     for (const l of this.#all) {
       // A song is come to when there is room for it above the queue.
-      if (l.py + l.h >= edge + (l.goal === "place" ? 24 : 0)) place = false;
+      if (l.py + l.h >= edge + (l.goal === "place" ? 12 : 0)) place = false;
       if (place) {
         if (l.goal !== "place") this.#send(l, "place");
         continue;
@@ -202,8 +202,16 @@ export class Lines {
       l.aloft = aloft;
     }
     l.rest = false;
+    // Back up, only the line that is next again travels, down to the margin. The others would have to make room under it, so they are there at once.
+    const aside = goal !== "place" && before && view.up;
+    if (aside && !view.rushing)
+      l.twin.animate({ opacity: [0, getComputedStyle(l.twin).opacity] }, 200);
     const there = l.py - view.y;
-    if (goal === "place" ? there > view.height || there < -l.h : view.rushing)
+    if (
+      goal === "place"
+        ? there > view.height || there < -l.h
+        : aside || view.rushing
+    )
       this.#settle(l);
   }
   #settle(l: Line) {

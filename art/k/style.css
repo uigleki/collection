@@ -212,7 +212,9 @@ h2 {
       opacity 0.2s var(--behind),
       translate 0.36s var(--behind) var(--ease);
   }
+  /* A line may still pass here on its way to the song above. */
   .songs .late {
+    --behind: 0.18s;
     translate: none;
   }
   [data-set] .late {
