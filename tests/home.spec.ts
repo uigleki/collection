@@ -333,9 +333,7 @@ test("the way to the start takes along what is on the screen, and leaves nothing
   await expect(page).toHaveURL(/:\d+\/$/);
   await expect.poll(() => shown(page)).toBe(false);
   await nothingLeft(page);
-  await expect(
-    page.locator('.covers a[href="#bakemonogatari"]'),
-  ).toBeFocused();
+  await expect(page.locator('.covers a[href="#bakemonogatari"]')).toBeFocused();
   // The browser went back itself, so what it can still do is go forward.
   await page.goForward();
   await expect(page).toHaveURL(/#edith-finch$/);
