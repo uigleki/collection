@@ -3,6 +3,7 @@ import { ground } from "./ground.ts";
 import { type Home, meet } from "./home.ts";
 import { start } from "./pages.ts";
 import { currentLayer } from "./screen.ts";
+import { trying } from "./try.ts";
 
 let home: Home | null = null;
 const workOf = (layer: HTMLElement | null) =>
@@ -36,6 +37,7 @@ controls((on) => {
   ground.pause(on);
   home?.pause(on);
 });
+trying((row) => home?.top(row));
 document.documentElement.dataset.ready = "";
 // For a tap that came before this (head.js).
 dispatchEvent(new Event("ready"));

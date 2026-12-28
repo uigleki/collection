@@ -7,7 +7,7 @@ iframe{border:0;background:#fff;flex:none}
 textarea{width:420px;height:120px}
 pre{white-space:pre-wrap;width:420px;background:#fff;margin:0;min-height:2em}
 </style>
-<iframe id="f"></iframe>
+<iframe id="f" aria-hidden="true"></iframe>
 <div><textarea id="code" aria-label="code"></textarea><br><button id="run">Run</button><pre id="out" role="log"></pre></div>
 <script>
 // A bench for trying the site at sizes a browser window cannot have. Never part of the site.
@@ -17,8 +17,7 @@ f.width = q.get("w") || 390;
 f.height = q.get("h") || 844;
 f.src = q.get("path") || "/?gl";
 f.addEventListener("load", () => {
-  const s = f.contentDocument.createElement("style");
-  if (!q.has("bars")) { s.textContent = "html{scrollbar-width:none}"; f.contentDocument.head.append(s); }
+  if (!q.has("bars")) f.contentDocument.documentElement.style.scrollbarWidth = "none";
 });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const frame = (w) => new Promise((r) => w.requestAnimationFrame(r));

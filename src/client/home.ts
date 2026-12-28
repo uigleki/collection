@@ -24,6 +24,8 @@ export interface Home {
   /** Where it is scrolled to when it shows a work. */
   reveal(slug: string): number | undefined;
   pause(on: boolean): void;
+  /** Only while the versions are being compared: the work or song in sight flies home. */
+  top(row?: HTMLElement): void;
 }
 
 export function meet(layer: HTMLElement): Home | null {
@@ -331,6 +333,13 @@ export function meet(layer: HTMLElement): Home | null {
     reveal: (slug) => {
       const row = list.querySelector<HTMLElement>(`[id="${slug}"]`);
       return row ? reveal(row) : undefined;
+    },
+    top() {
+      const to = mark?.el ?? null;
+      history.replaceState(null, "", "/");
+      left = 0;
+      if (still) scrollTo({ top: 0, behavior: "instant" });
+      else toOverview(to);
     },
     pause(on) {
       for (const one of drifts.values()) {

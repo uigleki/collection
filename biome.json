@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/*.md", "!**/*.yaml", "!**/*.yml", "!public/lab"]
+    "includes": ["biome.json"]
   },
   "formatter": {
     "indentStyle": "space"
