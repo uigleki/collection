@@ -265,7 +265,7 @@ export function start(
     if (late > 45 && !anyway) return lost();
     const step = Math.max(0.001, Math.min(gap / 1000, 0.05));
     if (resized) resize();
-    quiet += step;
+    quiet += Math.min(gap / 1000, 0.25);
     if (paused && quiet > 4) {
       cancelAnimationFrame(frame);
       frame = 0;
