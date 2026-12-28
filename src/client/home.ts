@@ -6,8 +6,8 @@ import { letters } from "./letters.ts";
 import { currentLayer, origin, reduced, view } from "./screen.ts";
 import { Travel } from "./travel.ts";
 
-/** Marks a navigation whose flight has already set out. */
-const FLY = "fly";
+/** Marks a navigation whose flight has already set out, and one that leads to the start. */
+const [FLY, START] = ["fly", "start"];
 
 /** What the reader looks at, and how far down the screen it stands. */
 interface Mark {
@@ -249,17 +249,22 @@ export function meet(layer: HTMLElement): Home | null {
     jumped(left);
   };
 
-  /** The place in the list leaves the address, so that Back does not lead to it again. If the browser goes back for that, this tells when it has. */
-  const leave = (info?: string): Promise<unknown> | undefined => {
-    if (!location.hash) return undefined;
+  /** The place in the list leaves the address, so that Back does not lead to it again. True if the browser goes back for that. */
+  const leave = (info?: string) => {
+    if (!location.hash) return false;
     const { currentEntry, entries } = window.navigation ?? {};
     const before = entries?.call(navigation)[(currentEntry?.index ?? 0) - 1];
-    if (before?.sameDocument && before.url === new URL("/", location.href).href)
+    if (
+      before?.sameDocument &&
+      before.url === new URL("/", location.href).href
+    ) {
       // Asked for twice, it still only goes back once.
-      return navigation.traverseTo(before.key, { info }).committed;
+      navigation.traverseTo(before.key, { info });
+      return true;
+    }
     // The reader came straight here, and what lies behind is another site.
     history.replaceState(null, "", "/");
-    return undefined;
+    return false;
   };
   const toStart = () => {
     if (overviewSeen()) return;
@@ -275,10 +280,10 @@ export function meet(layer: HTMLElement): Home | null {
     if (still || !row) focus(layer.querySelector("h1"));
   };
   up.addEventListener("click", () => {
-    // The address first: the browser notes how far the page is scrolled as it leaves it, and Firefox and Safari go back to that.
-    const gone = leave(FLY);
-    if (gone) gone.then(toStart, () => {});
-    else toStart();
+    // The flight waits for the address: the browser notes how far the page is scrolled as it leaves it, and may go back to that.
+    if (!leave(START)) toStart();
+    // Without motion nobody takes the navigation over, and the browser scrolls first.
+    else if (still) addEventListener("popstate", toStart, { once: true });
   });
 
   // ---- where the reader is --------------------------------------------------------
@@ -485,15 +490,17 @@ export function meet(layer: HTMLElement): Home | null {
       focusReset: "manual",
       handler: async () => {
         if (event.info === FLY) return;
-        if (!to) return toOverview(from);
-        toList(to);
-        // Firefox takes the focus away once the address has changed, though it is told not to.
-        const again = () => {
-          const lost = document.activeElement === document.body;
-          if (lost && rowAt(location.href) === to)
-            focus(to.querySelector("a") ?? to);
+        if (event.info === START) toStart();
+        else if (to) toList(to);
+        else toOverview(from);
+        // Firefox and Safari still go to the place they noted once the address has changed, and Firefox takes the focus away, though they are told not to.
+        const at = scrollY;
+        const own = document.activeElement as HTMLElement | null;
+        const stay = () => {
+          if (scrollY !== at) scrollTo({ top: at, behavior: "instant" });
+          if (document.activeElement === document.body) focus(own);
         };
-        addEventListener("popstate", again, { once: true });
+        addEventListener("popstate", stay, { once: true });
       },
     });
   });
