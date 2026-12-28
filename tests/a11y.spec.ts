@@ -1,51 +1,47 @@
 import AxeBuilder from "@axe-core/playwright";
-import { pages } from "../src/data/site.ts";
-import { expect, HOME, heading, presetTheme, row, test } from "./helpers.ts";
+import { COLLECTION, expect, heading, ready, test } from "./helpers.ts";
 
-// The static pages are read from src/data/site.ts, which also feeds the sitemap, so a page added there is audited without editing this list.
-// The two work pages cover both layouts: with cover art and without.
-const ROUTES = [
-  ...pages.map((page) => page.path),
+for (const path of [
+  "/",
+  "/why",
+  "/credits",
   "/works/bakemonogatari",
   "/works/kantoku",
-];
-const THEMES = ["dark", "light"] as const;
-
-// With reduced motion every entrance animation renders at its end state, so axe measures the final colors (not a partly faded-in blend) and checks all text on the page, including text below the fold.
-test.beforeEach(async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-});
-
-for (const theme of THEMES) {
-  for (const route of ROUTES) {
-    test(`axe: ${route} (${theme})`, async ({ page }) => {
-      await presetTheme(page, theme);
-      await page.goto(route);
-      // Wait for the h1, not a fixed time: routes are lazy-loaded, and axe reports no violations on a page whose chunk has not mounted yet.
-      // Wait for the fonts too, since contrast is measured on rendered text.
-      await expect(page.locator("h1")).toBeVisible();
+  "/404",
+])
+  for (const colorScheme of ["dark", "light"] as const)
+    test(`axe: ${path} (${colorScheme})`, async ({ page }) => {
+      // Without motion everything on the page is there at once.
+      await page.emulateMedia({ reducedMotion: "reduce", colorScheme });
+      await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
         .analyze();
       expect(results.violations).toEqual([]);
     });
-  }
-}
 
-test("keyboard: the skip link jumps to #main", async ({ page }) => {
+test("the keyboard reaches everything, and what it is on stands still", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", "Safari's Tab skips links by default");
   await page.goto("/");
-  await expect(heading(page, HOME)).toBeVisible();
+  await ready(page);
+  await expect(heading(page, COLLECTION)).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("link", { name: "Skip to content" }),
   ).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#main$/);
-});
-
-test("route change moves focus to the new heading", async ({ page }) => {
-  await page.goto("/");
-  await row(page, "化物語").click();
-  await expect(heading(page, "化物語")).toBeFocused();
+  // The first title of the first row.
+  await page.locator('.covers a[href="#kantoku"]').focus();
+  await page.keyboard.press("Tab");
+  const title = page.locator(".titles a:focus");
+  await expect(title).toHaveAttribute("href", "#song-1");
+  await page.waitForTimeout(300);
+  await expect(title).toBeInViewport({ ratio: 0.9 });
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#song-1 .song")).toBeInViewport();
 });

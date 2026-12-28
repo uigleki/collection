@@ -2,8 +2,9 @@
  * Assembles the collection: the items the README lists, in its order, each joined to its review in reviews.md and to its catalog.ts entry (the data the Markdown does not contain).
  * The three sources must agree on every name: a work that is listed but not reviewed, reviewed but not listed, or missing from the catalog fails the build.
  */
-import type { TitleLang, Track, Work, WorkCategory } from "../data/types.ts";
+
 import type { Readme, Review } from "./parse.ts";
+import type { TitleLang, Track, Work, WorkCategory } from "./types.ts";
 
 /** Where a work's cover art is fetched from (scripts/fetch-covers.ts). */
 export type CoverSource =

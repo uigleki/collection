@@ -22,17 +22,15 @@ export default defineConfig({
     ? [["github"], ["html", { open: "never" }]]
     : [["dot"], ["html", { open: "never" }]],
 
-  // Longer than Playwright's default of five seconds: every route change is a spring animation, and a busy machine can delay its frames.
+  // Longer than Playwright's default of five seconds: every change of page is an animation, and a busy machine can delay its frames.
   expect: { timeout: 8000 },
 
   use: {
     baseURL: "http://localhost:4173",
     trace: "on-first-retry",
-    colorScheme: "dark", // dark is the site's default theme
   },
 
-  // The WebGL sky, the cover transition and scrolling behave differently per engine, so the behavioral specs run on all three.
-  // The visual snapshots run on one engine: they check the site's appearance, and engines differ in antialiasing.
+  // Animations, scrolling and history behave differently per engine.
   projects: [
     {
       name: "chromium",
@@ -44,17 +42,16 @@ export default defineConfig({
           {
             name: "firefox",
             use: { ...devices["Desktop Firefox"] },
-            testIgnore: /(visual|dev)\.spec\.ts/,
+            testIgnore: /dev\.spec\.ts/,
           },
           {
             name: "webkit",
             use: { ...devices["Desktop Safari"] },
-            testIgnore: /(visual|dev)\.spec\.ts/,
+            testIgnore: /dev\.spec\.ts/,
           },
         ]
       : []),
-    // The development server, where React's StrictMode unmounts and remounts each component it mounts.
-    // Development happens there, so the site has to work there too.
+    // The development server makes the pages in another way (src/site/plugin.ts).
     {
       name: "chromium-dev",
       use: { ...chromium, baseURL: "http://localhost:5173" },

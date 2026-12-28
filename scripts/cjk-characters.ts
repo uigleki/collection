@@ -1,25 +1,20 @@
 /**
  * Which CJK characters the site uses, and which ones a font file can draw.
  */
-import { readdir, readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { readFile } from "node:fs/promises";
 import { brotliDecompressSync } from "node:zlib";
-import { SOURCES as MARKDOWN } from "../src/content/load.ts";
+import { SOURCES } from "../src/content/load.ts";
 
-const SRC = resolve(import.meta.dirname, "../src");
-
-// CJK / kana / full-width ranges — everything the CJK faces should cover.
+// CJK, kana and full-width ranges: everything the CJK faces should cover.
 // Written as escapes: normalizing the file replaces a literal compatibility ideograph (U+F900) with its unified form (U+8C48), which moves the start of that range.
 const CJK =
   /[\u3000-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/gu;
 
-/** Every CJK character in src/ and in the Markdown files the site's text comes from. */
+/** Every CJK character in the Markdown files the site's text comes from. */
 export async function siteCharacters(): Promise<Set<string>> {
-  const source = (await readdir(SRC, { recursive: true }))
-    .filter((name) => /\.tsx?$/.test(name))
-    .map((name) => resolve(SRC, name));
-  const files = [...source, ...Object.values(MARKDOWN)];
-  const texts = await Promise.all(files.map((file) => readFile(file, "utf8")));
+  const texts = await Promise.all(
+    Object.values(SOURCES).map((file) => readFile(file, "utf8")),
+  );
   return new Set(texts.flatMap((text) => text.match(CJK) ?? []));
 }
 

@@ -1,0 +1,69 @@
+/* What the page stands on (ground.ts): the same pictures, flowing or standing still. */
+#ground {
+  position: fixed;
+  inset: 0;
+  height: 100lvh;
+  z-index: -1;
+  overflow: hidden;
+}
+#ground canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+#ground canvas[data-shown] {
+  opacity: 1;
+}
+#ground :is(canvas, .moon) {
+  z-index: 100;
+}
+#ground i {
+  position: absolute;
+  /* At its edge a picture runs into its neighbor on the sheet. */
+  inset: -5%;
+  background:
+    var(--sheet) calc(var(--x) / (var(--columns) - 1) * 100%)
+    calc(var(--y) / (var(--rows) - 1) * 100%) / calc(var(--columns) * 100%)
+    calc(var(--rows) * 100%);
+  opacity: 0;
+  transition: opacity 0.6s cubic-bezier(0.3, 0, 0.3, 1);
+}
+#ground:has(canvas[data-shown]) i {
+  visibility: hidden;
+  transition: visibility 0s 0.7s;
+}
+#ground [hidden] {
+  display: none;
+}
+/* It does not move with the page, however far the reader goes. */
+.moon {
+  --moon: light-dark(#fffefb, #fbf6e8);
+  --sea: light-dark(rgb(126 140 178 / 0.62), rgb(78 80 104 / 0.66));
+  position: absolute;
+  top: 17svh;
+  right: 12vw;
+  width: min(34vw, 30svh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--moon);
+  box-shadow: 0 0 9rem 1rem
+    light-dark(rgb(255 255 255 / 0.75), rgb(236 228 200 / 0.16));
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+/* The picture has only the dark parts, and only how dark they are. */
+.moon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--sea);
+  mask: var(--seas) center / 100% 100%;
+}
+[data-end] .moon {
+  opacity: 1;
+  transition: opacity 1.6s 0.25s;
+}

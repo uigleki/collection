@@ -1,103 +1,84 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
-// What the specs' init scripts put on the page's window
-declare global {
-  interface Window {
-    __cover: (title: string, page: string) => Promise<DOMRect>;
-    __opacities: number[];
-    blocked: (what: string) => void;
-    skyDraws: number;
-    webglRequests: number;
-  }
+export { expect, test } from "@playwright/test";
+
+export const COLLECTION = "Perfect Collection";
+
+/** A phone's and a laptop's screen. */
+export const PHONE = { width: 412, height: 839 };
+export const LAPTOP = { width: 1440, height: 900 };
+
+/** The script runs: from now on a tap changes the page in place. */
+export const ready = (page: Page) =>
+  expect(page.locator("html[data-ready]")).toBeAttached();
+
+/** Opens the home page with the first work in sight and everything standing still: Playwright only clicks what does not move. */
+export async function atTheList(page: Page) {
+  await page.goto("/");
+  await ready(page);
+  await page.evaluate(() => {
+    const first = document.querySelector(".works li");
+    scrollTo(0, (first?.getBoundingClientRect().top ?? 0) - innerHeight * 0.2);
+  });
+  await page.waitForTimeout(1200);
 }
 
-/**
- * Every page is prerendered at build time (react-router.config.ts) and hydrated a moment after it loads; until then no key press, swipe or history change is handled.
- * So a test's `goto` returns only once the page is hydrated.
- * The signal is `history.scrollRestoration === "manual"`: React Router's ScrollRestoration (src/app/root.tsx) sets it in an effect, after the page's listeners are attached.
- * A test about the page before hydration opts out by passing its own `waitUntil`.
- */
-export const test = base.extend({
-  page: async ({ page }, use) => {
-    const goto = page.goto.bind(page);
-    page.goto = async (url, options) => {
-      const response = await goto(url, options);
-      if (!options?.waitUntil)
-        await page.waitForFunction(
-          () => history.scrollRestoration === "manual",
-        );
-      return response;
-    };
-    await use(page);
-  },
-});
-export { expect };
-
-/**
- * The home page's h1.
- * The whitespace is optional because the heading wraps.
- */
-export const HOME = /Perfect\s*Collection/;
-
-/**
- * A work's row on the home page.
- * The whole row is one link, and its accessible name must match the one WorkRow sets, so it is defined once here.
- */
-export const row = (page: Page, title: string) =>
-  page.getByRole("link", { name: `${title} — open` });
-
-/** Every work's row on the home page. */
-export const rows = (page: Page) =>
-  page.getByRole("link", { name: / — open$/ });
-
-/**
- * Store a theme before any page script runs, so the next page loads in it: the inline theme script reads the stored theme at document start.
- */
-export const presetTheme = (page: Page, theme: "dark" | "light") =>
-  page.addInitScript((t) => localStorage.setItem("theme", t), theme);
-
-/** Each theme's page background (--color-background in index.css). */
-export const BACKGROUND = {
-  dark: "rgb(11, 14, 23)",
-  light: "rgb(242, 236, 224)",
-};
-
-/**
- * Expects the page to show the given theme, by its background color.
- * Waits for the color transition to finish.
- */
-export const expectTheme = (page: Page, theme: "dark" | "light") =>
-  expect(page.locator("html")).toHaveCSS("background-color", BACKGROUND[theme]);
-
-/** The heading of the not-found page (src/pages/NotFound.tsx). */
-export const NOT_FOUND = "Nothing stands here.";
-
-/**
- * The scroll position once scrolling has stopped.
- * The browser's smooth wheel scroll continues after the last wheel event, so a fixed wait can sample a position that is still changing, while the position the page saves is the final one.
- */
-export async function settledScrollY(page: Page): Promise<number> {
-  let last = Number.NaN;
-  await expect
-    .poll(
-      async () => {
-        const y = await page.evaluate(() => window.scrollY);
-        const still = y === last;
-        last = y;
-        return still;
-      },
-      { timeout: 5000 },
-    )
-    .toBe(true);
-  return last;
-}
-
-/** A page's h1, which receives focus after a route change. */
+/** A page's h1, which receives the focus when the page changes. */
 export const heading = (page: Page, name: string | RegExp) =>
   page.getByRole("heading", { level: 1, name });
 
-/** The home page's music section, found by its heading. */
-export const musicSection = (page: Page) =>
-  page
-    .locator("section")
-    .filter({ has: page.getByRole("heading", { level: 2, name: "Music" }) });
+/** A work's row in the list. */
+export const row = (page: Page, slug: string) =>
+  page.locator(`[data-home] a[href="/works/${slug}"]`);
+export const backLink = (page: Page) =>
+  page.getByRole("link", { name: "Back to the collection" });
+
+/** One page, nothing in the air, nothing left on anything that flew. */
+export async function atRest(page: Page) {
+  await expect(page.locator("[data-layer]")).toHaveCount(1);
+  await expect(page.locator(":popover-open")).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page
+        .locator("[data-cover], [data-camera], [data-body], [data-words]")
+        .evaluateAll((all) =>
+          all
+            .map((el) => (el as HTMLElement).style.cssText)
+            .filter((css) => css !== ""),
+        ),
+    )
+    .toEqual([]);
+}
+
+/** A finger, as pointer events: every engine takes them. Tells where `watch` was after each frame. */
+export const drag = (page: Page, path: [number, number][], watch: string) =>
+  page.evaluate(
+    async ({ path, watch }) => {
+      const send = (type: string, [clientX, clientY]: [number, number]) =>
+        document.elementFromPoint(clientX, clientY)?.dispatchEvent(
+          new PointerEvent(type, {
+            pointerType: "touch",
+            isPrimary: true,
+            pointerId: 7,
+            bubbles: true,
+            clientX,
+            clientY,
+          }),
+        );
+      const at = () => {
+        const r = document.querySelector(watch)?.getBoundingClientRect();
+        return { x: r?.left ?? 0, y: r?.top ?? 0 };
+      };
+      const seen: ReturnType<typeof at>[] = [];
+      const start = path[0] ?? [0, 0];
+      send("pointerdown", start);
+      for (const point of path.slice(1)) {
+        await new Promise(requestAnimationFrame);
+        send("pointermove", point);
+        seen.push(at());
+      }
+      send("pointerup", path.at(-1) ?? start);
+      return seen;
+    },
+    { path, watch },
+  );

@@ -2,7 +2,7 @@
  * Parses the collection's three Markdown files (README.md, docs/reviews.md and docs/why.md) into plain data.
  * The site shows their text verbatim and adds none of its own, so this module never changes a word; it only locates each part.
  *
- * Runs at build time (see ./plugin.ts): the parser is not shipped to the browser.
+ * Runs at build time: the parser is not shipped to the browser.
  */
 import type {
   Heading,
@@ -21,7 +21,7 @@ import type {
   WhyData,
   WhyPoint,
   WhySection,
-} from "../data/types.ts";
+} from "./types.ts";
 
 export interface MediumGroup {
   medium: string;

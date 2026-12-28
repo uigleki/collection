@@ -15,10 +15,20 @@ Perfect Collection — works that enrich rather than diminish.
 - Unit tests: `pnpm run test [file]`
 - E2E tests: `pnpm run test:e2e [spec] [--project chromium]`
 - After changing any `art` in `src/content/catalog.ts`: `pnpm node scripts/fetch-covers.ts`
+- After adding a song or changing a seed in `src/content/song-colors.json`: `pnpm node scripts/song-colors.ts`
+
+## Structure
+
+- `src/content/` — what the pages say: parses the Markdown, and holds what Markdown cannot.
+- `src/site/` — makes the pages and every other file; runs at build time only.
+- `src/client/` — what runs in the browser.
+- `src/styles/` — the style sheets, inlined into every page.
 
 ## Gotchas
 
 - When the unit tests report a CJK character missing from the fonts, regenerate the font subsets: `pnpm run fonts:cjk`.
+- `src/site/plugin.ts` serves the pages in development and emits them in a build; there is no `index.html`.
+- `?gl` in a page's address draws the ground without a GPU, and `?gl=page` draws it outside its worker, so that a test can read it.
 
 ## Git
 

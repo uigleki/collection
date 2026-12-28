@@ -1,13 +1,11 @@
 /**
- * Builds minimal self-hosted CJK font subsets, so the collection's Chinese and Japanese text renders in the same PingFang-grade gothic on every device (not only Apple or Noto machines) instead of an OS-dependent fallback.
+ * Builds the CJK fonts the site is made from, so Chinese and Japanese text has the same letterforms on every device instead of those of whatever font it has.
  *
- * Two faces are built from the same glyph set, because Han unification means one codepoint (e.g. 直, 骨, 今) has different correct shapes in Chinese and Japanese.
- * The site shows titles in their original language, so a Japanese title must not render in Simplified-Chinese letterforms:
- *   - CollectionCJK    ← Noto Sans CJK SC  (default; Chinese text: song titles)
- *   - CollectionCJK-JP ← Noto Sans CJK JP  (served to :lang(ja) nodes — titles)
+ * One code point can have different correct shapes in Chinese and in Japanese (直, 骨, 今), so there is a font for each:
+ *   - Noto Sans CJK SC, for Chinese and wherever no language is stated
+ *   - Noto Sans CJK JP, for :lang(ja); its light weight draws the works' titles
  *
- * Only glyphs used on the site are kept (collected from src/ and the Markdown each time the script runs), so each output is a few dozen KB.
- * A glyph the subset lacks falls back to the system CJK fonts per glyph, so no character renders as a missing-glyph box.
+ * Only the characters in the Markdown files are kept. The build cuts the fonts down once more, to what each of them draws (src/site/fonts.ts).
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -20,7 +18,6 @@ const OUT_DIR = resolve(ROOT, "src/assets/fonts");
 
 const BASE = "https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/OTF";
 
-// Both faces cover kana + all Han; they differ only in regional glyph shape.
 const FACES = [
   {
     label: "SC",
@@ -32,10 +29,15 @@ const FACES = [
     source: `${BASE}/Japanese/NotoSansCJKjp-Regular.otf`,
     out: "noto-sans-cjk-jp-subset.woff2",
   },
+  {
+    label: "JP Light",
+    source: `${BASE}/Japanese/NotoSansCJKjp-Light.otf`,
+    out: "noto-sans-cjk-jp-light-subset.woff2",
+  },
 ] as const;
 
-// The OpenType features src/styles/index.css uses: palt on CJK headings, halt for text-spacing-trim, kern by default.
-// Each kept feature adds its alternate glyphs to the files, so only these are kept; a feature the stylesheet starts using has to be added here.
+// text-spacing-trim needs halt; kern is on by default.
+// Each kept feature adds its alternate glyphs to the files, so only these are kept; a feature the style sheets start using has to be added here and in src/site/fonts.ts.
 const FEATURES = ["halt", "kern", "palt"];
 
 async function collectGlyphs(): Promise<string> {
@@ -65,7 +67,7 @@ async function main() {
   const glyphs = await collectGlyphs();
   console.log(`Collecting glyphs → ${[...glyphs].length} unique codepoints`);
   await mkdir(OUT_DIR, { recursive: true });
-  // Each face is a ~16 MB download, and the two share only the glyph set above, so they are built in parallel.
+  // Each face is a ~16 MB download, and they share only the glyph set above, so they are built in parallel.
   await Promise.all(FACES.map((face) => build(glyphs, face)));
 }
 
