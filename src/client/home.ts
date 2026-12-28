@@ -227,7 +227,8 @@ export function meet(layer: HTMLElement): Home | null {
     // A row of titles moves to show the one the keyboard is on, so this comes before anything is measured.
     focus(own);
     const down = scrollY;
-    if (down <= left) return;
+    // The reader is up there already.
+    if (down <= left) return wake();
     const link = row && linkTo(row);
     const seen = row?.getBoundingClientRect();
     const along =

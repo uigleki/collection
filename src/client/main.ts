@@ -2,7 +2,7 @@ import { arrived, controls } from "./controls.ts";
 import { ground } from "./ground.ts";
 import { type Home, meet } from "./home.ts";
 import { start } from "./pages.ts";
-import { currentLayer } from "./screen.ts";
+import { currentLayer, lessMotion } from "./screen.ts";
 
 let home: Home | null = null;
 const workOf = (layer: HTMLElement | null) =>
@@ -36,6 +36,8 @@ controls((on) => {
   ground.pause(on);
   home?.pause(on);
 });
+// The rows, the ground and the list are made for motion or for none.
+lessMotion.addEventListener("change", () => location.reload());
 document.documentElement.dataset.ready = "";
 // For a tap that came before this (head.js).
 dispatchEvent(new Event("ready"));

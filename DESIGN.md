@@ -44,7 +44,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - What goes across is a little behind what goes up or down, so a way is a slight bow.
 - Only transform and opacity move, and the compositor moves them.
 - What moves without being asked to, the rows of songs and the ground, can be paused on every page, in the same place, and the choice is remembered.
-- With reduced motion everything is in its place at once.
+- With reduced motion everything is in its place at once, also when it is asked for while the page is open.
 
 ## Pages
 
@@ -53,7 +53,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - Between the list and a work's page the cover and the words under it travel as one, and the list moves with them as a camera would.
 - A work can be pulled down to go back, and swiped to the next one; Escape and the arrow keys do the same.
 - The page a visitor returns to is where they left it, or where the work they ended at stands.
-- Between the overview and the list the keyboard's focus goes along with what flies, there and back.
+- Between the overview and the list the keyboard's focus goes along with what flies, there and back; back from a work it is on that work in the list.
 - Nothing lies over text that is being read: on a phone the way back leaves while the reader goes on, and returns as they turn back.
 - What can be pressed says so before it is pressed: a cover rises, a line is underlined.
 
@@ -69,4 +69,5 @@ The site should meet the three criteria the collection applies to works (docs/wh
 
 - No framework: the browser does what one would be used for.
 - Baseline widely available features need no fallback; newer ones, like the Navigation API, have the browser's ordinary behavior as theirs.
+  There, too, the way back from a work leads to its place in the list.
 - The site has no loaders, sound, cookies or trackers, and loads nothing from elsewhere.

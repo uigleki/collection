@@ -1,7 +1,7 @@
 /** What every part of the script needs to know about the page and the reader's place on it. */
 
-export const reduced = () =>
-  matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
+export const reduced = () => lessMotion.matches;
 
 /** The page the reader is on: the other one, if any, is on its way out. */
 export const currentLayer = () =>

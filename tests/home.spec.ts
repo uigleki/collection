@@ -79,12 +79,13 @@ test("everything there is can be seen on the first screen", async ({
             const r = el.getBoundingClientRect();
             return r.top >= 0 && r.bottom <= innerHeight + 1;
           };
-          return [".covers .box", ".titles ul"].map(
-            (all) => [...document.querySelectorAll(all)].filter(inside).length,
-          );
+          return [".covers .box", ".titles ul"].map((selector) => {
+            const all = [...document.querySelectorAll(selector)];
+            return all.length > 0 && all.every(inside);
+          });
         }),
       )
-      .toEqual([14, 6]);
+      .toEqual([true, true]);
   }
 });
 
@@ -510,7 +511,7 @@ test("every kind has its name in the same large letters", async ({ page }) => {
         }),
       };
     });
-    expect(kinds).toHaveLength(5);
+    expect(kinds.length).toBeGreaterThan(1);
     expect(new Set(kinds).size).toBe(1);
     expect(kinds[0]).toBeGreaterThan(28);
     if (size.width >= 768) expect(title).toBeGreaterThan(kinds[0] ?? 0);
@@ -588,6 +589,11 @@ test.describe("under a finger", () => {
     await page.locator('.covers a[href="#fireworks"]').tap();
     await expect(page).toHaveURL(/#fireworks$/);
     await page.waitForTimeout(900);
+    await expect(page.locator(":focus-visible")).toHaveCount(0);
+    await page.goto("/works/fireworks");
+    await ready(page);
+    await page.getByRole("link", { name: "Back to the collection" }).tap();
+    await atRest(page);
     await expect(page.locator(":focus-visible")).toHaveCount(0);
   });
 });

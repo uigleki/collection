@@ -36,7 +36,7 @@ test.describe("one page becomes another", () => {
     await atRest(page);
     expect(await page.evaluate(() => scrollY)).toBe(0);
     await backLink(page).click();
-    await expect(heading(page, COLLECTION)).toBeFocused();
+    await expect(row(page, "nisemonogatari")).toBeFocused();
     await atRest(page);
     await expect(page).toHaveURL(/:\d+\/$/);
     expect(Math.abs((await where()) - before)).toBeLessThan(2);
@@ -114,7 +114,7 @@ test.describe("one page becomes another", () => {
     await page.reload();
     await ready(page);
     await backLink(page).click();
-    await expect(heading(page, COLLECTION)).toBeFocused();
+    await expect(row(page, "fireworks")).toBeFocused();
     await atRest(page);
     expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(2);
   });
@@ -289,7 +289,7 @@ test.describe("one page becomes another", () => {
     await page.goto("/works/astlibra");
     await ready(page);
     await backLink(page).click();
-    await expect(heading(page, COLLECTION)).toBeFocused();
+    await expect(row(page, "astlibra")).toBeFocused();
     await atRest(page);
     await expect(row(page, "astlibra")).toBeInViewport();
   });

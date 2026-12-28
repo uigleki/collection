@@ -52,6 +52,7 @@ try {
   };
   addEventListener("pageswap", (e) => name(e, e.activation?.entry.url));
   addEventListener("pagereveal", (e) =>
-    name(e, window.navigation?.activation?.from?.url),
+    // Without a Navigation API to tell where the reader comes from, the referrer does.
+    name(e, window.navigation?.activation?.from?.url ?? document.referrer),
   );
 }

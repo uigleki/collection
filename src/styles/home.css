@@ -212,7 +212,26 @@
   padding-top: 1.6rem;
 }
 .songs li {
+  position: relative;
   padding-bottom: 2.1rem;
+}
+.song {
+  position: relative;
+}
+.song .title {
+  color: var(--own, inherit);
+}
+/* A row of it on its way (letters.ts). Its color comes and goes with it. */
+.flying {
+  position: absolute;
+  visibility: visible;
+  white-space: pre;
+}
+.flying .title {
+  transition: color 0.3s;
+}
+.flying:not([data-colored]) .title {
+  color: var(--ink);
 }
 /* The names of the kinds. */
 .list h2 {
@@ -232,27 +251,21 @@
 .works li:first-child {
   margin-top: 2.5rem;
 }
+/* The space under a song belongs to its row, but the frame around the song must not run through the next one. */
+.songs li:focus-visible {
+  outline: none;
+}
+.songs li:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 2.1rem;
+  outline: 2px solid;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
 /* What has not been seen yet is not there yet (arrivals.ts). */
 .list[data-live] li:not([data-seen]) {
   opacity: 0;
-}
-.song {
-  position: relative;
-}
-.song .title {
-  color: var(--own, inherit);
-}
-/* A row of it on its way (letters.ts). Its color comes and goes with it. */
-.flying {
-  position: absolute;
-  visibility: visible;
-  white-space: pre;
-}
-.flying .title {
-  transition: color 0.3s;
-}
-.flying:not([data-colored]) .title {
-  color: var(--ink);
 }
 .songs em {
   display: block;
