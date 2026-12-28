@@ -203,6 +203,13 @@ export function meet(layer: HTMLElement): Home | null {
     if (travel.turn(0)) return jumped(left);
     travel.stop();
     drift(false);
+    // The keyboard goes on from where the reader is. A row of titles moves to show the one it is on, so this comes before anything is measured.
+    if (row)
+      overview
+        .querySelector<HTMLElement>(
+          `a[href="#${row.id}"]:not([tabindex="-1"])`,
+        )
+        ?.focus({ preventScroll: true });
     const down = scrollY;
     if (down <= left) return;
     const link = row && linkTo(row);
@@ -401,7 +408,7 @@ export function meet(layer: HTMLElement): Home | null {
       });
     else history.pushState(null, "", link.hash);
     toList(row);
-    row.querySelector<HTMLElement>("a")?.focus({ preventScroll: true });
+    (row.querySelector("a") ?? row).focus({ preventScroll: true });
   });
   addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || currentLayer() !== layer) return;

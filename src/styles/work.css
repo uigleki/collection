@@ -20,6 +20,9 @@
   font-feature-settings: "palt";
   word-break: auto-phrase;
 }
+.phrase {
+  white-space: nowrap;
+}
 .words :lang(ja),
 .words :lang(zh-Hans) {
   letter-spacing: 0;
@@ -88,18 +91,21 @@ html:has([data-slide]) {
   line-height: 1.65;
 }
 .review aside {
-  margin-top: 2.5rem;
+  margin-top: 2.75rem;
 }
+/* It stands over the points, so it is larger than their labels. */
 .review aside h2 {
-  margin-bottom: 0.9rem;
-  font-size: 1.08rem;
-  font-weight: 400;
+  margin-bottom: 1rem;
+  font-size: 1.4rem;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
 }
 .steps {
   display: flex;
   justify-content: space-between;
   gap: 1.5rem;
   margin-top: 3.5rem;
+  text-wrap: balance;
 }
 .steps .next {
   margin-left: auto;
@@ -107,10 +113,19 @@ html:has([data-slide]) {
 }
 .steps small {
   display: block;
+  margin-bottom: 0.2rem;
   font-size: 0.95rem;
+  color: var(--quiet);
 }
-.steps a[data-pressed] {
-  opacity: 0.55;
+.steps span {
+  font-size: 1.3rem;
+  font-weight: 300;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.steps :lang(ja) {
+  letter-spacing: 0;
+  word-break: auto-phrase;
 }
 @media (width >= 48rem) {
   .words {

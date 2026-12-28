@@ -136,6 +136,32 @@ test.describe("one page becomes another", () => {
     }
   });
 
+  test("on a phone the way back makes room for the text while the reader goes on", async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await page.goto("/why");
+    await ready(page);
+    const shown = () =>
+      backLink(page).evaluate((el) => Number(getComputedStyle(el).opacity));
+    const scroll = (by: number) =>
+      page.evaluate(async (by) => {
+        for (let i = 0; i < 10; i++) {
+          scrollBy(0, by);
+          await new Promise(requestAnimationFrame);
+        }
+      }, by);
+    expect(await shown()).toBe(1);
+    await scroll(60);
+    await expect.poll(shown).toBe(0);
+    await scroll(-20);
+    await expect.poll(shown).toBe(1);
+    await scroll(60);
+    await expect.poll(shown).toBe(0);
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await expect.poll(shown).toBe(1);
+  });
+
   test("turned to another width on a work's page, home still shows that work", async ({
     page,
   }) => {

@@ -70,14 +70,39 @@ function themes() {
   });
 }
 
+/**
+ * On a phone the way back lies over the text, so it makes room while the reader goes on, and is there again as soon as they turn back or have come to the end.
+ */
+function reading() {
+  let last = scrollY;
+  const look = () => {
+    const end = root.scrollHeight - innerHeight;
+    // A page that is pulled past its end springs back, and nobody turned back.
+    const y = Math.min(scrollY, end);
+    if (y > 40 && y < end - 1 && Math.abs(y - last) < 6) return;
+    if (y <= 40) delete root.dataset.reading;
+    else root.dataset.reading = y > last && y < end - 1 ? "on" : "back";
+    last = y;
+  };
+  addEventListener("scroll", look, { passive: true });
+}
+
+/** Tells a screen reader whether what the button pauses is paused. */
+export function tellPaused(page: ParentNode) {
+  for (const button of page.querySelectorAll("[data-motion]"))
+    button.setAttribute("aria-pressed", String("paused" in root.dataset));
+}
+
 /** `pause` stops and starts what moves without being asked to. */
 export function controls(pause: (on: boolean) => void) {
   presses();
   themes();
+  reading();
   addEventListener("click", (e) => {
     if (!(e.target as Element).closest("[data-motion]")) return;
     const on = root.toggleAttribute("data-paused");
     keep("motion", on ? "off" : null);
+    tellPaused(document);
     pause(on);
   });
   addEventListener("keydown", (e) => {

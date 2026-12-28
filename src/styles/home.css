@@ -31,29 +31,9 @@
   min-height: 34rem;
   overflow: clip;
 }
-/* What moves by itself can be stopped where it moves. */
-.controls {
-  position: absolute;
-  top: max(0.5rem, env(safe-area-inset-top));
-  right: calc(var(--left) - 0.75rem);
-  display: flex;
-  color: var(--quiet);
-}
-:root:not([data-paused]) .play,
-[data-paused] .pause {
-  display: none;
-}
-@media (scripting: none) {
-  .controls {
-    display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-motion] {
-    display: none;
-  }
-}
 .first {
+  /* As wide as what the covers are placed by, whether there is a scrollbar or not. */
+  width: 100vw;
   padding: clamp(3rem, 9svh, 6rem) var(--left) 0;
 }
 .first h1 {

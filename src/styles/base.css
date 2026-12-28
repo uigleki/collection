@@ -167,8 +167,49 @@ dd {
   z-index: 5;
   background: color-mix(in oklab, var(--paper) 72%, transparent);
 }
+/* It is easily read over text, which can be under it once the page is scrolled. */
+[data-reading] .back {
+  background: color-mix(in oklab, var(--paper) 94%, transparent);
+}
+@media (width < 48rem) {
+  .back {
+    transition:
+      scale 0.4s cubic-bezier(0.22, 1.3, 0.36, 1),
+      background-color 0.2s,
+      translate 0.3s var(--ease),
+      opacity 0.2s;
+  }
+  [data-reading="on"] .back:not(:focus-visible) {
+    translate: 0 -5rem;
+    opacity: 0;
+  }
+}
+/* What moves by itself can be stopped where it moves: on every page, and always in the same place. */
+.controls {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  /* The circle ends where the covers do. They are placed by the width with a scrollbar, whether there is one or not. */
+  right: calc(100% - 100vw + var(--left) - 1rem);
+  z-index: 4;
+  display: flex;
+  color: var(--quiet);
+}
+:root:not([data-paused]) .play,
+[data-paused] .pause {
+  display: none;
+}
+@media (scripting: none) {
+  .controls {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-motion] {
+    display: none;
+  }
+}
 /* Two of them would lie over each other while one work follows the other. */
-[data-still][data-out] .back {
+[data-still][data-out] :is(.back, .controls) {
   visibility: hidden;
 }
 .back svg {
@@ -188,17 +229,28 @@ dd {
   transition-duration: 0.06s;
 }
 /* A line that can be followed. */
-.link {
+.link,
+.titles .title,
+.steps span {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.3em;
   text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
   transition: text-decoration-color 0.2s;
 }
+.titles .title,
+.steps span {
+  text-decoration-color: transparent;
+}
 @media (hover: hover) {
-  .link:hover {
+  .link:hover,
+  .titles a:hover .title,
+  .steps a:hover span {
     text-decoration-color: currentColor;
   }
+}
+:is(.link, .titles a, .steps a)[data-pressed] {
+  opacity: 0.55;
 }
 
 /* A cover fills its place, and nothing about its place moves when it travels. */

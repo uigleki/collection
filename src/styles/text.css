@@ -60,7 +60,7 @@
 .text header + section {
   margin-top: 2.75rem;
 }
-.outro {
+.text .outro {
   margin-top: 2.25rem;
 }
 .text section + .closing {
