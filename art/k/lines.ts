@@ -1,13 +1,31 @@
 /**
  * The songs' lines. They cross the screen as comments cross a video: many at once, high and low, near and far, each at its own speed. When the reader comes to a song, its line leaves the others, flies up and folds in under the song's name; scrolling back sends it back among them.
  *
- * The lines to come stay at the foot of the screen, below everything that has been read, so that they never lie over it. `.air` sticks there by itself. As a line has to be in two places, it has two bodies: one in the air, which belongs to the screen, and one in the list, which belongs to the page.
+ * There is one sheet of them. It comes up under the heading and fills the screen; as the list grows down from the heading, the sheet goes out like a tide, until only its uppermost lanes still show at the foot of the screen. The lines of the next songs are always in those. So nothing ever lies over what has been read, and every line has a short way up.
+ *
+ * As a line has to be in two places, it has two bodies: one in the air, which belongs to the screen (`.air` sticks there by itself), and one in the list, which belongs to the page.
  */
 import { Body, origin, type Pace, type Pose, spring, view } from "./body.ts";
 import { Lane } from "./lane.ts";
 
 type Goal = "none" | "air" | "place";
-interface Line {
+/** Something in the sheet, as it is on the screen. */
+interface Seen {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** It makes way for one that flies past: 1, or less. */
+  dim: number;
+}
+interface Other extends Seen {
+  el: HTMLElement;
+  lane: Lane;
+  slot: number;
+  high: number;
+  clear: number;
+}
+interface Line extends Seen {
   i: number;
   /** In the list. */
   el: HTMLElement;
@@ -45,22 +63,25 @@ const OUT: Pace = [spring(0.52), spring(0.72), spring(0.7), spring(0.6)];
 /** Fold is counted to a hundred. */
 const FLAT = 100;
 /** Near and far: how large the lines of a lane are, from the top. What is near is large, clear and fast. */
-const OPENING = [1.05, 0.74, 1.75, 0.82, 1.25, 0.7, 0.96, 1.5, 0.78];
-const WAITING = [0.95, 1.4, 0.74, 1.12, 0.7, 1.6, 0.84, 1];
-/** A song is come to when its line is this far down the screen. */
-const LINE = 0.5;
-/** From here down is for the lines to come; both as parts of the screen. */
-const FROM = 0.665;
-const TO = 0.985;
-/** The top of the air, as in the styles. */
-const TOP = 0.25;
+const NEXT = [0.86, 1.3, 0.8, 1.05, 0.92, 1.4, 0.8];
+const REST = [1.75, 0.84, 1.15, 0.78, 1.45, 0.92, 0.8, 1.6, 0.86, 1.08];
+/** The sheet, as parts of the screen: its upper edge when it is in and when it is out, and where the screen ends for it. The first is the top of the air, as in the styles. */
+const TOP = 0.36;
+const LOW = 0.775;
+const END = 0.985;
+/** How far the reader scrolls while it goes out. */
+const OUTGOING = 0.85;
+/** Between the heading and the first lane. */
+const EDGE = 14;
+/** Between a line in the list and the sheet. */
+const CLEAR = 30;
 /** Between two words, in ems. */
 const SPACE = 0.26;
 /** Between two lines in one lane. */
 const APART = 70;
 
 const clearness = (size: number) =>
-  Math.min(0.95, 0.42 + Math.max(0, size - 0.7) * 0.62);
+  Math.min(0.95, 0.5 + Math.max(0, size - 0.78) * 0.62);
 const pace = (size: number, l: number) => -(32 + 48 * size + ((l * 7) % 5) * 5);
 const scatter = (i: number) => (i * 0.618034) % 1;
 const smooth = (from: number, to: number, x: number) => {
@@ -109,36 +130,30 @@ function rows(el: HTMLElement) {
 export class Lines {
   readonly #root: HTMLElement;
   readonly #air: HTMLElement;
-  readonly #open: HTMLElement;
   #all: Line[] = [];
   #lanes: Lane[] = [];
-  /** The opening: more lines, which scroll away with the page. */
-  #first: {
-    el: HTMLElement;
-    lane: Lane;
-    slot: number;
-    y: number;
-    w: number;
-  }[] = [];
+  /** The rest of the sheet: lines from the far end of the list, to which the reader will not come for a while. */
+  #others: Other[] = [];
   #many = 0;
   #high = 0;
   #from = 0;
   #till = 0;
   #bottom = 0;
+  #tall = 30;
 
-  constructor(root: HTMLElement, air: HTMLElement, open: HTMLElement) {
+  constructor(root: HTMLElement, air: HTMLElement) {
     this.#root = root;
     this.#air = air;
-    this.#open = open;
   }
   measure() {
     const width = document.documentElement.clientWidth;
     // The styles' screen: a phone's address bar comes and goes, and this must not.
     const high = this.#air.offsetHeight / (1 - TOP);
     this.#high = high;
-    this.#from = origin(this.#open)[1];
     const box = this.#air.parentElement as HTMLElement;
-    this.#bottom = origin(box)[1] + box.offsetHeight;
+    const top = origin(box)[1];
+    this.#from = origin(this.#root)[1];
+    this.#bottom = top + box.offsetHeight;
     this.#till = this.#bottom - this.#air.offsetHeight;
 
     const ems = [...this.#root.querySelectorAll<HTMLElement>("[data-mover]")];
@@ -162,6 +177,7 @@ export class Lines {
       getComputedStyle(ems[0] ?? this.#air).fontSize,
     );
     const tall = made[0]?.[0]?.spans[0]?.offsetHeight ?? 30;
+    this.#tall = tall;
     const long = made.map(([own]) =>
       (own?.spans ?? []).reduce(
         (sum, span) => sum + span.offsetWidth + type * SPACE,
@@ -169,20 +185,14 @@ export class Lines {
       ),
     );
 
-    const lanes = lanesIn((TO - FROM) * high, WAITING, tall);
+    const lanes = lanesIn((END - LOW) * high, NEXT, tall);
     const n = lanes.length;
     this.#many = n * 2;
-    // The next to go is now here, now there. Only the last ones wait highest, clear of what comes after the list.
-    const rest = lanes.map((_, l) => l).filter((l) => l > 2);
-    const order = [
-      ...rest.filter((l) => l % 2),
-      ...rest.filter((l) => l % 2 === 0).reverse(),
-      ...[2, 1, 0].filter((l) => l < n),
-    ];
+    // One after the other from below, so that the last ones wait highest, clear of what comes after the list.
     const seat = (i: number) => {
       const back = ems.length - 1 - i;
       return {
-        l: order[n - 1 - (back % n)] as number,
+        l: back % n,
         slot: Math.floor(back / n) % 2,
       };
     };
@@ -227,14 +237,18 @@ export class Lines {
         round: 0,
         shown: 0,
         near: 0,
-        high: (FROM - TOP) * high + y,
+        high: y + EDGE,
+        x: 0,
+        y: 0,
+        w: 0,
+        dim: 1,
         size,
         px,
         py,
         fold: -1,
       };
     });
-    this.#opening(ems, long, tall, type, width, high);
+    this.#more(ems, long, tall, type, width, high);
   }
   /** Two to a lane, and never one over the other. */
   #lane(l: number, size: number, longest: number, width: number, x?: number) {
@@ -245,8 +259,7 @@ export class Lines {
       half * 2,
     );
   }
-  /** Lines from the far end of the list: the reader will not come to them for a while. */
-  #opening(
+  #more(
     ems: HTMLElement[],
     long: number[],
     tall: number,
@@ -254,32 +267,48 @@ export class Lines {
     width: number,
     high: number,
   ) {
-    this.#open.replaceChildren();
-    this.#first = lanesIn((FROM - TOP) * high - 16, OPENING, tall).flatMap(
-      ({ size, y }, l) => {
-        const two = [0, 1].map((slot) => {
-          const i = ems.length - 1 - ((l * 2 + slot) % ems.length);
-          return {
-            slot,
-            from: ems[i] as HTMLElement,
-            w: (long[i] ?? 0) * size,
-          };
-        });
-        const longest = Math.max(...two.map(({ w }) => w));
-        const lane = this.#lane(l + 5, size, longest, width);
-        return two.map(({ slot, from, w }) => {
-          const el = document.createElement("em");
-          el.textContent = from.textContent;
-          el.lang = from.lang;
-          el.style.fontSize = `${size * type}px`;
-          el.style.opacity = clearness(size).toFixed(2);
-          this.#open.append(el);
-          return { el, lane, slot, y: y + 16, w };
-        });
-      },
-    );
+    const from = (END - LOW) * high + 6;
+    const room = (END - TOP) * high - from - EDGE;
+    this.#others = lanesIn(room, REST, tall).flatMap(({ size, y }, l) => {
+      const two = [0, 1].map((slot) => {
+        const i = ems.length - 1 - ((l * 2 + slot) % ems.length);
+        return { slot, from: ems[i] as HTMLElement, w: (long[i] ?? 0) * size };
+      });
+      const longest = Math.max(...two.map(({ w }) => w));
+      const lane = this.#lane(l + 5, size, longest, width);
+      return two.map(({ slot, from: line, w }) => {
+        const el = document.createElement("em");
+        el.textContent = line.textContent;
+        el.lang = line.lang;
+        el.style.fontSize = `${size * type}px`;
+        this.#air.append(el);
+        return {
+          el,
+          lane,
+          slot,
+          high: from + y + EDGE,
+          clear: clearness(size),
+          x: 0,
+          y: 0,
+          w,
+          h: tall * size,
+          dim: 1,
+        };
+      });
+    });
   }
 
+  /** How far the sheet has gone out, from 0 to 1, when the page is at `y`. */
+  #out(y: number) {
+    return smooth(0, OUTGOING * this.#high, y + TOP * this.#high - this.#from);
+  }
+  /** The upper edge of the sheet on the page. */
+  #edge(y: number) {
+    const high = this.#high;
+    return (
+      Math.max(this.#from, y + TOP * high) + this.#out(y) * (LOW - TOP) * high
+    );
+  }
   /** Where the air is on the page: it comes up with it, then it stays, and at the end it goes. */
   get #top() {
     return Math.max(
@@ -291,10 +320,13 @@ export class Lines {
   #base(l: { lane: Lane; slot: number }) {
     return l.lane.x + (l.slot * l.lane.length) / 2;
   }
+  get #sunk() {
+    return this.#out(view.y) * (LOW - TOP) * this.#high;
+  }
   #inAir(l: Line): Pose {
     return [
       this.#base(l) + l.round * l.lane.length,
-      l.high,
+      l.high + this.#sunk,
       l.size,
       this.#flat(l),
     ];
@@ -315,11 +347,14 @@ export class Lines {
   }
   #assign() {
     const { y, speed } = view;
-    const line =
-      this.#high * LINE + Math.max(0, Math.min(speed, 9000) - 900) * 0.22;
+    // At speed they set out before they can be seen. A song is come to when there is room for it above the sheet.
+    const edge = this.#edge(
+      y + Math.max(0, Math.min(speed, 9000) - 900) * 0.22,
+    );
     let next = 0;
     for (const l of this.#all) {
-      if (l.py - y >= line + (l.goal === "place" ? 50 : 0)) break;
+      const ends = l.py + l.h + CLEAR;
+      if (ends >= edge + (l.goal === "place" ? 24 : 0)) break;
       next = l.i + 1;
     }
     for (const l of this.#all) {
@@ -338,7 +373,7 @@ export class Lines {
       // It comes in from the right, as every one of them does.
       l.shown = 1;
       body.put(
-        [view.width + 30, l.high, l.size, this.#flat(l)],
+        [view.width + 30, l.high + this.#sunk, l.size, this.#flat(l)],
         [l.lane.v, 0, 0, 0],
       );
       if (goal === "air") {
@@ -379,13 +414,6 @@ export class Lines {
     if (!this.seen) return false;
     for (const lane of this.#lanes) lane.step(dt);
     this.#assign();
-    for (const one of this.#first) {
-      const { el, lane, slot, y, w } = one;
-      if (!slot) lane.step(dt);
-      const x = this.#base(one);
-      const at = x + lane.round(x, w + 20) * lane.length;
-      el.style.transform = `translate3d(${at.toFixed(2)}px, ${y.toFixed(1)}px, 0)`;
-    }
     const less = Math.exp(-dt / 0.13);
     for (const l of this.#all) {
       const want = l.goal === "none" ? 0 : 1;
@@ -404,16 +432,82 @@ export class Lines {
         )
           this.#settle(l);
       }
-      this.#show(l);
+    }
+    this.#makeWay(dt);
+    for (const l of this.#all) this.#show(l);
+    for (const o of this.#others) {
+      const { el, x, y, h, dim, clear } = o;
+      // What has gone out is below the screen.
+      const gone = y > view.height + 10 || y + h < -10;
+      el.style.visibility = gone ? "" : "visible";
+      if (gone) continue;
+      el.style.opacity = (clear * dim * this.#pale).toFixed(3);
+      el.style.transform = `translate3d(${x.toFixed(2)}px, ${(y + view.y - this.#top).toFixed(2)}px, 0)`;
     }
     return true;
+  }
+  /** Out, it is quieter: there is something to read. */
+  get #pale() {
+    return 1 - 0.22 * this.#out(view.y);
+  }
+  /** Where everything in the sheet is on the screen, and who has to step back for one that flies past. */
+  #makeWay(dt: number) {
+    const top = this.#top - view.y;
+    const sunk = this.#sunk;
+    const flying: { of: Line; x: number; y: number; w: number; h: number }[] =
+      [];
+    for (const [n, o] of this.#others.entries()) {
+      if (n % 2 === 0) o.lane.step(dt);
+      const x = this.#base(o);
+      o.x = x + o.lane.round(x, o.w + 20) * o.lane.length;
+      o.y = top + o.high + sunk;
+    }
+    for (const l of this.#all) {
+      const [x, y, s, fold] = l.body.at;
+      l.x = x;
+      l.y = y + (l.aloft ? top : -view.y);
+      l.w = l.long * s * (1 - (0.45 * (this.#flat(l) - fold)) / FLAT);
+      // Back in its lane it is one of them, though it may still have some way to go along it.
+      if (l.rest || (l.aloft && Math.abs(y - l.high - sunk) < 10)) continue;
+      const folded = this.#flat(l) - fold > 25;
+      const h = this.#tall * s * (folded ? 2 : 1);
+      const [vx, vy] = l.body.v;
+      // Now, and in a moment.
+      for (const t of [0, 0.09])
+        flying.push({
+          of: l,
+          x: l.x + vx * t,
+          y: l.y + (vy - (l.aloft ? 0 : view.speed)) * t,
+          w: l.w,
+          h,
+        });
+    }
+    const less = Math.exp(-dt / 0.07);
+    const back = Math.exp(-dt / 0.2);
+    const step = (one: Seen, h: number, least: number) => {
+      const near = flying.some(
+        (f) =>
+          f.of !== one &&
+          f.x < one.x + one.w + 12 &&
+          f.x + f.w > one.x - 12 &&
+          f.y < one.y + h &&
+          f.y + f.h > one.y,
+      );
+      const want = near ? least : 1;
+      one.dim = want + (one.dim - want) * (near ? less : back);
+    };
+    for (const o of this.#others) step(o, o.h, 0.08);
+    for (const l of this.#all)
+      if (l.aloft) step(l, this.#tall * l.size, l.rest ? 0.08 : 0.3);
+      else l.dim = 1 + (l.dim - 1) * less;
   }
   #show(l: Line) {
     const [x, y, s, fold] = l.body.at;
     const { el, twin, row } = l;
     row.toggleAttribute("data-on", l.goal === "place");
     // The nearer its place, the clearer.
-    const clear = l.shown * (1 + (clearness(l.size) - 1) * (1 - l.near));
+    const far = clearness(l.size) * this.#pale * l.dim;
+    const clear = l.shown * (1 + (far - 1) * (1 - l.near));
     if (l.aloft) {
       el.style.opacity = "0";
       el.style.zIndex = "";
@@ -465,7 +559,7 @@ export class Lines {
     const l = this.#all.find((one) => one.twin.contains(target));
     if (l) return l.goal === "air" && l.rest ? l.lane.handle : null;
     return (
-      this.#first.find(({ el }) => el.contains(target))?.lane.handle ?? null
+      this.#others.find(({ el }) => el.contains(target))?.lane.handle ?? null
     );
   }
 }

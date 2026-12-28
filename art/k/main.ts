@@ -96,17 +96,16 @@ let home: Home | null = null;
 function meet(layer: HTMLElement) {
   if (home || !layer.querySelector("[data-home]")) return;
   const find = (s: string) => layer.querySelector<HTMLElement>(s);
-  const [wall, works, queue, songs, air, open] = [
+  const [wall, works, queue, songs, air] = [
     find(".wall"),
     find(".works"),
     find(".queue"),
     find(".songs"),
     find(".air"),
-    find(".open"),
   ];
-  if (!wall || !works || !queue || !songs || !air || !open || reduced()) return;
+  if (!wall || !works || !queue || !songs || !air || reduced()) return;
   const covers = new Covers(wall, works, queue, () => shape(works));
-  const lines = new Lines(songs, air, open);
+  const lines = new Lines(songs, air);
   let frame = 0;
   let last = 0;
   let active = false;
@@ -168,7 +167,6 @@ function meet(layer: HTMLElement) {
   addEventListener("scroll", wake, { passive: true });
   handle(works, (target) => covers.handleAt(target));
   handle(air, (target) => lines.handleAt(target));
-  handle(open, (target) => lines.handleAt(target));
   // To touch one who waits is to go there.
   queue.addEventListener("click", ({ target }) => {
     const top = covers.reveal(covers.waiting(target as Element));

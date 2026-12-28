@@ -539,11 +539,11 @@ test("the songs' lines cross the screen like comments, and one by one fly up und
   const scroll = (y: number) => page.evaluate((y) => scrollTo(0, y), y);
 
   // The opening: many at once, on many heights and in several sizes, and all of them move.
-  await scroll((await top(".open")) - 839 * 0.25);
+  await scroll((await top(".songs")) - 839 * 0.36);
   await page.waitForTimeout(1500);
   const across = () =>
     page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>(".open em, .air em")]
+      [...document.querySelectorAll<HTMLElement>(".air em")]
         .filter((el) => getComputedStyle(el).visibility === "visible")
         .map((el) => ({ r: el.getBoundingClientRect(), el }))
         .filter(({ r }) => r.right > 0 && r.left < innerWidth)
@@ -566,10 +566,39 @@ test("the songs' lines cross the screen like comments, and one by one fly up und
   expect(moved.length).toBeGreaterThan(8);
   for (const d of moved) expect(d).toBeGreaterThan(5);
 
+  // There is one sheet of them. It fills the screen under the heading, goes out as the list grows, and nothing of it is ever above or on the list.
+  const start = await top(".songs");
+  const sheet = () =>
+    page.evaluate(() => {
+      const tops = [...document.querySelectorAll<HTMLElement>(".air em")]
+        .filter((el) => getComputedStyle(el).visibility === "visible")
+        .map((el) => el.getBoundingClientRect().top)
+        .filter((y) => y < innerHeight);
+      const list = [...document.querySelectorAll(".songs [data-on] em")];
+      return {
+        from: Math.min(...tops),
+        count: tops.length,
+        read: list.at(-1)?.getBoundingClientRect().bottom ?? 0,
+      };
+    });
+  let last = await sheet();
+  const full = last.count;
+  expect(last.from).toBeLessThan(839 * 0.42);
+  for (const part of [-0.1, 0.15, 0.4, 0.7]) {
+    await scroll(start + 839 * part);
+    await page.waitForTimeout(1500);
+    const now = await sheet();
+    expect(now.from).toBeGreaterThan(last.from);
+    expect(now.from).toBeGreaterThan(now.read);
+    last = now;
+  }
+  expect(last.from).toBeGreaterThan(839 * 0.75);
+  expect(last.count).toBeLessThan(full / 2);
+
   // Not yet come to, a line is far below its place; then it goes there by itself, and nobody else in the list moves.
-  const n = 5;
+  const n = 20;
   const place = await top(".songs em", n);
-  const line = 839 * 0.5;
+  const line = 839 * 0.66;
   const seen = (n: number) =>
     page.evaluate((n) => {
       const own = document.querySelectorAll<HTMLElement>(".songs em")[n];
@@ -578,11 +607,11 @@ test("the songs' lines cross the screen like comments, and one by one fly up und
       const r = (aloft ? twin : own)?.getBoundingClientRect();
       return { aloft, x: r?.left ?? 0, y: r?.top ?? 0 };
     }, n);
-  await scroll(place - line - 60);
+  await scroll(place - line - 90);
   await page.waitForTimeout(1500);
   const waiting = await seen(n);
   expect(waiting.aloft).toBe(true);
-  expect(waiting.y - (line + 60)).toBeGreaterThan(60);
+  expect(waiting.y - (line + 90)).toBeGreaterThan(10);
   await scroll(place - line + 10);
   await expect.poll(async () => (await seen(n)).aloft).toBe(false);
   await page.waitForTimeout(1300);
