@@ -83,6 +83,13 @@ test("the theme follows the system until the visitor chooses, and the choice is 
   await toggle.click();
   await expect(html).toHaveCSS("background-color", day);
   expect(await page.evaluate(() => localStorage.getItem("theme"))).toBeNull();
+  // Twice at once is as good as not at all.
+  await page.evaluate(() => {
+    for (let i = 0; i < 2; i++)
+      document.querySelector<HTMLElement>("[data-theme-toggle]")?.click();
+  });
+  await page.waitForTimeout(500);
+  await expect(html).toHaveCSS("background-color", day);
 });
 
 test("no text is ever painted in another font first", async ({ page }) => {

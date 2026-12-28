@@ -62,6 +62,9 @@ export class Travel {
     this.#join(way, this.#shift < down - up);
     this.#run(goal, [1, 1], [0, 0]);
   }
+  leadsTo(row: HTMLElement) {
+    return this.#way?.row === row;
+  }
   /** The other way round, from where it is. False if nothing is on its way. */
   turn(goal: 0 | 1) {
     const motion = this.#motion;

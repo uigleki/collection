@@ -173,8 +173,11 @@ export function meet(layer: HTMLElement): Home | null {
     };
   };
   const toList = (row: HTMLElement) => {
-    if (travel.turn(1)) return;
-    travel.stop();
+    if (travel.leadsTo(row) && travel.turn(1)) return;
+    if (travel.busy) {
+      travel.stop();
+      scrollTo({ top: left, behavior: "instant" });
+    }
     drift(false);
     // Only now: a row that stops may show the same picture with another of its copies.
     const link = linkTo(row);
@@ -306,7 +309,15 @@ export function meet(layer: HTMLElement): Home | null {
       travel.stop();
       drift(false);
     },
-    place: (y) => jumped(y),
+    place(y) {
+      // The window may have changed while another page was shown.
+      if (innerWidth !== width || height() !== tall) {
+        width = innerWidth;
+        tall = height();
+        measure();
+      }
+      jumped(y);
+    },
     reveal: (slug) => {
       const row = list.querySelector<HTMLElement>(`[id="${slug}"]`);
       return row ? reveal(row) : undefined;
@@ -369,6 +380,8 @@ export function meet(layer: HTMLElement): Home | null {
     one.place(innerWidth * 0.2 - el.offsetLeft);
   });
 
+  const rowAt = (url: string) =>
+    list.querySelector<HTMLElement>(`[id="${new URL(url).hash.slice(1)}"]`);
   /** The address says where the reader is, so Back leads back to the overview. */
   const FLY = "fly";
   overview.addEventListener("click", (e) => {
@@ -388,12 +401,18 @@ export function meet(layer: HTMLElement): Home | null {
     row.querySelector<HTMLElement>("a")?.focus({ preventScroll: true });
   });
   addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && location.hash && currentLayer() === layer)
-      history.back();
+    if (e.key !== "Escape" || currentLayer() !== layer) return;
+    const row = location.hash && rowAt(location.href);
+    if (!row) return;
+    const { currentEntry, entries } = window.navigation ?? {};
+    const before = entries?.call(navigation)[(currentEntry?.index ?? 0) - 1];
+    if (before?.sameDocument && before.url === new URL("/", location.href).href)
+      return history.back();
+    // The reader came straight here, and what lies behind is another site.
+    history.replaceState(null, "", "/");
+    toOverview(row);
   });
   if (!("navigation" in window)) return home;
-  const rowAt = (url: string) =>
-    list.querySelector<HTMLElement>(`[id="${new URL(url).hash.slice(1)}"]`);
   navigation.addEventListener("navigate", (event) => {
     if (
       !event.hashChange ||

@@ -245,6 +245,7 @@ export function createPull({ slug, under, away, busy, back }: Host) {
     end,
     speedOf: (cover: HTMLElement) =>
       pull?.cover === cover ? pull.speed : null,
+    active: () => pull !== null,
     /** The home page that is seen under the pulled work. */
     home: () => pull?.home ?? null,
   };

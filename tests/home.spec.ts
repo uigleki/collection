@@ -131,6 +131,44 @@ test("turned round halfway it goes back from where it is", async ({ page }) => {
   await nothingLeft(page);
 });
 
+test("another one pressed on the way is the one it goes to", async ({
+  page,
+}) => {
+  await page.evaluate(async () => {
+    const press = (id: string) =>
+      document.querySelector<HTMLElement>(`.covers a[href="#${id}"]`)?.click();
+    const frames = async (n: number) => {
+      for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame);
+    };
+    press("fireworks");
+    await frames(20);
+    history.back();
+    await frames(8);
+    press("astlibra");
+  });
+  await expect(page).toHaveURL(/#astlibra$/);
+  await page.waitForTimeout(900);
+  await expect(page.locator("#astlibra [data-mover]")).toBeInViewport({
+    ratio: 0.9,
+  });
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await nothingLeft(page);
+});
+
+test("Escape leads to the overview, also for one who came straight to a work", async ({
+  page,
+}) => {
+  await page.goto("/credits");
+  await page.goto("/#edith-finch");
+  await ready(page);
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Escape");
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await nothingLeft(page);
+});
+
 test("scrolled to, a work comes a short way from the side, once", async ({
   page,
 }) => {

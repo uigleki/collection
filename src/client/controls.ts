@@ -49,12 +49,11 @@ function themes() {
     (e.target as Element).closest?.("[data-theme-toggle]");
   // The other lights set out as soon as the button is touched, so they are there when it is let go.
   addEventListener("pointerdown", (e) => {
-    if (button(e)) ground.load(!isDark());
+    if (button(e)) ground.load(!isDark()).catch(() => {});
   });
-  addEventListener("click", async (e) => {
+  addEventListener("click", (e) => {
     if (!button(e)) return;
     const dark = !isDark();
-    await ground.load(dark).catch(() => {});
     const own = dark !== system.matches;
     const name = dark ? "dark" : "light";
     if (own) root.dataset.theme = name;

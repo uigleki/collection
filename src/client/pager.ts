@@ -28,6 +28,8 @@ interface Host {
   layerFor(path: string): HTMLElement | null;
   /** The page is the current one now; the two have already changed places. */
   arrived(layer: HTMLElement, url: string): void;
+  /** The finger has been taken by something else. */
+  taken(): boolean;
   /** The strip is being dragged this far towards a neighbor, 0 to 1. */
   dragged(towards: HTMLElement | null, progress: number): void;
 }
@@ -47,7 +49,7 @@ export function reset(layer: HTMLElement) {
   if (cover) cover.style.translate = "";
 }
 
-export function createPager({ layerFor, arrived, dragged }: Host) {
+export function createPager({ layerFor, arrived, dragged, taken }: Host) {
   /** The pages on the strip, by their place relative to the current one. */
   const strip = new Map<HTMLElement, number>();
   let motion: Motion | null = null;
@@ -230,6 +232,7 @@ export function createPager({ layerFor, arrived, dragged }: Host) {
   addEventListener("pointermove", (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.locked) {
+      if (taken()) return letGo();
       const dx = Math.abs(e.clientX - drag.x);
       if (dx < 10 || dx < Math.abs(e.clientY - drag.y)) return;
       drag.locked = true;
@@ -257,6 +260,8 @@ export function createPager({ layerFor, arrived, dragged }: Host) {
 
   return {
     step,
+    /** A finger or a spring moves the strip. */
+    busy: () => drag?.locked === true || motion !== null,
     /** The strip's speed, for a cover that leaves it. */
     speed: () => state().v,
     /** The page changes to one that is not on the strip: the current page stays where it is as it fades, and the others go. */

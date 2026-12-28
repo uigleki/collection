@@ -17,6 +17,9 @@
 #ground canvas[data-shown] {
   opacity: 1;
 }
+#ground canvas[data-waiting] {
+  visibility: hidden;
+}
 #ground :is(canvas, .moon) {
   z-index: 100;
 }

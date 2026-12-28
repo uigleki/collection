@@ -62,6 +62,8 @@ export function site(): Plugin {
           /^(README\.md|docs\/\w+\.md|src\/(site|content|styles|assets)\/|src\/client\/head\.js)/;
         if (!makes.test(path)) return;
         files = undefined;
+        // The Markdown is read by a module, which would not be run again by itself.
+        server.environments.ssr.moduleGraph.invalidateAll();
         server.ws.send({ type: "full-reload" });
       });
       server.middlewares.use(async (req, res, next) => {

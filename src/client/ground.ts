@@ -116,17 +116,34 @@ class Ground {
   /** The lights as they are by day or by night. */
   load(dark = isDark()) {
     const { day = "", night = "" } = this.#root.dataset;
-    const sheet =
-      this.#sheets.get(dark) ??
-      fetch(dark ? night : day).then((answer) => answer.blob());
+    const known = this.#sheets.get(dark);
+    if (known) return known;
+    const sheet = fetch(dark ? night : day).then((answer) => {
+      if (!answer.ok) throw new Error(`ground: ${answer.status}`);
+      return answer.blob();
+    });
     this.#sheets.set(dark, sheet);
+    sheet.catch(() => this.#sheets.delete(dark));
     return sheet;
   }
   /** The theme is another one. */
   async theme() {
     if (!this.#tell) return;
-    const sheet = await createImageBitmap(await this.load());
-    this.#tell?.({ sheet }, [sheet]);
+    const dark = isDark();
+    // One theme's text cannot be read on the other's lights: until they are there it stands on the bare page.
+    const canvas = this.#root.querySelector("canvas");
+    canvas?.toggleAttribute("data-waiting", true);
+    try {
+      const sheet = await createImageBitmap(await this.load(dark));
+      // The visitor may have changed their mind.
+      if (dark !== isDark()) return;
+      this.#tell?.({ sheet }, [sheet]);
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      canvas?.toggleAttribute("data-waiting", false);
+    } catch {
+      this.#fail();
+    }
   }
   pause(on: boolean) {
     this.#tell?.({ paused: on });

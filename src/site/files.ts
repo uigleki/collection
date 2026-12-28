@@ -40,13 +40,14 @@ export const robots = `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml
 
 /**
  * All three Cross-Origin-* headers are set, not just one: the site loads nothing from elsewhere, so they cost nothing, and a cross-origin resource added later fails to load instead of shipping unnoticed.
+ * Referrer-Policy is not "no-referrer": with that, the Navigation API hides from a page where the visitor was before it was loaded.
  * The rest of the Content-Security-Policy is in each page (document.ts); frame-ancestors has no effect there.
  */
 export const headers = `/*
   Content-Security-Policy: frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
-  Referrer-Policy: no-referrer
+  Referrer-Policy: same-origin
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
   Cross-Origin-Resource-Policy: same-origin

@@ -221,6 +221,13 @@ export function start(hooks: Hooks) {
     });
   }
 
+  prepareCovers(document);
+  if (first) {
+    hooks.attached(first);
+    hooks.arrived(first);
+  }
+  if (!("navigation" in window)) return;
+
   // ---- the address ----------------------------------------------------------------
 
   /** Marks a navigation whose page is already there. */
@@ -233,10 +240,11 @@ export function start(hooks: Hooks) {
       finish(here, layer);
     },
     dragged: hooks.dragged,
+    taken: () => pull.active(),
   });
   const pull = createPull({
     slug: () => slugOf(here),
-    busy: () => pager.speed() !== 0,
+    busy: () => pager.busy(),
     back,
     away: putAway,
     under(slug) {
@@ -289,13 +297,6 @@ export function start(hooks: Hooks) {
     navigation.navigate(path, { info: DONE });
     return change(path, 0);
   }
-
-  prepareCovers(document);
-  if (first) {
-    hooks.attached(first);
-    hooks.arrived(first);
-  }
-  if (!("navigation" in window)) return;
 
   document.addEventListener("click", (e) => {
     if (e.defaultPrevented || e.button !== 0) return;

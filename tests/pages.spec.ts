@@ -83,6 +83,24 @@ test.describe("one page becomes another", () => {
     }
   });
 
+  test("turned to another width on a work's page, home still shows that work", async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await atTheList(page);
+    await row(page, "penguin-highway").click();
+    await expect(heading(page, "ペンギン・ハイウェイ")).toBeFocused();
+    await atRest(page);
+    await page.setViewportSize({ width: 839, height: 412 });
+    await page.waitForTimeout(300);
+    await backLink(page).click();
+    await atRest(page);
+    await page.waitForTimeout(500);
+    await expect(
+      page.locator("#penguin-highway [data-mover]"),
+    ).toBeInViewport();
+  });
+
   test("next and previous replace the page, so Back still returns home", async ({
     page,
   }) => {
@@ -234,5 +252,52 @@ test.describe("under a finger", () => {
     await expect(heading(page, COLLECTION)).toBeVisible();
     await atRest(page);
     await expect(page).toHaveURL(/:\d+\/$/);
+  });
+
+  test("pulled down and then aside, it is only pulled", async ({ page }) => {
+    await drag(
+      page,
+      [
+        [200, 200],
+        [200, 215],
+        [200, 260],
+        [260, 270],
+        [330, 280],
+        [380, 285],
+        [380, 285],
+        [380, 285],
+      ],
+      COVER,
+    );
+    await expect(heading(page, "化物語")).toBeVisible();
+    await atRest(page);
+    await expect(page).toHaveURL(/bakemonogatari$/);
+  });
+});
+
+test.describe("under a real finger", () => {
+  test.use({ viewport: PHONE, hasTouch: true });
+
+  // The browser takes a touch for itself where the style sheet allows it, and only a real one shows that.
+  test("the browser leaves a swipe between works to the page", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "needs the DevTools protocol");
+    await page.goto("/works/bakemonogatari");
+    await ready(page);
+    const devtools = await page.context().newCDPSession(page);
+    const touch = (type: string, x?: number) =>
+      devtools.send("Input.dispatchTouchEvent", {
+        type: type as "touchStart",
+        touchPoints: x === undefined ? [] : [{ x, y: 500 }],
+      });
+    await touch("touchStart", 340);
+    for (let x = 320; x > 60; x -= 20) {
+      await touch("touchMove", x);
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+    }
+    await touch("touchEnd");
+    await expect(heading(page, "偽物語")).toBeFocused();
   });
 });
