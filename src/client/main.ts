@@ -1,4 +1,4 @@
-import { controls, tellPaused } from "./controls.ts";
+import { arrived, controls } from "./controls.ts";
 import { ground } from "./ground.ts";
 import { type Home, meet } from "./home.ts";
 import { start } from "./pages.ts";
@@ -16,7 +16,7 @@ start({
     if (home?.layer === layer) home.place(y);
   },
   arrived(layer) {
-    tellPaused(layer);
+    arrived(layer);
     if (home?.layer === layer) home.start();
     else ground.to(workOf(layer));
   },

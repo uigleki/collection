@@ -8,7 +8,7 @@ export const esc = (s: string) =>
     .replaceAll('"', "&quot;");
 /** A Japanese title of several phrases, each kept whole: it may only be broken after one. */
 export function phrases({ title, lang }: Titled) {
-  const parts = title.match(/[^、。？！]+[、。？！]*/g) ?? [];
+  const parts = title.split(/(?<=[、。？！])(?![、。？！])/);
   return lang === "ja" && parts.length > 1
     ? parts.map((p) => `<span class="phrase">${esc(p)}</span>`).join("<wbr/>")
     : esc(title);

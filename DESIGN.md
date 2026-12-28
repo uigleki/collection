@@ -50,7 +50,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - Between the list and a work's page the cover and the words under it travel as one, and the list moves with them as a camera would.
 - A work can be pulled down to go back, and swiped to the next one; Escape and the arrow keys do the same.
 - The page a visitor returns to is where they left it, or where the work they ended at stands.
-  The keyboard's focus goes along with what flies, there and back.
+- Between the overview and the list the keyboard's focus goes along with what flies, there and back.
 - Nothing lies over text that is being read: on a phone the way back leaves while the reader goes on, and returns as they turn back or come to the end.
 - What can be pressed says so before it is pressed: a cover rises, a line is underlined.
 

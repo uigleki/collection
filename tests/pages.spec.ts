@@ -160,6 +160,22 @@ test.describe("one page becomes another", () => {
     await expect.poll(shown).toBe(0);
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
     await expect.poll(shown).toBe(1);
+    // Whoever comes to the middle of the page has not read their way there.
+    await page.goto("/");
+    await ready(page);
+    await page.getByRole("link", { name: "Why These Works" }).click();
+    await expect(heading(page, "Why These Works")).toBeFocused();
+    await atRest(page);
+    await scroll(60);
+    await expect.poll(shown).toBe(0);
+    await page.goBack();
+    await expect(heading(page, COLLECTION)).toBeFocused();
+    await atRest(page);
+    await page.goForward();
+    await expect(heading(page, "Why These Works")).toBeFocused();
+    await atRest(page);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(400);
+    expect(await shown()).toBe(1);
   });
 
   test("turned to another width on a work's page, home still shows that work", async ({

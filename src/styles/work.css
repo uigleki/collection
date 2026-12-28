@@ -96,7 +96,6 @@ html:has([data-slide]) {
 .review aside {
   margin-top: 2.75rem;
 }
-/* It stands over the points, so it is larger than their labels. */
 .review aside h2 {
   margin-bottom: 1rem;
   font-size: 1.4rem;
@@ -110,8 +109,12 @@ html:has([data-slide]) {
   margin-top: 3.5rem;
   text-wrap: balance;
 }
+.steps a {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .steps .next {
-  margin-left: auto;
   text-align: right;
 }
 .steps small {
@@ -121,7 +124,7 @@ html:has([data-slide]) {
   color: var(--quiet);
 }
 .steps span {
-  font-size: 1.3rem;
+  font-size: 1.2rem;
   font-weight: 300;
   line-height: 1.3;
   letter-spacing: -0.01em;

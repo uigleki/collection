@@ -229,6 +229,9 @@ dd {
   .back:hover {
     background: color-mix(in oklab, var(--paper) 92%, transparent);
   }
+  [data-reading] .back:hover {
+    background: color-mix(in oklab, var(--paper) 88%, var(--ink));
+  }
 }
 .round[data-pressed],
 :root:not([data-ready]) .round:active {
@@ -238,7 +241,7 @@ dd {
 /* A line that can be followed. */
 .link,
 .titles .title,
-.steps span {
+.steps > a > span {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.3em;
@@ -246,13 +249,13 @@ dd {
   transition: text-decoration-color 0.2s;
 }
 .titles .title,
-.steps span {
+.steps > a > span {
   text-decoration-color: transparent;
 }
 @media (hover: hover) {
   .link:hover,
   .titles a:hover .title,
-  .steps a:hover span {
+  .steps > a:hover > span {
     text-decoration-color: currentColor;
   }
 }

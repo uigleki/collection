@@ -73,7 +73,11 @@ export function meet(layer: HTMLElement): Home | null {
   const drift = (on: boolean) => {
     if (on === drifting) return;
     drifting = on;
-    for (const one of drifts.values()) on ? one.coast() : one.still();
+    for (const [row, one] of drifts)
+      if (!on) one.still();
+      // What the keyboard is on stays where it is.
+      else if (row.querySelector(":focus-visible")) one.hold();
+      else one.coast();
   };
   /** Covers that are on their way or in the list, and so not up here. */
   const away = new Set<HTMLElement>();
@@ -173,7 +177,10 @@ export function meet(layer: HTMLElement): Home | null {
       },
     };
   };
+  /** The keyboard goes on from where the reader is. */
+  const focus = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
   const toList = (row: HTMLElement) => {
+    focus(row.querySelector("a") ?? row);
     if (travel.leadsTo(row) && travel.turn(1)) return;
     if (travel.busy) {
       travel.stop();
@@ -201,14 +208,19 @@ export function meet(layer: HTMLElement): Home | null {
     jumped(down);
   };
   const toOverview = (row: HTMLElement | null) => {
-    if (travel.turn(0)) return jumped(left);
+    const own =
+      row &&
+      overview.querySelector<HTMLElement>(
+        `a[href="#${row.id}"]:not([tabindex="-1"])`,
+      );
+    if (travel.turn(0)) {
+      focus(own);
+      return jumped(left);
+    }
     travel.stop();
     drift(false);
-    // The keyboard goes on from where the reader is. A row of titles moves to show the one it is on, so this comes before anything is measured.
-    if (row)
-      overview
-        .querySelector<HTMLElement>(`a[href="#${row.id}"]:not([tabindex="-1"])`)
-        ?.focus({ preventScroll: true });
+    // A row of titles moves to show the one the keyboard is on, so this comes before anything is measured.
+    focus(own);
     const down = scrollY;
     if (down <= left) return;
     const link = row && linkTo(row);
@@ -385,8 +397,13 @@ export function meet(layer: HTMLElement): Home | null {
     const el = target as HTMLElement;
     const row = el.closest<HTMLElement>("ul");
     const one = row && drifts.get(row);
-    if (!one || !el.matches(":focus-visible")) return;
+    // What is on its way to it must find it where it was.
+    if (!one || travel.busy || !el.matches(":focus-visible")) return;
     one.place(innerWidth * 0.2 - el.offsetLeft);
+  });
+  titles.addEventListener("focusout", ({ target }) => {
+    const row = (target as Element).closest("ul");
+    if (row && drifting) drifts.get(row)?.coast();
   });
 
   const rowAt = (url: string) =>
@@ -407,7 +424,6 @@ export function meet(layer: HTMLElement): Home | null {
       });
     else history.pushState(null, "", link.hash);
     toList(row);
-    (row.querySelector("a") ?? row).focus({ preventScroll: true });
   });
   addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || currentLayer() !== layer) return;
