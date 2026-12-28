@@ -575,12 +575,22 @@ test("the frame around a song does not run through the next one", async ({
 test("asked for less motion while it is open, the page does as it is told", async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator("#ground canvas")).toHaveCount(0);
-  // Every title once, not three times for a row that goes round.
-  await expect(page.locator(".titles a")).toHaveCount(
-    await page.locator(".songs li").count(),
+  const songs = await page.locator(".songs li").count();
+  await page.evaluate(() =>
+    document.getElementById("edith-finch")?.scrollIntoView(),
   );
+  await page.waitForTimeout(900);
+  const work = page.locator("#edith-finch [data-mover]");
+  for (const [reducedMotion, titles] of [
+    ["reduce", songs],
+    ["no-preference", songs * 3],
+  ] as const) {
+    await page.emulateMedia({ reducedMotion });
+    // A row that goes round has every title three times.
+    await expect(page.locator(".titles a")).toHaveCount(titles);
+    await ready(page);
+    await expect(work).toBeInViewport({ ratio: 0.9 });
+  }
 });
 
 test.describe("under a finger", () => {

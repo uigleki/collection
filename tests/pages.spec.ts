@@ -420,17 +420,23 @@ test.describe("where the browser has no Navigation API", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       delete (window as { navigation?: unknown }).navigation;
+      // Which cover the browser carries across.
       addEventListener("pagereveal", ({ viewTransition }) =>
         viewTransition?.ready.then(() => {
-          document.documentElement.dataset.flown = String(
+          const named = [
+            ...document.querySelectorAll<HTMLElement>("[data-cover]"),
+          ].find((el) => el.style.viewTransitionName === "cover");
+          const both = ["old", "new"].every((side) =>
             document
               .getAnimations()
               .some(
                 ({ effect }) =>
                   (effect as KeyframeEffect).pseudoElement ===
-                  "::view-transition-new(cover)",
+                  `::view-transition-${side}(cover)`,
               ),
           );
+          if (both)
+            document.documentElement.dataset.flown = named?.dataset.cover ?? "";
         }),
       );
     });
@@ -457,14 +463,23 @@ test.describe("where the browser has no Navigation API", () => {
       await page.evaluate(() => !("onpagereveal" in window)),
       "has no transition between documents",
     );
-    const flown = page.locator('html[data-flown="true"]');
-    await row(page, "nisemonogatari").click();
-    await expect(heading(page, "偽物語")).toBeVisible();
-    await expect(flown).toBeAttached();
-    await ready(page);
+    const html = page.locator("html");
+    const open = async (slug: string, name: string) => {
+      await row(page, slug).click();
+      await expect(heading(page, name)).toBeVisible();
+      await expect(html).toHaveAttribute("data-flown", slug);
+      await ready(page);
+    };
+    await open("nisemonogatari", "偽物語");
     await backLink(page).click();
     await expect(heading(page, COLLECTION)).toBeAttached();
-    await expect(flown).toBeAttached();
+    await expect(html).toHaveAttribute("data-flown", "nisemonogatari");
+    await ready(page);
+    // The browser's own Back, from another work than the one before.
+    await open("hi-score-girl", "ハイスコアガール");
+    await page.goBack();
+    await expect(heading(page, COLLECTION)).toBeAttached();
+    await expect(html).toHaveAttribute("data-flown", "hi-score-girl");
   });
 });
 

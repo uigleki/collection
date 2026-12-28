@@ -27,6 +27,8 @@ export interface Home {
   /** Where it is scrolled to when it shows a work. */
   reveal(slug: string): number | undefined;
   pause(on: boolean): void;
+  /** The page is about to be loaded again, with motion or without it, and the browser will scroll to where it is now. */
+  reload(): void;
 }
 
 export function meet(layer: HTMLElement): Home | null {
@@ -227,7 +229,7 @@ export function meet(layer: HTMLElement): Home | null {
     // A row of titles moves to show the one the keyboard is on, so this comes before anything is measured.
     focus(own);
     const down = scrollY;
-    // The reader is up there already.
+    // `drift` has stopped the rows, and without a jump nothing else would let them go on.
     if (down <= left) return wake();
     const link = row && linkTo(row);
     const seen = row?.getBoundingClientRect();
@@ -305,6 +307,8 @@ export function meet(layer: HTMLElement): Home | null {
         ? { el: near.el, at: (near.y - view.y) / view.height }
         : undefined;
   };
+  const keep = ({ el, at }: Mark) =>
+    scrollTo({ top: origin(el)[1] - at * innerHeight, behavior: "instant" });
   const measure = () => {
     const all = [...works.children, ...songs.children] as HTMLElement[];
     rows = all.map((el) => ({ el, y: origin(el)[1] }));
@@ -394,6 +398,12 @@ export function meet(layer: HTMLElement): Home | null {
         if (drifting) one.coast();
       }
     },
+    reload() {
+      // The new page has every title once, and the overview is as high as they are.
+      for (const copy of titles.querySelectorAll("[aria-hidden]"))
+        copy.remove();
+      if (mark) keep(mark);
+    },
   };
   if (!still) list.dataset.live = "";
   settle();
@@ -408,11 +418,7 @@ export function meet(layer: HTMLElement): Home | null {
     const kept = innerWidth === width ? undefined : mark;
     tall = now;
     width = innerWidth;
-    if (kept)
-      scrollTo({
-        top: origin(kept.el)[1] - kept.at * innerHeight,
-        behavior: "instant",
-      });
+    if (kept) keep(kept);
     settle();
   };
   new ResizeObserver(again).observe(list);

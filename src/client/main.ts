@@ -37,7 +37,10 @@ controls((on) => {
   home?.pause(on);
 });
 // The rows, the ground and the list are made for motion or for none.
-lessMotion.addEventListener("change", () => location.reload());
+lessMotion.addEventListener("change", () => {
+  if (home?.layer === currentLayer()) home?.reload();
+  location.reload();
+});
 document.documentElement.dataset.ready = "";
 // For a tap that came before this (head.js).
 dispatchEvent(new Event("ready"));
