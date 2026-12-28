@@ -472,7 +472,7 @@ h2 {
   }
   .words strong,
   .work h1 {
-    font-size: clamp(2.2rem, 5vw, 5.4rem);
+    font-size: clamp(2.1rem, 4.5vw, 5rem);
     line-height: 1.06;
     letter-spacing: -0.032em;
   }
