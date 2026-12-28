@@ -85,9 +85,10 @@ html:has([data-slide]) {
 .review dt {
   font-weight: 500;
   font-size: 1.08rem;
+  line-height: 1.4;
 }
 .review dd {
-  margin-top: 0.25rem;
+  margin-top: 0.1rem;
   line-height: 1.65;
 }
 .review aside {
@@ -124,6 +125,7 @@ html:has([data-slide]) {
   letter-spacing: -0.01em;
 }
 .steps :lang(ja) {
+  font-feature-settings: "palt";
   letter-spacing: 0;
   word-break: auto-phrase;
 }
