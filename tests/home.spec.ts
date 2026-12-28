@@ -573,31 +573,31 @@ test("the frame around a song does not run through the next one", async ({
   expect(room).toBeGreaterThanOrEqual(0);
 });
 
-for (let n = 0; n < 15; n++)
-  test(
-    "asked for less motion while it is open, the page does as it is told" + n,
-    async ({ page }) => {
-      const songs = await page.locator(".songs li").count();
-      await page.evaluate(() =>
-        document.getElementById("edith-finch")?.scrollIntoView(),
-      );
-      await page.waitForTimeout(900);
-      const work = page.locator("#edith-finch [data-mover]");
-      for (const [reducedMotion, titles] of [
-        ["reduce", songs],
-        ["no-preference", songs * 3],
-      ] as const) {
-        await page.emulateMedia({ reducedMotion });
-        // A row that goes round has every title three times.
-        await expect(page.locator(".titles a")).toHaveCount(titles);
-        await ready(page);
-        await expect(
-          work,
-          `${reducedMotion} at ${await page.evaluate(() => scrollY)}`,
-        ).toBeInViewport({ ratio: 0.9 });
-      }
-    },
+test("asked for less motion while it is open, the page does as it is told", async ({
+  page,
+}) => {
+  const songs = await page.locator(".songs li").count();
+  await page.evaluate(() =>
+    document.getElementById("edith-finch")?.scrollIntoView(),
   );
+  await page.waitForTimeout(900);
+  for (const [reducedMotion, titles] of [
+    ["reduce", songs],
+    ["no-preference", songs * 3],
+  ] as const) {
+    await page.evaluate(() => Object.assign(window, { before: true }));
+    await page.emulateMedia({ reducedMotion });
+    await page.waitForFunction(
+      () =>
+        !("before" in window) && "ready" in document.documentElement.dataset,
+    );
+    // A row that goes round has every title three times.
+    await expect(page.locator(".titles a")).toHaveCount(titles);
+    await expect(page.locator("#edith-finch [data-mover]")).toBeInViewport({
+      ratio: 0.9,
+    });
+  }
+});
 
 test.describe("under a finger", () => {
   test.use({ hasTouch: true });
