@@ -120,6 +120,8 @@ export interface Order {
   seen?: boolean;
   /** It takes on other colors, but nothing in it moves. */
   paused?: boolean;
+  /** It slows down until it stands, or goes on from there. */
+  resting?: boolean;
 }
 
 /** Null where it cannot be drawn well. */
@@ -206,6 +208,9 @@ export function start(
   let resized = false;
   let seen = true;
   let paused = false;
+  let resting = false;
+  /** How much of its own pace it has: at rest none. */
+  let going = 1;
   /** Seconds since it was told anything. */
   let quiet = 0;
   /** Seconds since it was given another light. */
@@ -270,7 +275,7 @@ export function start(
     const step = Math.max(0.001, Math.min(gap / 1000, 0.05));
     if (resized) resize();
     quiet += Math.min(gap / 1000, 0.25);
-    if (paused && quiet > 4) {
+    if ((paused || going === 0) && quiet > 4) {
       cancelAnimationFrame(frame);
       frame = 0;
       return;
@@ -279,7 +284,9 @@ export function start(
     push *= Math.exp(-step * 2.6);
     stir += (push - stir) * (1 - Math.exp(-step * 9));
     calm += (want.calm - calm) * (fresh ? 1 : 1 - Math.exp(-step * 2.2));
-    if (!paused) time += step * (0.8 + 9 * stir * (1 - 0.7 * calm));
+    going += ((resting ? 0 : 1) - going) * (1 - Math.exp(-step * 1.2));
+    if (resting && going < 0.01) going = 0;
+    if (!paused) time += step * going * (0.8 + 9 * stir * (1 - 0.7 * calm));
     const [from, to] = turn ? [fields[1], fields[0]] : [fields[0], fields[1]];
     if (!from || !to) return;
     turn = 1 - turn;
@@ -329,7 +336,15 @@ export function start(
       frame = 0;
     }
   };
-  return ({ to, mix, size: next, sheet: image, seen: can, paused: still }) => {
+  return (order) => {
+    const {
+      to,
+      mix,
+      size: next,
+      sheet: image,
+      seen: can,
+      paused: still,
+    } = order;
     quiet = 0;
     if (to && (to.n !== want.a || want.part > 0 || to.at)) {
       if (to.at) fresh = true;
@@ -369,6 +384,7 @@ export function start(
     }
     if (can !== undefined) seen = can;
     if (still !== undefined) paused = still;
+    resting = order.resting ?? resting;
     wake();
   };
 }

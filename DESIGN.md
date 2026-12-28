@@ -44,6 +44,8 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - What goes across is a little behind what goes up or down, so a way is a slight bow.
 - Only transform and opacity move, and the compositor moves them.
 - What moves without being asked to, the rows of songs and the ground, can be paused on every page, in the same place, and the choice is remembered.
+  They also slow down until they stand when nobody has done anything for 20 seconds, and then nothing is drawn any more: a page left open must not use up the battery.
+  Whatever the visitor does next lets them go on from there, but not what they have paused themselves.
 - With reduced motion everything is in its place at once, also when it is asked for while the page is open.
 
 ## Pages

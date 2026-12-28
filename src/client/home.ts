@@ -27,6 +27,8 @@ export interface Home {
   /** Where it is scrolled to when it shows a work. */
   reveal(slug: string): number | undefined;
   pause(on: boolean): void;
+  /** Nobody does anything, or somebody does again. */
+  rest(on: boolean): void;
   /** The page is about to be loaded again, with motion or without it, and the browser will scroll to where it is now. */
   reload(): void;
 }
@@ -75,16 +77,23 @@ export function meet(layer: HTMLElement): Home | null {
       row.append(...after);
       drifts.set(row, new Drift(row, drifts.size % 2 ? -11 : -15));
     }
+  /** The row the mouse is on. */
+  let over: HTMLElement | null = null;
+  /** At its own pace, or standing if the mouse or the keyboard is on it. */
+  const go = (row: HTMLElement, one: Drift, fade?: number) =>
+    row === over || row.querySelector(":focus-visible")
+      ? one.hold()
+      : one.coast(undefined, undefined, fade);
   /** The rows only move while somebody can see them. */
   let drifting = false;
   const drift = (on: boolean) => {
     if (on === drifting) return;
     drifting = on;
+    // Where the mouse goes from now on is not heard.
+    if (!on) over = null;
     for (const [row, one] of drifts)
-      if (!on) one.still();
-      // What the keyboard is on stays where it is.
-      else if (row.querySelector(":focus-visible")) one.hold();
-      else one.coast();
+      if (on) go(row, one);
+      else one.still();
   };
   /** Covers that are on their way or in the list, and so not up here. */
   const away = new Set<HTMLElement>();
@@ -398,6 +407,13 @@ export function meet(layer: HTMLElement): Home | null {
         if (drifting) one.coast();
       }
     },
+    rest(on) {
+      for (const [row, one] of drifts) {
+        one.rest(on);
+        // It takes its time to stand, as the ground does.
+        if (drifting) go(row, one, on ? 1 : undefined);
+      }
+    },
     reload() {
       // The page may have been scrolled since the last frame.
       view.look(performance.now());
@@ -440,12 +456,13 @@ export function meet(layer: HTMLElement): Home | null {
   // What the pointer is on, or the keyboard, does not drift away.
   titles.addEventListener("pointerover", ({ target, pointerType }) => {
     if (pointerType !== "mouse" || !drifting) return;
-    const over = (target as Element).closest("ul");
-    for (const [row, one] of drifts) row === over ? one.hold() : one.coast();
+    over = (target as Element).closest("ul");
+    for (const [row, one] of drifts) go(row, one);
   });
   titles.addEventListener("pointerleave", ({ pointerType }) => {
-    if (pointerType === "mouse" && drifting)
-      for (const one of drifts.values()) one.coast();
+    if (pointerType !== "mouse") return;
+    over = null;
+    if (drifting) for (const [row, one] of drifts) go(row, one);
   });
   titles.addEventListener("focusin", ({ target }) => {
     const el = target as HTMLElement;

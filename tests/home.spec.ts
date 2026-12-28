@@ -241,6 +241,46 @@ test("the rows of songs drift until they are paused, and stay paused", async ({
   await atRest(page);
 });
 
+test("the rows of songs slow down and stand while nobody does anything, and go on from there", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  /** For so many seconds: how fast the first row is at the end, and its hardest change of speed, in px/s. */
+  const watch = (seconds: number) =>
+    page.evaluate(async (seconds) => {
+      const row = document.querySelector<HTMLElement>(".titles ul");
+      if (!row) throw new Error("no row");
+      // It goes round unseen by a third of its length.
+      const round = row.scrollWidth / 3;
+      const speeds: number[] = [];
+      let x = row.getBoundingClientRect().left;
+      for (let i = 0; i < seconds * 4; i++) {
+        const from = performance.now();
+        await new Promise((done) => setTimeout(done, 250));
+        await new Promise(requestAnimationFrame);
+        const now = row.getBoundingClientRect().left;
+        const by = now - x - Math.round((now - x) / round) * round;
+        speeds.push(Math.abs(by) / ((performance.now() - from) / 1000));
+        x = now;
+      }
+      const changes = speeds.slice(1).map((v, i) => v - (speeds[i] ?? 0));
+      return {
+        speed: speeds.at(-1) ?? 0,
+        jerk: Math.max(...changes.map(Math.abs)),
+        moving: row.getAnimations().length,
+      };
+    }, seconds);
+  expect((await watch(12)).speed).toBeGreaterThan(5);
+  const resting = await watch(18);
+  expect(resting.speed).toBe(0);
+  expect(resting.moving).toBe(0);
+  expect(resting.jerk).toBeLessThan(10);
+  await page.mouse.move(5, 5);
+  const awake = await watch(5);
+  expect(awake.speed).toBeGreaterThan(5);
+  expect(awake.jerk).toBeLessThan(12);
+});
+
 const up = (page: Page) =>
   page.getByRole("button", { name: "Back to the start" });
 const shown = (page: Page) =>

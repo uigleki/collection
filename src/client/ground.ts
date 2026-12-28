@@ -37,6 +37,7 @@ class Ground {
   #next = "all";
   #timer = 0;
   #flows = false;
+  #resting = false;
   #tell: ((order: Order, given?: Transferable[]) => void) | null = null;
 
   constructor() {
@@ -89,6 +90,7 @@ class Ground {
     );
     night.addEventListener("change", () => this.theme());
     this.pause("paused" in document.documentElement.dataset);
+    this.rest(this.#resting);
     await this.theme();
     this.#send(true);
   }
@@ -147,6 +149,11 @@ class Ground {
   }
   pause(on: boolean) {
     this.#tell?.({ paused: on });
+  }
+  /** It slows down and stands, or goes on from there. */
+  rest(on: boolean) {
+    this.#resting = on;
+    this.#tell?.({ resting: on });
   }
 
   /** To this light. `fresh`: it was never anything else. */

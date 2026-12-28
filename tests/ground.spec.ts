@@ -66,6 +66,38 @@ test("paused, it comes to rest", async ({ page, browserName }) => {
   await expect.poll(() => drawn(page), { timeout: 20_000 }).toBe(0);
 });
 
+test("it stands while nobody does anything, and goes on after that, but not if it was paused", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "needs WebGL without a GPU");
+  test.setTimeout(150_000);
+  await page.goto("/?gl=page");
+  await ready(page);
+  await expect(page.locator("#ground canvas[data-shown]")).toBeAttached();
+  await page.waitForTimeout(12_000);
+  expect(await drawn(page)).toBeGreaterThan(5);
+  await expect.poll(() => drawn(page), { timeout: 25_000 }).toBe(0);
+  const before = await color(page);
+  await page.waitForTimeout(1000);
+  expect(await color(page)).toEqual(before);
+  for (const wake of [
+    () => page.mouse.move(5, 5),
+    () => page.keyboard.press("Shift"),
+  ]) {
+    await wake();
+    expect(await drawn(page)).toBeGreaterThan(5);
+    await page.waitForTimeout(6000);
+    expect(await drawn(page)).toBeGreaterThan(5);
+    await expect.poll(() => drawn(page), { timeout: 30_000 }).toBe(0);
+  }
+  await page.getByRole("button", { name: /^Pause/ }).click();
+  await expect.poll(() => drawn(page), { timeout: 20_000 }).toBe(0);
+  await page.waitForTimeout(21_000);
+  await page.mouse.move(9, 9);
+  expect(await drawn(page)).toBe(0);
+});
+
 test("without motion the same light stands still, and the end has its moon", async ({
   page,
 }) => {
