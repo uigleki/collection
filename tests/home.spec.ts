@@ -304,9 +304,7 @@ test("the way to the start takes along what is on the screen, and leaves nothing
   await expect.poll(() => shown(page)).toBe(true);
   const seen = await page.evaluate(async () => {
     const cover = document.querySelector("#penguin-highway [data-mover]");
-    const thumb = document.querySelector(
-      '.covers a[href="#penguin-highway"]',
-    );
+    const thumb = document.querySelector('.covers a[href="#penguin-highway"]');
     const at = (el: Element | null) => el?.getBoundingClientRect();
     const before = at(cover);
     document.querySelector<HTMLElement>(".up")?.click();
