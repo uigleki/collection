@@ -67,7 +67,7 @@ const points = (list: readonly ReviewPoint[]) =>
 function step(to: Entry | undefined, side: -1 | 1) {
   if (!to) return "";
   const { work } = to;
-  return `<a data-step="${side}" class="${side === 1 ? "next" : "previous"}" href="${workPath(work.slug)}"><small>${side === 1 ? "Next" : "Previous"}</small><span${lang(work.lang)}>${esc(work.title)}</span></a>`;
+  return `<a data-step="${side}" class="${side === 1 ? "next" : "previous"}" href="${workPath(work.slug)}"><small>${side === 1 ? "Next" : "Previous"}</small><span${lang(work.lang)}>${phrases(work)}</span></a>`;
 }
 
 function workPage({ work }: Entry, n: number, asset: Asset): string {

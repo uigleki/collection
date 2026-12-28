@@ -229,6 +229,9 @@ dd {
   .back:hover {
     background: color-mix(in oklab, var(--paper) 92%, transparent);
   }
+  [data-reading] .back:hover {
+    background: color-mix(in oklab, var(--paper) 88%, var(--ink));
+  }
 }
 .round[data-pressed],
 :root:not([data-ready]) .round:active {

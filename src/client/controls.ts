@@ -70,27 +70,39 @@ function themes() {
   });
 }
 
+/** Where the reader was when that was last asked. */
+let last = 0;
 /**
  * On a phone the way back lies over the text, so it makes room while the reader goes on, and is there again as soon as they turn back or have come to the end.
  */
 function reading() {
-  let last = scrollY;
+  last = scrollY;
   const look = () => {
     const end = root.scrollHeight - innerHeight;
     // A page that is pulled past its end springs back, and nobody turned back.
     const y = Math.min(scrollY, end);
     if (y > 40 && y < end - 1 && Math.abs(y - last) < 6) return;
+    // Whoever lands further down at once has not read their way there.
+    const on = y > last && y - last < innerHeight * 0.6 && y < end - 1;
     if (y <= 40) delete root.dataset.reading;
-    else root.dataset.reading = y > last && y < end - 1 ? "on" : "back";
+    else root.dataset.reading = on ? "on" : "back";
     last = y;
   };
   addEventListener("scroll", look, { passive: true });
 }
 
 /** Tells a screen reader whether what the button pauses is paused. */
-export function tellPaused(page: ParentNode) {
+function tellPaused(page: ParentNode) {
   for (const button of page.querySelectorAll("[data-motion]"))
     button.setAttribute("aria-pressed", String("paused" in root.dataset));
+}
+
+/** This page is the current one now, scrolled to where it is shown. */
+export function arrived(page: HTMLElement) {
+  tellPaused(page);
+  last = scrollY;
+  if (last <= 40) delete root.dataset.reading;
+  else root.dataset.reading = "back";
 }
 
 /** `pause` stops and starts what moves without being asked to. */
