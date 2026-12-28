@@ -50,8 +50,20 @@ try {
       if (latest === viewTransition) cover.style.viewTransitionName = "";
     });
   };
-  addEventListener("pageswap", (e) => name(e, e.activation?.entry.url));
-  addEventListener("pagereveal", (e) =>
-    name(e, window.navigation?.activation?.from?.url),
-  );
+  addEventListener("pageswap", (e) => {
+    name(e, e.activation?.entry.url);
+    try {
+      sessionStorage.from = location.href;
+    } catch {
+      // Storage may be forbidden.
+    }
+  });
+  addEventListener("pagereveal", (e) => {
+    try {
+      // Not the referrer: a page the reader goes back to still has its first one.
+      name(e, sessionStorage.from);
+    } catch {
+      // Storage may be forbidden.
+    }
+  });
 }

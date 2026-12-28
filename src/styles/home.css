@@ -212,6 +212,7 @@
   padding-top: 1.6rem;
 }
 .songs li {
+  position: relative;
   padding-bottom: 2.1rem;
 }
 /* The names of the kinds. */
@@ -231,6 +232,18 @@
 }
 .works li:first-child {
   margin-top: 2.5rem;
+}
+/* The space under a song belongs to its row, but the frame around the song must not run through the next one. */
+.songs li:focus-visible {
+  outline: none;
+}
+.songs li:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 2.1rem;
+  outline: 2px solid;
+  outline-offset: 4px;
+  border-radius: 4px;
 }
 /* What has not been seen yet is not there yet (arrivals.ts). */
 .list[data-live] li:not([data-seen]) {

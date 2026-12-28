@@ -66,6 +66,38 @@ test("paused, it comes to rest", async ({ page, browserName }) => {
   await expect.poll(() => drawn(page), { timeout: 20_000 }).toBe(0);
 });
 
+test("it stands while nobody does anything, and goes on after that, but not if it was paused", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "needs WebGL without a GPU");
+  test.setTimeout(150_000);
+  await page.goto("/?gl=page");
+  await ready(page);
+  await expect(page.locator("#ground canvas[data-shown]")).toBeAttached();
+  await page.waitForTimeout(12_000);
+  expect(await drawn(page)).toBeGreaterThan(5);
+  await expect.poll(() => drawn(page), { timeout: 25_000 }).toBe(0);
+  const before = await color(page);
+  await page.waitForTimeout(1000);
+  expect(await color(page)).toEqual(before);
+  for (const wake of [
+    () => page.mouse.move(5, 5),
+    () => page.keyboard.press("Shift"),
+  ]) {
+    await wake();
+    expect(await drawn(page)).toBeGreaterThan(5);
+    await page.waitForTimeout(6000);
+    expect(await drawn(page)).toBeGreaterThan(5);
+    await expect.poll(() => drawn(page), { timeout: 30_000 }).toBe(0);
+  }
+  await page.getByRole("button", { name: /^Pause/ }).click();
+  await expect.poll(() => drawn(page), { timeout: 20_000 }).toBe(0);
+  await page.waitForTimeout(21_000);
+  await page.mouse.move(9, 9);
+  expect(await drawn(page)).toBe(0);
+});
+
 test("without motion the same light stands still, and the end has its moon", async ({
   page,
 }) => {
@@ -123,6 +155,8 @@ for (const theme of ["day", "night"] as const)
         (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05);
       const [quiet = 0] = inks(".line");
       const titles = inks(".song .title");
+      if (titles.length !== document.querySelectorAll(".songs li").length)
+        throw new Error("not every song has a title");
       let [text, title] = [99, 99];
       for (let i = 0; i < ground.length; i += 4) {
         const x = (i / 4) % sheet.width;
@@ -136,9 +170,8 @@ for (const theme of ["day", "night"] as const)
         if (key.startsWith("song-"))
           for (const ink of titles) title = Math.min(title, contrast(at, ink));
       }
-      return { text, title, titles: titles.length };
+      return { text, title };
     }, theme);
-    expect(worst.titles).toBe(49);
     expect(worst.text).toBeGreaterThan(4.5);
     expect(worst.title).toBeGreaterThan(4.5);
     console.log(theme, worst);

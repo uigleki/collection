@@ -36,7 +36,7 @@ test.describe("one page becomes another", () => {
     await atRest(page);
     expect(await page.evaluate(() => scrollY)).toBe(0);
     await backLink(page).click();
-    await expect(heading(page, COLLECTION)).toBeFocused();
+    await expect(row(page, "nisemonogatari")).toBeFocused();
     await atRest(page);
     await expect(page).toHaveURL(/:\d+\/$/);
     expect(Math.abs((await where()) - before)).toBeLessThan(2);
@@ -114,7 +114,7 @@ test.describe("one page becomes another", () => {
     await page.reload();
     await ready(page);
     await backLink(page).click();
-    await expect(heading(page, COLLECTION)).toBeFocused();
+    await expect(row(page, "fireworks")).toBeFocused();
     await atRest(page);
     expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(2);
   });
@@ -189,6 +189,57 @@ test.describe("one page becomes another", () => {
     expect(await shown()).toBe(1);
   });
 
+  test("Forward leads to where the reader left the page by its own button", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await ready(page);
+    await page.getByRole("link", { name: "Why These Works" }).click();
+    await expect(heading(page, "Why These Works")).toBeFocused();
+    await atRest(page);
+    await page.evaluate(() => scrollTo(0, 900));
+    await page.waitForTimeout(300);
+    await page.evaluate(() =>
+      document.querySelector<HTMLElement>("[data-back]")?.click(),
+    );
+    await expect(heading(page, COLLECTION)).toBeVisible();
+    await atRest(page);
+    await page.goForward();
+    await expect(heading(page, "Why These Works")).toBeFocused();
+    await atRest(page);
+    expect(await page.evaluate(() => scrollY)).toBe(900);
+  });
+
+  test("the keyboard goes on from the work it opened", async ({ page }) => {
+    await atTheList(page);
+    await row(page, "edith-finch").focus();
+    await page.keyboard.press("Enter");
+    await expect(heading(page, "What Remains of Edith Finch")).toBeFocused();
+    await atRest(page);
+    await page.keyboard.press("Escape");
+    await atRest(page);
+    await expect(row(page, "edith-finch")).toBeFocused();
+    // Also from one it went on to, and with the browser's own Back.
+    await page.keyboard.press("Enter");
+    await expect(heading(page, "What Remains of Edith Finch")).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(heading(page, "Finding Paradise")).toBeFocused();
+    await atRest(page);
+    await page.goBack();
+    await expect(row(page, "finding-paradise")).toBeFocused();
+    await expect(row(page, "finding-paradise")).toBeInViewport();
+  });
+
+  test("selecting text with the keyboard does not turn the page", async ({
+    page,
+  }) => {
+    await page.goto("/works/edith-finch");
+    await ready(page);
+    await page.keyboard.press("Shift+ArrowRight");
+    await page.waitForTimeout(300);
+    await expect(page).toHaveURL(/edith-finch$/);
+  });
+
   test("turned to another width on a work's page, home still shows that work", async ({
     page,
   }) => {
@@ -238,8 +289,22 @@ test.describe("one page becomes another", () => {
     await page.goto("/works/astlibra");
     await ready(page);
     await backLink(page).click();
-    await expect(heading(page, COLLECTION)).toBeFocused();
+    await expect(row(page, "astlibra")).toBeFocused();
     await atRest(page);
+    await expect(row(page, "astlibra")).toBeInViewport();
+  });
+
+  test("also when another address was open before, and stays there", async ({
+    page,
+  }) => {
+    await page.goto("/#song-20");
+    await page.goto("/works/astlibra");
+    await ready(page);
+    await backLink(page).click();
+    await expect(row(page, "astlibra")).toBeFocused();
+    await atRest(page);
+    await page.waitForTimeout(500);
+    await expect(row(page, "astlibra")).toBeFocused();
     await expect(row(page, "astlibra")).toBeInViewport();
   });
 
@@ -313,6 +378,126 @@ test("where the script never comes, a tap still opens the page", async ({
   await expect(page).toHaveURL(/bakemonogatari$/);
 });
 
+test("only a work's page makes the browser wait for the script before it scrolls", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const waits = new Set<unknown>();
+    Object.assign(window, { waits });
+    const { addEventListener: add, removeEventListener: remove } =
+      EventTarget.prototype;
+    EventTarget.prototype.addEventListener = function (type, run, options) {
+      if (
+        /^(touch(start|move)|wheel)$/.test(type) &&
+        !(typeof options === "object" && options.passive)
+      )
+        waits.add(run);
+      add.call(this, type, run, options);
+    };
+    EventTarget.prototype.removeEventListener = function (type, run, options) {
+      waits.delete(run);
+      remove.call(this, type, run, options);
+    };
+  });
+  const waits = () =>
+    page.evaluate(
+      () => (window as unknown as { waits: Set<unknown> }).waits.size,
+    );
+  await atTheList(page);
+  expect(await waits()).toBe(0);
+  await row(page, "bakemonogatari").click();
+  await expect(heading(page, "化物語")).toBeFocused();
+  expect(await waits()).toBe(1);
+  await page.keyboard.press("Escape");
+  await expect(row(page, "bakemonogatari")).toBeFocused();
+  expect(await waits()).toBe(0);
+});
+
+test("a link the pointer rests on loads nothing: its page is here already", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "needs the DevTools protocol");
+  const devtools = await page.context().newCDPSession(page);
+  const loaded: string[] = [];
+  devtools.on("Preload.prefetchStatusUpdated", ({ prefetchUrl }) =>
+    loaded.push(prefetchUrl),
+  );
+  await devtools.send("Preload.enable");
+  await atTheList(page);
+  await row(page, "bakemonogatari").hover();
+  await page.waitForTimeout(1500);
+  expect(loaded).toEqual([]);
+});
+
+test.describe("where the browser has no Navigation API", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      delete (window as { navigation?: unknown }).navigation;
+      // Which cover the browser carries across.
+      addEventListener("pagereveal", ({ viewTransition }) =>
+        viewTransition?.ready.then(() => {
+          const named = [
+            ...document.querySelectorAll<HTMLElement>("[data-cover]"),
+          ].find((el) => el.style.viewTransitionName === "cover");
+          const both = ["old", "new"].every((side) =>
+            document
+              .getAnimations()
+              .some(
+                ({ effect }) =>
+                  (effect as KeyframeEffect).pseudoElement ===
+                  `::view-transition-${side}(cover)`,
+              ),
+          );
+          if (both)
+            document.documentElement.dataset.flown = named?.dataset.cover ?? "";
+        }),
+      );
+    });
+  });
+
+  test("a work opens, and its way back leads to where it stands", async ({
+    page,
+  }) => {
+    await atTheList(page);
+    await row(page, "edith-finch").click();
+    await expect(heading(page, "What Remains of Edith Finch")).toBeVisible();
+    await ready(page);
+    await backLink(page).click();
+    await expect(heading(page, COLLECTION)).toBeAttached();
+    await ready(page);
+    await expect(row(page, "edith-finch")).toBeInViewport();
+  });
+
+  test("the browser's own transition carries the cover across", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(
+      browserName === "firefox",
+      "every Firefox with a transition between documents has a Navigation API",
+    );
+    await atTheList(page);
+    const html = page.locator("html");
+    const open = async (slug: string, name: string) => {
+      await row(page, slug).click();
+      await expect(heading(page, name)).toBeVisible();
+      await expect(html).toHaveAttribute("data-flown", slug);
+      await ready(page);
+    };
+    await open("nisemonogatari", "偽物語");
+    await backLink(page).click();
+    await expect(heading(page, COLLECTION)).toBeAttached();
+    await expect(html).toHaveAttribute("data-flown", "nisemonogatari");
+    await ready(page);
+    // The browser's own Back, from another work than the one before.
+    await open("hi-score-girl", "ハイスコアガール");
+    await page.goBack();
+    await expect(heading(page, COLLECTION)).toBeAttached();
+    await expect(html).toHaveAttribute("data-flown", "hi-score-girl");
+  });
+});
+
 test.describe("under a finger", () => {
   test.use({ viewport: PHONE });
   const across = (...xs: number[]) => xs.map((x): [number, number] => [x, 400]);
@@ -339,7 +524,7 @@ test.describe("under a finger", () => {
   });
 
   test("pulled a little, the cover returns", async ({ page }) => {
-    await drag(page, down(200, 215, 225, 235, 236, 236, 236, 236), COVER);
+    await drag(page, down(200, 215, 225, 235, 236, 236), COVER);
     await expect(heading(page, "化物語")).toBeVisible();
     await atRest(page);
   });
@@ -369,7 +554,6 @@ test.describe("under a finger", () => {
         [200, 260],
         [260, 270],
         [330, 280],
-        [380, 285],
         [380, 285],
         [380, 285],
       ],

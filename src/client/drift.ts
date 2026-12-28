@@ -15,6 +15,7 @@ export class Drift {
   readonly #pace: number;
   #length = 0;
   #paused = false;
+  #resting = false;
   #x = 0;
   #animation: Animation | null = null;
   /** Where it is and how fast, `t` seconds into what it does now. */
@@ -49,7 +50,11 @@ export class Drift {
     this.#stop(this.#middle(x, -1.5 * this.#length));
   }
   /** Goes on from here at speed `v`, and fades to `goal`. */
-  coast(v = this.now()[1], goal = this.#paused ? 0 : this.#pace, fade = FADE) {
+  coast(
+    v = this.now()[1],
+    goal = this.#paused || this.#resting ? 0 : this.#pace,
+    fade = FADE,
+  ) {
     const [now] = this.now();
     const x0 = this.#middle(now, -1.5 * this.#length);
     if (reduced()) return this.#stop(x0);
@@ -92,6 +97,10 @@ export class Drift {
   /** Paused, it moves only when a finger moves it. */
   pause(on: boolean) {
     this.#paused = on;
+  }
+  /** At rest, it has no pace of its own either, until it is over. */
+  rest(on: boolean) {
+    this.#resting = on;
   }
   /** Stands where it is. */
   still() {

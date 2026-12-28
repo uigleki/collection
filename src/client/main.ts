@@ -1,8 +1,9 @@
 import { arrived, controls } from "./controls.ts";
 import { ground } from "./ground.ts";
 import { type Home, meet } from "./home.ts";
+import { idle } from "./idle.ts";
 import { start } from "./pages.ts";
-import { currentLayer } from "./screen.ts";
+import { currentLayer, lessMotion, reduced } from "./screen.ts";
 
 let home: Home | null = null;
 const workOf = (layer: HTMLElement | null) =>
@@ -35,6 +36,16 @@ start({
 controls((on) => {
   ground.pause(on);
   home?.pause(on);
+});
+if (!reduced())
+  idle((on) => {
+    ground.rest(on);
+    home?.rest(on);
+  });
+// The rows, the ground and the list are made for motion or for none.
+lessMotion.addEventListener("change", () => {
+  if (home?.layer === currentLayer()) home?.reload();
+  location.reload();
 });
 document.documentElement.dataset.ready = "";
 // For a tap that came before this (head.js).

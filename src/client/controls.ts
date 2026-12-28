@@ -121,7 +121,9 @@ export function controls(pause: (on: boolean) => void) {
     pause(on);
   });
   addEventListener("keydown", (e) => {
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.defaultPrevented) return;
+    // With Shift the arrow keys select text.
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const press = (selector: string) =>
       currentLayer()?.querySelector<HTMLElement>(selector)?.click();
     if (e.key === "Escape") press("[data-back]");

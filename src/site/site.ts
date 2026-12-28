@@ -43,7 +43,7 @@ export async function site(script: string, live?: string) {
 
   const pages = everyPage(asset);
   const [faces, sheet] = await Promise.all([
-    fonts(pages.map(({ html, title }) => html + title).join(""), emit),
+    fonts(pages.map(({ html }) => html).join(""), emit),
     sheets(),
   ]);
   const light = emit("lights-day.webp", sheet.light);

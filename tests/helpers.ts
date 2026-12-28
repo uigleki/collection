@@ -77,6 +77,10 @@ export const drag = (page: Page, path: [number, number][], watch: string) =>
         send("pointermove", point);
         seen.push(at());
       }
+      // A finger that rests before it lifts throws nothing, however quickly the frames follow each other.
+      const [before, last] = path.slice(-2);
+      if (String(before) === String(last))
+        await new Promise((done) => setTimeout(done, 80));
       send("pointerup", path.at(-1) ?? start);
       return seen;
     },

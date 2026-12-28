@@ -20,7 +20,9 @@ const ROWS = 6;
 const icon = (body: string) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 const named = (name: string) => `aria-label="${name}" title="${name}"`;
-const backLink = `<a class="round back" data-back href="/" ${named("Back to the collection")}>${icon('<path d="M14.5 5.5 8 12l6.5 6.5"/>')}</a>`;
+/** The script goes back to where the reader was. Without it the way leads to the work's place in the list. */
+const backLink = (slug = "") =>
+  `<a class="round back" data-back href="/${slug && `#${slug}`}" ${named("Back to the collection")}>${icon('<path d="M14.5 5.5 8 12l6.5 6.5"/>')}</a>`;
 const upButton = `<button type="button" class="round up" ${named("Back to the start")}>${icon('<path d="M5.5 14.5 12 8l6.5 6.5"/>')}</button>`;
 const controls = (moves = "the background") =>
   `<div class="controls"><button type="button" class="round" data-motion ${named(`Pause ${moves}`)}>${icon('<path class="pause" d="M9 6.5v11M15 6.5v11"/><path class="play" d="M9 6.5v11l8.5-5.5z"/>')}</button><button type="button" class="round" data-theme-toggle ${named("Switch between light and dark")}>${icon('<circle cx="12" cy="12" r="7.2"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/>')}</button></div>`;
@@ -73,14 +75,14 @@ function step(to: Entry | undefined, side: -1 | 1) {
 
 function workPage({ work }: Entry, n: number, asset: Asset): string {
   const less = work.shortcomings;
-  return `<main id="main" class="work" data-work="${work.slug}"><div data-body>${backLink}${controls()}</div><div data-slide class="sheet" data-with><div class="stand" data-sticky><i class="shade" data-body></i>${cover(work, asset, `Cover art of ${work.title}`)}</div><div class="place"><div class="words" data-words><h1 tabindex="-1"${lang(work.lang)}>${phrases(work)}</h1><p class="line">${esc(work.subtitle)}</p></div></div><article data-body><div class="review enter">${points(work.review)}${less ? `<aside><h2>${esc(less.heading)}</h2>${points(less.points)}</aside>` : ""}</div><nav class="steps enter" style="--i:1" aria-label="Other works">${step(works[n - 1], -1)}${step(works[n + 1], 1)}</nav></article></div></main>`;
+  return `<main id="main" class="work" data-work="${work.slug}"><div data-body>${backLink(work.slug)}${controls()}</div><div data-slide class="sheet" data-with><div class="stand" data-sticky><i class="shade" data-body></i>${cover(work, asset, `Cover art of ${work.title}`)}</div><div class="place"><div class="words" data-words><h1 tabindex="-1"${lang(work.lang)}>${phrases(work)}</h1><p class="line">${esc(work.subtitle)}</p></div></div><article data-body><div class="review enter">${points(work.review)}${less ? `<aside><h2>${esc(less.heading)}</h2>${points(less.points)}</aside>` : ""}</div><nav class="steps enter" style="--i:1" aria-label="Other works">${step(works[n - 1], -1)}${step(works[n + 1], 1)}</nav></article></div></main>`;
 }
 
 /** The essay, word for word. */
 function essay(): string {
   const { meta, data } = why;
   const p = (text: RichText) => `<p>${rich(text)}</p>`;
-  return `<main id="main" class="text">${backLink}${controls()}<article><header><h1 tabindex="-1">${esc(meta.title)}</h1><p class="epigraph">${esc(meta.description)}</p></header><section>${each(data.opening, p)}</section>${each(
+  return `<main id="main" class="text">${backLink()}${controls()}<article><header><h1 tabindex="-1">${esc(meta.title)}</h1><p class="epigraph">${esc(meta.description)}</p></header><section>${each(data.opening, p)}</section>${each(
     data.sections,
     (s) =>
       `<section><h2>${esc(s.title)}</h2>${p(s.intro)}${each(
@@ -100,7 +102,7 @@ function credits(): string {
     const meta = coverOf(work.slug);
     return meta ? [{ work, meta }] : [];
   });
-  return `<main id="main" class="text">${backLink}${controls()}<article><header><h1 tabindex="-1">Colophon</h1></header>
+  return `<main id="main" class="text">${backLink()}${controls()}<article><header><h1 tabindex="-1">Colophon</h1></header>
 <section><h2>Cover art</h2><p>Shown in true color, unfiltered, at reduced size, linking to each source — the art belongs to its creators.</p><ul class="sources">${each(covered, ({ work, meta }) => `<li><span${lang(work.lang)}>${esc(work.title)}</span><a class="link" href="${meta.sourceUrl}" rel="noopener">${esc(meta.credit)}</a></li>`)}</ul></section>
 <section><h2>Letterforms</h2><p>Latin — Ubuntu, by Dalton Maag (Ubuntu Font Licence), self-hosted.</p><p>CJK — Noto Sans CJK (SIL OFL), subset to this site's glyphs in both Simplified-Chinese and Japanese forms, so every title keeps its own regional letterforms.</p></section>
 <section><h2>Machinery</h2><p>Plain HTML, CSS and TypeScript, built with Vite — the ground is WebGL, the scrolling is the browser's own. No trackers, no analytics, no cookies.</p></section>

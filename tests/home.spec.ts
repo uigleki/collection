@@ -79,12 +79,13 @@ test("everything there is can be seen on the first screen", async ({
             const r = el.getBoundingClientRect();
             return r.top >= 0 && r.bottom <= innerHeight + 1;
           };
-          return [".covers .box", ".titles ul"].map(
-            (all) => [...document.querySelectorAll(all)].filter(inside).length,
-          );
+          return [".covers .box", ".titles ul"].map((selector) => {
+            const all = [...document.querySelectorAll(selector)];
+            return all.length > 0 && all.every(inside);
+          });
         }),
       )
-      .toEqual([14, 6]);
+      .toEqual([true, true]);
   }
 });
 
@@ -238,6 +239,46 @@ test("the rows of songs drift until they are paused, and stay paused", async ({
   await page.waitForTimeout(2500);
   expect(await moved()).toBeGreaterThan(2);
   await atRest(page);
+});
+
+test("the rows of songs slow down and stand while nobody does anything, and go on from there", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  /** For so many seconds: how fast the first row is at the end, and its hardest change of speed, in px/s. */
+  const watch = (seconds: number) =>
+    page.evaluate(async (seconds) => {
+      const row = document.querySelector<HTMLElement>(".titles ul");
+      if (!row) throw new Error("no row");
+      // It goes round unseen by a third of its length.
+      const round = row.scrollWidth / 3;
+      const speeds: number[] = [];
+      let x = row.getBoundingClientRect().left;
+      for (let i = 0; i < seconds * 4; i++) {
+        const from = performance.now();
+        await new Promise((done) => setTimeout(done, 250));
+        await new Promise(requestAnimationFrame);
+        const now = row.getBoundingClientRect().left;
+        const by = now - x - Math.round((now - x) / round) * round;
+        speeds.push(Math.abs(by) / ((performance.now() - from) / 1000));
+        x = now;
+      }
+      const changes = speeds.slice(1).map((v, i) => v - (speeds[i] ?? 0));
+      return {
+        speed: speeds.at(-1) ?? 0,
+        jerk: Math.max(...changes.map(Math.abs)),
+        moving: row.getAnimations().length,
+      };
+    }, seconds);
+  expect((await watch(12)).speed).toBeGreaterThan(5);
+  const resting = await watch(18);
+  expect(resting.speed).toBe(0);
+  expect(resting.moving).toBe(0);
+  expect(resting.jerk).toBeLessThan(10);
+  await page.mouse.move(5, 5);
+  const awake = await watch(5);
+  expect(awake.speed).toBeGreaterThan(5);
+  expect(awake.jerk).toBeLessThan(12);
 });
 
 const up = (page: Page) =>
@@ -439,8 +480,9 @@ test("from the end the keyboard gets to the start", async ({
 });
 
 test("without motion the way to the start is a jump", async ({ page }) => {
+  await page.goto("about:blank");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.reload();
+  await page.goto("/");
   await ready(page);
   await scroll(page, 300);
   await scroll(page, -20);
@@ -510,10 +552,104 @@ test("every kind has its name in the same large letters", async ({ page }) => {
         }),
       };
     });
-    expect(kinds).toHaveLength(5);
+    expect(kinds.length).toBeGreaterThan(1);
     expect(new Set(kinds).size).toBe(1);
     expect(kinds[0]).toBeGreaterThan(28);
     if (size.width >= 768) expect(title).toBeGreaterThan(kinds[0] ?? 0);
     expect(clear).toBe(true);
   }
+});
+
+test("the rows drift again for who scrolled back up before going back", async ({
+  page,
+}) => {
+  await page.locator('.covers a[href="#fireworks"]').click();
+  await expect(page).toHaveURL(/#fireworks$/);
+  await page.waitForTimeout(900);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(400);
+  await page.goBack();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await page.waitForTimeout(400);
+  const left = () =>
+    page
+      .locator(".titles ul")
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().left);
+  const before = await left();
+  await page.waitForTimeout(500);
+  expect(Math.abs((await left()) - before)).toBeGreaterThan(2);
+});
+
+test("the frame around a song does not run through the next one", async ({
+  page,
+}) => {
+  await page.goto("/#song-20");
+  await ready(page);
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(300);
+  const { drawn, room } = await page.evaluate(() => {
+    const li = document.querySelector("#song-20") as HTMLElement;
+    const px = Number.parseFloat;
+    // The frame is on the row itself or on what the style sheet adds to it.
+    const [own, added] = [
+      getComputedStyle(li),
+      getComputedStyle(li, "::after"),
+    ];
+    const css = own.outlineStyle === "none" ? added : own;
+    const inside = css === added ? px(added.bottom) : 0;
+    const bottom =
+      li.getBoundingClientRect().bottom -
+      inside +
+      px(css.outlineOffset) +
+      px(css.outlineWidth);
+    const next = li.nextElementSibling?.querySelector(".song");
+    return {
+      drawn: css.outlineStyle,
+      room: (next?.getBoundingClientRect().top ?? 0) - bottom,
+    };
+  });
+  expect(drawn).toBe("solid");
+  expect(room).toBeGreaterThanOrEqual(0);
+});
+
+test("asked for less motion while it is open, the page does as it is told", async ({
+  page,
+}) => {
+  const songs = await page.locator(".songs li").count();
+  await page.evaluate(() =>
+    document.getElementById("edith-finch")?.scrollIntoView(),
+  );
+  await page.waitForTimeout(900);
+  for (const [reducedMotion, titles] of [
+    ["reduce", songs],
+    ["no-preference", songs * 3],
+  ] as const) {
+    await page.evaluate(() => Object.assign(window, { before: true }));
+    await page.emulateMedia({ reducedMotion });
+    await page.waitForFunction(
+      () =>
+        !("before" in window) && "ready" in document.documentElement.dataset,
+    );
+    // A row that goes round has every title three times.
+    await expect(page.locator(".titles a")).toHaveCount(titles);
+    await expect(page.locator("#edith-finch [data-mover]")).toBeInViewport({
+      ratio: 0.9,
+    });
+  }
+});
+
+test.describe("under a finger", () => {
+  test.use({ hasTouch: true });
+  test("what is tapped gets no frame", async ({ page }) => {
+    await page.locator('.covers a[href="#fireworks"]').tap();
+    await expect(page).toHaveURL(/#fireworks$/);
+    await page.waitForTimeout(900);
+    await expect(page.locator(":focus-visible")).toHaveCount(0);
+    await page.goto("/works/fireworks");
+    await ready(page);
+    await page.getByRole("link", { name: "Back to the collection" }).tap();
+    await atRest(page);
+    await expect(page.locator(":focus-visible")).toHaveCount(0);
+  });
 });

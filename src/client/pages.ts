@@ -207,13 +207,15 @@ export function start(hooks: Hooks) {
         if (old.dataset.out === "") putAway(old);
       });
     }
-    finish(path, next);
+    finish(path, next, twin && isHome(twin) ? twin.closest("a") : null);
     return true;
   }
-  function finish(path: string, layer: HTMLElement) {
+  /** `from`: the link in the list the reader comes back from, where the keyboard goes on. */
+  function finish(path: string, layer: HTMLElement, from?: HTMLElement | null) {
     document.title = titles.get(path) ?? document.title;
     hooks.arrived(layer);
-    layer.querySelector("h1")?.focus({ preventScroll: true });
+    pull.arrived();
+    (from ?? layer.querySelector("h1"))?.focus({ preventScroll: true });
     // The neighbors are ready before a finger can pull one in.
     whenIdle(() => {
       for (const { pathname } of layer.querySelectorAll<HTMLAnchorElement>(
@@ -279,8 +281,14 @@ export function start(hooks: Hooks) {
     },
   });
 
+  /** Whoever comes back to this page finds the same place on it. */
+  function leave() {
+    const key = navigation.currentEntry?.key;
+    if (key) scrolls.set(key, scrollY);
+  }
   /** Back to where the reader came from; opened directly, to the home page. */
   function back() {
+    leave();
     const index = navigation.currentEntry?.index ?? 0;
     const before = navigation.entries()[index - 1];
     const home = before?.url && pathOf(before.url) === "/";
@@ -290,12 +298,12 @@ export function start(hooks: Hooks) {
       ? -(Number.parseFloat(under.style.top) || 0)
       : (home && scrolls.get(before.key)) || 0;
     if (!change("/", y)) location.href = "/";
-    else if (home) navigation.back({ info: DONE });
+    // To a home page that was loaded for itself the browser would go by loading it again, where it was then.
+    else if (home && before.sameDocument) navigation.back({ info: DONE });
     else navigation.navigate("/", { info: DONE });
   }
   function open(path: string) {
-    const key = navigation.currentEntry?.key;
-    if (key) scrolls.set(key, scrollY);
+    leave();
     if (path === here || !layerFor(path)) return false;
     // The address first: the browser notes how far this page is scrolled as it leaves it, and Firefox goes back to that.
     navigation.navigate(path, { info: DONE });
@@ -306,12 +314,14 @@ export function start(hooks: Hooks) {
     if (e.defaultPrevented || e.button !== 0) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const link = (e.target as Element).closest<HTMLAnchorElement>("a");
-    if (!link || link.origin !== location.origin || link.hash) return;
+    if (!link || link.origin !== location.origin) return;
     const { step } = link.dataset;
     if ("back" in link.dataset) {
       e.preventDefault();
-      back();
-    } else if (step ? pager.step(step === "1" ? 1 : -1) : open(link.pathname))
+      return back();
+    }
+    if (link.hash) return;
+    if (step ? pager.step(step === "1" ? 1 : -1) : open(link.pathname))
       e.preventDefault();
   });
   navigation.addEventListener("navigate", (event) => {
@@ -338,14 +348,15 @@ export function start(hooks: Hooks) {
           change(path, noted, event.hasUAVisualTransition);
         }
         if (event.navigationType !== "traverse") return;
-        // Firefox may still go to the place it noted itself, though it is told not to.
+        // Firefox may still go to the place it noted itself, though it is told not to. That can be where another page was scrolled to.
         const at = scrollY;
         await new Promise(requestAnimationFrame);
-        if (at !== noted && Math.abs(scrollY - noted) < 1)
+        if (path === here && scrollY !== at)
           scrollTo({ top: at, behavior: "instant" });
       },
     });
   });
+  pull.arrived();
   // After a reload the reader still goes back to where they were.
   try {
     const kept: [string, number][] = JSON.parse(sessionStorage.scrolls ?? "[]");

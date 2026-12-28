@@ -52,27 +52,43 @@ const CJK =
 const CJK_RANGE =
   "unicode-range:U+3000-30FF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF,U+FF00-FFEF";
 
-const inside = (html: string, elements: RegExp) =>
-  [...html.matchAll(elements)]
-    .map(([, , text = ""]) => text.replace(/<[^>]+>/g, ""))
-    .join("");
+const ENTITIES: Record<string, string> = {
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+};
+/** A tag, with whatever its attributes hold, or the text up to the next one. */
+const TOKENS = /<(\/?)(\w+)((?:"[^"]*"|[^">])*)>|([^<]+)/g;
 
 /** The characters of some HTML, by the font that draws them. */
 export function charactersOf(html: string) {
-  const JAPANESE = /<(\w+)[^>]*lang="ja"[^>]*>(.*?)<\/\1>/g;
-  const rest = html.replace(JAPANESE, "").replace(/<[^>]+>/g, "");
-  const every = html.replace(/<[^>]+>/g, "").replaceAll("&amp;", "&");
-  const only = (text: string, cjk: boolean) =>
-    [...new Set(text)].filter((c) => CJK.test(c) === cjk).join("");
-  return {
-    latin: only(every, false),
-    ja: only(inside(html, JAPANESE), true),
-    titles: only(
-      inside(html, /<(h1|strong)[^>]*lang="ja"[^>]*>(.*?)<\/\1>/g),
-      true,
-    ),
-    zh: only(rest, true),
-  };
+  const found = { latin: "", ja: "", titles: "", zh: "" };
+  const open: { name: string; ja: boolean; title: boolean }[] = [];
+  for (const [tag, end, name = "", attributes = "", text] of html.matchAll(
+    TOKENS,
+  )) {
+    const inside = open.at(-1);
+    if (text !== undefined) {
+      for (const c of text.replace(/&\w+;/g, (e) => ENTITIES[e] ?? e))
+        if (!CJK.test(c)) found.latin += c;
+        else if (inside?.ja) {
+          found.ja += c;
+          if (inside.title) found.titles += c;
+        } else found.zh += c;
+    } else if (end) {
+      if (open.pop()?.name !== name)
+        throw new Error(`fonts: ${tag} closes nothing`);
+    } else if (!attributes.endsWith("/")) {
+      const lang = attributes.match(/ lang="([^"]*)"/)?.[1];
+      open.push({
+        name,
+        ja: lang ? lang === "ja" : inside?.ja === true,
+        title: /^(h1|strong)$/.test(name) || inside?.title === true,
+      });
+    }
+  }
+  return found;
 }
 
 export async function fonts(

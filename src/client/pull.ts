@@ -168,22 +168,18 @@ export function createPull({ slug, under, away, busy, back }: Host) {
     if (pull.at[1] + project(speed[1]) > innerHeight * 0.3) back();
     else settle();
   }
-  // A touch that begins to pull a page at its top down belongs to the pull, not to the browser's scroll or reload.
-  addEventListener(
-    "touchmove",
-    (e) => {
-      const t = e.touches[0];
-      if (!finger || !t || e.touches.length !== 1 || !e.cancelable) return;
-      const dy = t.clientY - finger.y;
-      const dx = Math.abs(t.clientX - finger.x);
-      if (
-        finger.state === "ours" ||
-        (finger.state === "undecided" && scrollY <= 0 && dy > 0 && dy > dx)
-      )
-        e.preventDefault();
-    },
-    { passive: false },
-  );
+  /** A touch that begins to pull a page at its top down belongs to the pull, not to the browser's scroll or reload. */
+  const claim = (e: TouchEvent) => {
+    const t = e.touches[0];
+    if (!finger || !t || e.touches.length !== 1 || !e.cancelable) return;
+    const dy = t.clientY - finger.y;
+    const dx = Math.abs(t.clientX - finger.x);
+    if (
+      finger.state === "ours" ||
+      (finger.state === "undecided" && scrollY <= 0 && dy > 0 && dy > dx)
+    )
+      e.preventDefault();
+  };
   addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "touch" || !e.isPrimary) {
       if (finger?.state === "ours") release([0, 0]);
@@ -242,6 +238,11 @@ export function createPull({ slug, under, away, busy, back }: Host) {
   addEventListener("pointercancel", lift);
 
   return {
+    /** The page has changed. While `claim` listens, the browser asks it before it scrolls, so it only does on a page that can be pulled. */
+    arrived() {
+      if (slug()) addEventListener("touchmove", claim, { passive: false });
+      else removeEventListener("touchmove", claim);
+    },
     end,
     speedOf: (cover: HTMLElement) =>
       pull?.cover === cover ? pull.speed : null,
