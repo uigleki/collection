@@ -56,7 +56,9 @@ test("nothing makes the page wider than the screen", async ({ page }) => {
   }
 });
 
-test("a title of several phrases is only broken after one", async ({ page }) => {
+test("a title of several phrases is only broken after one", async ({
+  page,
+}) => {
   for (const size of [PHONE, LAPTOP, { width: 320, height: 640 }]) {
     await page.setViewportSize(size);
     await page.goto("/works/fireworks");
