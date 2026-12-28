@@ -298,7 +298,8 @@ export function start(hooks: Hooks) {
       ? -(Number.parseFloat(under.style.top) || 0)
       : (home && scrolls.get(before.key)) || 0;
     if (!change("/", y)) location.href = "/";
-    else if (home) navigation.back({ info: DONE });
+    // To a home page that was loaded for itself the browser would go by loading it again, where it was then.
+    else if (home && before.sameDocument) navigation.back({ info: DONE });
     else navigation.navigate("/", { info: DONE });
   }
   function open(path: string) {

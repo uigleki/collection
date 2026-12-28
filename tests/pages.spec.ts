@@ -294,6 +294,20 @@ test.describe("one page becomes another", () => {
     await expect(row(page, "astlibra")).toBeInViewport();
   });
 
+  test("also when another address was open before, and stays there", async ({
+    page,
+  }) => {
+    await page.goto("/#song-20");
+    await page.goto("/works/astlibra");
+    await ready(page);
+    await backLink(page).click();
+    await expect(row(page, "astlibra")).toBeFocused();
+    await atRest(page);
+    await page.waitForTimeout(500);
+    await expect(row(page, "astlibra")).toBeFocused();
+    await expect(row(page, "astlibra")).toBeInViewport();
+  });
+
   test("without motion the page changes at once", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
