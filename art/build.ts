@@ -1,5 +1,5 @@
 /**
- * Builds the three art directions into dist/client/1, /2 and /3, and the sketches into /a to /g, and what became of them into /h to /l.
+ * Builds the three art directions into dist/client/1, /2 and /3, and the sketches into /a to /g, and what became of them into /h to /m.
  * Run after lab/build.ts, whose files it adds to.
  */
 import { createHash } from "node:crypto";
@@ -19,6 +19,8 @@ import { pages as falling } from "./i/page.ts";
 import { pages as landing } from "./j/page.ts";
 import { pages as coming } from "./k/page.ts";
 import { pages as whole } from "./l/page.ts";
+import { pages as grounded } from "./m/page.ts";
+import { COLUMNS, keys, sheet } from "./m/tiles.ts";
 import {
   book,
   contents,
@@ -224,7 +226,23 @@ const directions: {
     extra: () =>
       `<div id="glow" aria-hidden="true">${entries.map(({ work }) => `<i data-glow="${work.slug}" hidden></i>`).join("")}</div>`,
   },
+  {
+    id: "m",
+    pages: grounded,
+    faces: ["300", "400", "jpLight", "jp", "sc"],
+    theme: { light: "#ecedf2", dark: "#17181f" },
+    toggle: false,
+    extra: () =>
+      `<div id="glow" aria-hidden="true" data-columns="${COLUMNS}" data-light="${sheets.light}" data-dark="${sheets.dark}">${keys.map((key, n) => `<i data-glow="${key}" style="--x:${n % COLUMNS};--y:${Math.floor(n / COLUMNS)}" hidden></i>`).join("")}<b class="moon"></b></div>`,
+  },
 ];
+
+/** Direction M's ground (m/tiles.ts). */
+const sheets = {
+  light: emit("m-light.webp", await sheet(false)),
+  dark: emit("m-dark.webp", await sheet(true)),
+};
+const lay = `#glow{--sheet:url("${sheets.light}");--columns:${COLUMNS};--rows:${Math.ceil(keys.length / COLUMNS)}}@media(prefers-color-scheme:dark){#glow{--sheet:url("${sheets.dark}")}}`;
 
 /** The light each cover throws: the cover so blurred that only its colors are left, dimmed so that white text stays readable on it. */
 const sharp = (await import("sharp")).default;
@@ -470,7 +488,7 @@ for (const d of directions) {
     minify: true,
     exclude: Features.LightDark,
     code: Buffer.from(
-      `${css.join("")}${(fallbacks ?? []).join("")}${read("art/base.css")}${d.sketch ? `${read("art/sketch/base.css")}${read(`art/sketch/${d.id}.css`)}${"aeg".includes(d.id) ? lights : ""}` : `${read(`art/${d.id}/style.css`)}${d.id === "h" ? lights : ""}${"ij".includes(d.id) ? sky : ""}${"kl".includes(d.id) ? ground : ""}`}`,
+      `${css.join("")}${(fallbacks ?? []).join("")}${read("art/base.css")}${d.sketch ? `${read("art/sketch/base.css")}${read(`art/sketch/${d.id}.css`)}${"aeg".includes(d.id) ? lights : ""}` : `${read(`art/${d.id}/style.css`)}${d.id === "h" ? lights : ""}${"ij".includes(d.id) ? sky : ""}${"kl".includes(d.id) ? ground : ""}${d.id === "m" ? lay : ""}`}`,
     ),
   }).code.toString();
 
@@ -499,7 +517,13 @@ for (const d of directions) {
         modulePreload: false,
         rolldownOptions: { input: join(ROOT, `art/${d.id}/main.ts`) },
       },
+      worker: { format: "es" },
     })) as Rolldown.RolldownOutput;
+    for (const one of output.slice(1))
+      writeFileSync(
+        join(OUT, one.fileName),
+        one.type === "chunk" ? one.code : one.source,
+      );
     return emit(`${d.id}.js`, output[0].code);
   }
 

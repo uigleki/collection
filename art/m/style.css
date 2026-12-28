@@ -1,0 +1,603 @@
+/* Direction M: direction L on a ground that flows, from the first line to the last. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#ecedf2, #17181f);
+  --ink: light-dark(#0d0d10, #f5f5f7);
+  --quiet: light-dark(#3f424a, #c9cbd2);
+  /* The script's spring, for what the style sheet moves. */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --round: 0.625rem;
+  --shape: 0.7;
+  /* The left edge everything stands on. */
+  --left: 7vw;
+  --cover: 56vw;
+  --text: 78vw;
+  /* The overview's covers, all of them at once. */
+  --across: 5;
+  --gap: 0.55rem;
+  /* A cover here, by a cover in the list. */
+  --small: 0.28;
+  --thumb: calc((86vw - 4 * var(--gap)) / 5);
+  --tall: calc(var(--cover) / var(--shape));
+  background: var(--paper);
+  color: var(--ink);
+}
+@media (width >= 48rem) {
+  :root {
+    --cover: min(21vw, 34svh);
+    --between: clamp(2.5rem, 6vw, 7rem);
+    --text: min(41vw, 46rem);
+    --left: calc((100vw - var(--cover) - var(--between) - var(--text)) / 2);
+    --across: 7;
+    --gap: 1.1vw;
+    --small: 0.42;
+    --thumb: min((100vw - 2 * var(--left) - 6 * var(--gap)) / 7, 14.5svh);
+    --step: calc(var(--tall) + clamp(5rem, 12.5svh, 9rem));
+  }
+}
+h1,
+h2 {
+  font-weight: 300;
+}
+.box {
+  aspect-ratio: var(--shape);
+}
+.cover {
+  border-radius: var(--round);
+}
+.back {
+  background: color-mix(in oklab, var(--paper) 72%, transparent);
+}
+.home {
+  isolation: isolate;
+}
+[data-camera] {
+  position: relative;
+}
+/* Its name can be read in the overview too. */
+.plate span {
+  font-size: 17cqw;
+  line-height: 1.08;
+}
+/* The overview: one screen, no more and no less, so that the list can come up right behind it. */
+.overview {
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: clip;
+}
+.first {
+  padding: clamp(3rem, 9svh, 6rem) var(--left) 0;
+}
+.first h1 {
+  /* The letter stands where the covers begin, not the empty space in front of it. */
+  margin-left: -0.055em;
+  font-size: 10.4vw;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.first p {
+  margin-top: 0.7rem;
+  max-width: 20rem;
+  line-height: 1.4;
+}
+.overview nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.covers {
+  display: grid;
+  grid-template-columns: repeat(var(--across), var(--thumb));
+  gap: var(--gap);
+  padding: clamp(1.25rem, 3.6svh, 2.75rem) var(--left) 0;
+}
+.covers a {
+  display: block;
+}
+.covers .box,
+.covers .cover {
+  /* What the list has, as small as the covers are here: so nothing about one changes on its way. */
+  --round: calc(0.625rem * var(--small));
+}
+.covers .box {
+  border-radius: var(--round);
+  box-shadow: 0 calc(1.1rem * var(--small)) calc(2.6rem * var(--small))
+    calc(-0.6rem * var(--small)) rgb(0 0 0 / 0.36);
+  transition:
+    scale 0.2s var(--ease),
+    box-shadow 0.2s;
+}
+.titles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+  min-height: 0;
+  padding-block: clamp(0.75rem, 2svh, 1.5rem);
+}
+.titles ul {
+  display: flex;
+  width: max-content;
+  /* At first every row begins where everything else on the page does. */
+  translate: calc(var(--left) - 1.1rem);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+.titles li {
+  flex: none;
+}
+/* Tall enough for a finger, close enough to be one thing. */
+.titles a {
+  display: block;
+  padding: 0.3rem 1.1rem;
+}
+.titles a,
+.song {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.titles a {
+  white-space: nowrap;
+}
+.artist {
+  color: var(--quiet);
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .titles {
+    overflow: clip;
+    mask-image: linear-gradient(90deg, transparent, #000 7vw 93vw, transparent);
+  }
+}
+@media (height < 46rem) {
+  .titles {
+    padding-block: 0.4rem;
+  }
+  .titles a {
+    padding-block: 0.1rem;
+  }
+}
+/* Without motion the titles stand one after the other, all of them. */
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  .overview {
+    height: auto;
+  }
+  .titles {
+    display: block;
+    padding-inline: calc(var(--left) - 1.1rem);
+  }
+  .titles ul,
+  .titles li {
+    translate: none;
+    display: inline;
+  }
+  .titles a {
+    display: inline-block;
+    white-space: normal;
+  }
+}
+
+/* The list */
+.list {
+  position: relative;
+  z-index: 1;
+  padding-top: 5.5rem;
+}
+.list li {
+  scroll-margin-top: 24svh;
+}
+/* What has not been seen yet is not there yet (arrivals.ts). */
+.list[data-live] li:not([data-seen]) {
+  opacity: 0;
+}
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: translate(var(--from, 0), 0.9rem);
+  }
+}
+.works [data-comes] :is(.words, h2) {
+  --from: 1.75rem;
+  animation: come 0.34s var(--ease) 0.05s both;
+}
+.songs [data-comes] {
+  animation: come 0.26s var(--ease) both;
+}
+.works li {
+  position: relative;
+  padding-bottom: 5.6rem;
+  margin-left: var(--left);
+}
+.works a {
+  display: block;
+  width: var(--text);
+}
+.mover {
+  position: relative;
+  display: block;
+  width: var(--cover);
+}
+[data-mover] {
+  transform-origin: 0 0;
+}
+.mover .box {
+  border-radius: var(--round);
+  box-shadow: 0 1.1rem 2.6rem -0.6rem rgb(0 0 0 / 0.36);
+  transition:
+    scale 0.2s var(--ease),
+    box-shadow 0.2s;
+}
+/* What the pointer is on comes a little closer. */
+@media (hover: hover) {
+  .works a:hover .box,
+  .covers a:hover .box {
+    box-shadow: 0 1.5rem 3.2rem -0.5rem rgb(0 0 0 / 0.55);
+  }
+}
+.covers a[data-pressed] .box,
+.works a[data-pressed] .box {
+  scale: 0.97;
+  transition-duration: 0.12s;
+}
+.works h2 {
+  position: absolute;
+  bottom: calc(100% + 0.75rem);
+  font-size: 1.1rem;
+  font-weight: 400;
+}
+/* They rise above both pages with their cover, and the browser's own look of a popover is not wanted. */
+.words {
+  display: block;
+  overflow: visible;
+  padding: 1.15rem 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.words strong,
+.work h1 {
+  display: block;
+  font-size: clamp(1.55rem, 6.6vw, 1.9rem);
+  font-weight: 300;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.words :lang(ja) {
+  word-break: auto-phrase;
+}
+.words :lang(ja),
+.words :lang(zh-Hans) {
+  letter-spacing: 0;
+}
+.line {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1.42;
+  color: var(--quiet);
+  text-wrap: pretty;
+}
+
+/* What the page stands on (light.ts): the same pictures, flowing or standing still. */
+#glow {
+  position: fixed;
+  inset: 0;
+  height: 100lvh;
+  z-index: -1;
+  overflow: hidden;
+}
+#glow canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+#glow canvas[data-shown] {
+  opacity: 1;
+}
+#glow :is(canvas, .moon) {
+  z-index: 100;
+}
+#glow:has(canvas[data-shown]) i {
+  visibility: hidden;
+  transition: visibility 0s 0.7s;
+}
+#glow i {
+  position: absolute;
+  /* At its edge a picture runs into its neighbor on the sheet. */
+  inset: -5%;
+  background:
+    var(--sheet) calc(var(--x) / (var(--columns) - 1) * 100%)
+    calc(var(--y) / (var(--rows) - 1) * 100%) / calc(var(--columns) * 100%)
+    calc(var(--rows) * 100%);
+  opacity: 0;
+  transition: opacity 0.6s cubic-bezier(0.3, 0, 0.3, 1);
+}
+#glow [hidden] {
+  display: none;
+}
+/* It does not move with the page, however far the reader goes. */
+.moon {
+  position: absolute;
+  top: 17svh;
+  right: 12vw;
+  width: min(34vw, 30svh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 37% 31%, var(--sea), transparent 21%),
+    radial-gradient(ellipse 34% 27% at 58% 36%, var(--sea), transparent 70%),
+    radial-gradient(ellipse 27% 44% at 24% 50%, var(--sea), transparent 72%),
+    radial-gradient(ellipse 22% 17% at 70% 47%, var(--sea), transparent 75%),
+    radial-gradient(ellipse 20% 15% at 38% 66%, var(--sea), transparent 75%),
+    radial-gradient(circle at 44% 42%, var(--moon) 30%, var(--limb) 72%);
+  --moon: light-dark(#fffefb, #fbf7ea);
+  --limb: light-dark(#f4f4f7, #ddd8c9);
+  --sea: light-dark(rgb(168 180 208 / 0.24), rgb(116 116 130 / 0.3));
+  box-shadow: 0 0 9rem 1rem
+    light-dark(rgb(255 255 255 / 0.75), rgb(236 228 200 / 0.16));
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+[data-end] .moon {
+  opacity: 1;
+  transition: opacity 1.6s 0.25s;
+}
+
+.music {
+  padding: 5rem var(--left) 0;
+}
+.music h2 {
+  margin-left: -0.07em;
+  font-size: clamp(2.1rem, 9.4vw, 3.6rem);
+  letter-spacing: -0.035em;
+}
+.songs {
+  padding-top: 1.6rem;
+}
+.songs li {
+  padding-bottom: 2.1rem;
+}
+.song {
+  position: relative;
+}
+/* A row of it on its way (travel.ts). */
+.flying {
+  position: absolute;
+  visibility: visible;
+  white-space: pre;
+}
+.songs em {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: clamp(1.4rem, 5.9vw, 2rem);
+  font-weight: 300;
+  font-style: normal;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+/* The last screen has one thing on it, and one line about it. */
+.end {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  min-height: 118svh;
+  padding: 0 var(--left) max(4.5rem, 9svh);
+}
+.end p {
+  max-width: 17ch;
+  font-size: clamp(1.9rem, 8.2vw, 3.4rem);
+  font-weight: 300;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.end a {
+  display: inline-block;
+  margin-top: 1.6rem;
+  padding-block: 0.6rem;
+  color: var(--quiet);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+}
+
+/* A work: the light is all its own. */
+.sheet {
+  padding: 5.25rem var(--left) 6rem;
+}
+.stand {
+  position: relative;
+  width: var(--cover);
+}
+.work .cover {
+  border-radius: var(--round);
+}
+/* The shadow belongs to the place, so it waits until the cover has come. */
+.shade {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--round);
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.24);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shade {
+    animation: shade 0.25s 0.15s both;
+  }
+  @keyframes shade {
+    from {
+      opacity: 0;
+    }
+  }
+  .work .enter {
+    animation-duration: 0.36s;
+    animation-delay: calc(var(--i, 0) * 30ms + 90ms);
+  }
+}
+[data-still] .shade {
+  animation: none;
+}
+.work .words {
+  width: var(--text);
+}
+.work article {
+  width: min(100%, 26rem);
+}
+.review {
+  margin-top: 2.4rem;
+}
+.review dl > div + div {
+  margin-top: 1.4rem;
+}
+.review dt {
+  font-weight: 500;
+  font-size: 1.08rem;
+}
+.review dd {
+  margin-top: 0.25rem;
+  line-height: 1.65;
+}
+.review aside {
+  margin-top: 2.5rem;
+}
+.review aside h2 {
+  margin-bottom: 0.9rem;
+  font-size: 1.08rem;
+  font-weight: 400;
+}
+.steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-top: 3.5rem;
+}
+.steps .next {
+  margin-left: auto;
+  text-align: right;
+}
+.steps small {
+  display: block;
+  font-size: 0.95rem;
+}
+.steps a[data-pressed] {
+  opacity: 0.55;
+}
+.essay article {
+  max-width: 42rem;
+  margin-inline: auto;
+  padding: 6rem 1.5rem;
+  font-size: 1.08rem;
+  line-height: 1.65;
+}
+.essay h1 {
+  font-size: clamp(2.8rem, 13vw, 5rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+.essay .epigraph {
+  margin-top: 1.5rem;
+}
+.essay h2 {
+  margin: 4.5rem 0 1.25rem;
+  font-size: clamp(1.8rem, 7vw, 2.6rem);
+  line-height: 1.12;
+}
+.essay h3 {
+  margin: 2.25rem 0 0.5rem;
+  font-weight: 500;
+  font-size: 1.2rem;
+}
+.essay p + p {
+  margin-top: 1rem;
+}
+.essay section,
+.essay footer {
+  margin-top: 2rem;
+}
+@media (width >= 48rem) {
+  .first h1 {
+    font-size: clamp(3rem, min(5vw, 10svh), 5.5rem);
+  }
+  .first {
+    display: flex;
+    justify-content: space-between;
+    align-items: last baseline;
+    gap: 1.5rem;
+  }
+  .first p {
+    flex: none;
+    margin: 0;
+    max-width: 21rem;
+    font-size: 1.1rem;
+    font-weight: 300;
+    text-align: end;
+    text-wrap: balance;
+  }
+  /* From the one edge to the other, however small the height leaves them. */
+  .covers {
+    justify-content: space-between;
+  }
+  .titles a,
+  .song {
+    font-size: 1.1rem;
+  }
+  .works li {
+    height: var(--step);
+    padding: 0;
+  }
+  .works a {
+    display: grid;
+    grid-template-columns: var(--cover) var(--text);
+    column-gap: var(--between);
+    align-items: center;
+    width: max-content;
+  }
+  .works .place {
+    width: 100%;
+  }
+  .words {
+    padding: 0;
+  }
+  .words strong,
+  .work h1 {
+    font-size: clamp(2rem, 3.7vw, 4.2rem);
+    line-height: 1.06;
+    letter-spacing: -0.032em;
+  }
+  .words .line {
+    margin-top: 1.15rem;
+    font-size: clamp(1.1rem, 1.45vw, 1.6rem);
+    font-weight: 300;
+  }
+  .sheet {
+    display: grid;
+    grid-template-columns: var(--cover) var(--text);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--between);
+    padding: 13svh 0 6rem var(--left);
+  }
+  .stand {
+    grid-row: 1 / 3;
+    position: sticky;
+    top: 13svh;
+    align-self: start;
+    margin: 0;
+  }
+  .work .words {
+    width: auto;
+    margin: 0;
+  }
+  .work article {
+    width: auto;
+    margin: 0;
+  }
+}

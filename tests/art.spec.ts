@@ -6,7 +6,17 @@ import { heading } from "./helpers.ts";
 // The art directions (art/) share one engine, so they share one set of checks. None is hydrated: helpers.ts's waiting is not needed.
 const test = base;
 const COLLECTION = "Perfect Collection";
-const DIRECTIONS = ["/1/", "/2/", "/3/", "/h/", "/i/", "/j/", "/k/", "/l/"];
+const DIRECTIONS = [
+  "/1/",
+  "/2/",
+  "/3/",
+  "/h/",
+  "/i/",
+  "/j/",
+  "/k/",
+  "/l/",
+  "/m/",
+];
 
 /** Its script runs and the pages are in memory: from now on a tap changes the page in place. */
 async function ready(page: Page) {
@@ -596,7 +606,7 @@ test("the screen stands on the light of the work it shows, and of no other", asy
   await expect.poll(lit).toEqual([]);
 });
 
-for (const base of ["/k/", "/l/"])
+for (const base of ["/k/", "/l/", "/m/"])
   test(`${base} a narrower window keeps the reader's place`, async ({
     page,
   }) => {
@@ -696,165 +706,297 @@ test("the songs' lines wait in one row, and one by one rise to their song", asyn
   expect((await waiting()).read).toBeLessThan(read);
 });
 
-test.describe("/l/", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.setViewportSize({ width: 412, height: 839 });
-    await page.goto("/l/");
-    await ready(page);
-    await page.evaluate(() => scrollTo(0, 0));
-    await page.waitForTimeout(400);
-  });
-  const nothingLeft = (page: Page) =>
-    expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            document.querySelectorAll(".flying").length +
-            [...document.querySelectorAll<HTMLElement>("[data-home] *")].filter(
-              (el) =>
-                el.style.visibility || el.style.clipPath || el.style.zIndex,
-            ).length,
-        ),
-      )
-      .toBe(0);
-  /** Presses the first link of the overview that can be seen and leads there, and tells where the thing itself is after each frame. Where it says so, it goes back after so many frames. */
-  const follow = (page: Page, hash: string, frames: number, turn = -1) =>
-    page.evaluate(
-      async ([hash, frames, turn]) => {
-        const link = [
-          ...document.querySelectorAll<HTMLAnchorElement>(
-            `.overview a[href^="#${hash}"]`,
-          ),
-        ].find((a) => {
-          const r = a.getBoundingClientRect();
-          return r.left >= 0 && r.left < innerWidth - 100;
-        });
-        const row = document.getElementById(link?.hash.slice(1) ?? "");
-        const at = (el?: Element | null) => {
-          const r = el?.getBoundingClientRect();
-          return { x: r?.left ?? 0, y: r?.top ?? 0, w: r?.width ?? 0 };
-        };
-        const text = !row?.querySelector("[data-mover]");
-        const from = at(link?.querySelector(text ? "span" : ".box"));
-        link?.click();
-        const seen: ReturnType<typeof at>[] = [];
-        for (let i = 0; i < frames; i++) {
-          if (i === turn) history.back();
-          await new Promise(requestAnimationFrame);
-          seen.push(
-            at(
-              text
-                ? (row?.querySelector(".flying span") ??
-                    row?.querySelector(".song span"))
-                : row?.querySelector("[data-mover]"),
-            ),
-          );
-        }
-        return { from, seen, scrolled: scrollY };
-      },
-      [hash, frames, turn] as const,
-    );
-
-  test("everything there is can be seen on the first screen", async ({
-    page,
-  }) => {
-    for (const [width, height] of [
-      [412, 839],
-      [360, 640],
-      [1440, 900],
-      [1280, 680],
-    ] as const) {
-      await page.setViewportSize({ width, height });
-      await expect
+for (const at of ["/l/", "/m/"])
+  test.describe(`${at} overview`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: 412, height: 839 });
+      await page.goto(at);
+      await ready(page);
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.waitForTimeout(400);
+    });
+    const nothingLeft = (page: Page) =>
+      expect
         .poll(() =>
-          page.evaluate(() => {
-            const inside = (el: Element) => {
-              const r = el.getBoundingClientRect();
-              return r.top >= 0 && r.bottom <= innerHeight + 1;
-            };
-            return [
-              [...document.querySelectorAll(".covers .box")].filter(inside)
-                .length,
-              [...document.querySelectorAll(".titles ul")].filter(inside)
-                .length,
-            ];
-          }),
+          page.evaluate(
+            () =>
+              document.querySelectorAll(".flying").length +
+              [
+                ...document.querySelectorAll<HTMLElement>("[data-home] *"),
+              ].filter(
+                (el) =>
+                  el.style.visibility || el.style.clipPath || el.style.zIndex,
+              ).length,
+          ),
         )
-        .toEqual([14, 6]);
-    }
-  });
+        .toBe(0);
+    /** Presses the first link of the overview that can be seen and leads there, and tells where the thing itself is after each frame. Where it says so, it goes back after so many frames. */
+    const follow = (page: Page, hash: string, frames: number, turn = -1) =>
+      page.evaluate(
+        async ([hash, frames, turn]) => {
+          const link = [
+            ...document.querySelectorAll<HTMLAnchorElement>(
+              `.overview a[href^="#${hash}"]`,
+            ),
+          ].find((a) => {
+            const r = a.getBoundingClientRect();
+            return r.left >= 0 && r.left < innerWidth - 100;
+          });
+          const row = document.getElementById(link?.hash.slice(1) ?? "");
+          const at = (el?: Element | null) => {
+            const r = el?.getBoundingClientRect();
+            return { x: r?.left ?? 0, y: r?.top ?? 0, w: r?.width ?? 0 };
+          };
+          const text = !row?.querySelector("[data-mover]");
+          const from = at(link?.querySelector(text ? "span" : ".box"));
+          link?.click();
+          const seen: ReturnType<typeof at>[] = [];
+          for (let i = 0; i < frames; i++) {
+            if (i === turn) history.back();
+            await new Promise(requestAnimationFrame);
+            seen.push(
+              at(
+                text
+                  ? (row?.querySelector(".flying span") ??
+                      row?.querySelector(".song span"))
+                  : row?.querySelector("[data-mover]"),
+              ),
+            );
+          }
+          return { from, seen, scrolled: scrollY };
+        },
+        [hash, frames, turn] as const,
+      );
 
-  for (const hash of ["edith-finch", "song-"])
-    test(`${hash} itself goes from the overview to its place, and back`, async ({
+    test("everything there is can be seen on the first screen", async ({
       page,
     }) => {
-      const { from, seen, scrolled } = await follow(page, hash, 90);
-      const [first, last] = [seen[0], seen.at(-1)];
-      if (!first || !last) throw new Error("nothing seen");
-      expect(Math.hypot(first.x - from.x, first.y - from.y)).toBeLessThan(120);
-      expect(scrolled).toBeGreaterThan(2000);
-      expect(last.y).toBeGreaterThan(80);
-      expect(last.y).toBeLessThan(500);
-      // It never leaves the screen on the way, however far away its place is.
-      for (const { y } of seen) {
-        expect(y).toBeGreaterThan(0);
-        expect(y).toBeLessThan(839);
+      for (const [width, height] of [
+        [412, 839],
+        [360, 640],
+        [1440, 900],
+        [1280, 680],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await expect
+          .poll(() =>
+            page.evaluate(() => {
+              const inside = (el: Element) => {
+                const r = el.getBoundingClientRect();
+                return r.top >= 0 && r.bottom <= innerHeight + 1;
+              };
+              return [
+                [...document.querySelectorAll(".covers .box")].filter(inside)
+                  .length,
+                [...document.querySelectorAll(".titles ul")].filter(inside)
+                  .length,
+              ];
+            }),
+          )
+          .toEqual([14, 6]);
       }
-      expect(page.url()).toContain(`#${hash}`);
-      await page.goBack();
-      await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
-      await nothingLeft(page);
-      expect(page.url()).not.toContain("#");
     });
 
-  test("turned round halfway it goes back from where it is", async ({
-    page,
-  }) => {
-    const { from, seen, scrolled } = await follow(page, "edith-finch", 100, 8);
-    expect(scrolled).toBe(0);
-    const steps = seen
-      .slice(1)
-      .map((s, i) =>
-        Math.hypot(s.x - (seen[i]?.x ?? 0), s.y - (seen[i]?.y ?? 0)),
+    for (const hash of ["edith-finch", "song-"])
+      test(`${hash} itself goes from the overview to its place, and back`, async ({
+        page,
+      }) => {
+        const { from, seen, scrolled } = await follow(page, hash, 90);
+        const [first, last] = [seen[0], seen.at(-1)];
+        if (!first || !last) throw new Error("nothing seen");
+        expect(Math.hypot(first.x - from.x, first.y - from.y)).toBeLessThan(
+          120,
+        );
+        expect(scrolled).toBeGreaterThan(2000);
+        expect(last.y).toBeGreaterThan(80);
+        expect(last.y).toBeLessThan(500);
+        // It never leaves the screen on the way, however far away its place is.
+        for (const { y } of seen) {
+          expect(y).toBeGreaterThan(0);
+          expect(y).toBeLessThan(839);
+        }
+        expect(page.url()).toContain(`#${hash}`);
+        await page.goBack();
+        await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+        await nothingLeft(page);
+        expect(page.url()).not.toContain("#");
+      });
+
+    test("turned round halfway it goes back from where it is", async ({
+      page,
+    }) => {
+      const { from, seen, scrolled } = await follow(
+        page,
+        "edith-finch",
+        100,
+        8,
       );
-    // At its place it is thousands of pixels further down: only then is it no longer in the overview.
-    const flight = steps.slice(
-      0,
-      steps.findIndex((d) => d > 1000),
-    );
-    expect(Math.max(...flight)).toBeLessThan(260);
-    const before = seen[flight.length];
-    expect(
-      Math.hypot((before?.x ?? 0) - from.x, (before?.y ?? 0) - from.y),
-    ).toBeLessThan(6);
-    await nothingLeft(page);
+      expect(scrolled).toBe(0);
+      const steps = seen
+        .slice(1)
+        .map((s, i) =>
+          Math.hypot(s.x - (seen[i]?.x ?? 0), s.y - (seen[i]?.y ?? 0)),
+        );
+      // At its place it is thousands of pixels further down: only then is it no longer in the overview.
+      const flight = steps.slice(
+        0,
+        steps.findIndex((d) => d > 1000),
+      );
+      expect(Math.max(...flight)).toBeLessThan(260);
+      const before = seen[flight.length];
+      expect(
+        Math.hypot((before?.x ?? 0) - from.x, (before?.y ?? 0) - from.y),
+      ).toBeLessThan(6);
+      await nothingLeft(page);
+    });
+
+    test("scrolled to, a work comes a short way from the side, once", async ({
+      page,
+    }) => {
+      const watch = (by: number) =>
+        page.evaluate(async (by) => {
+          const el = document.querySelectorAll(".works [data-mover]")[3];
+          const seen: number[] = [];
+          for (let i = 0; i < 70; i++) {
+            if (i < 20) scrollBy(0, by);
+            await new Promise(requestAnimationFrame);
+            seen.push(el?.getBoundingClientRect().left ?? 0);
+          }
+          return seen;
+        }, by);
+      await page.evaluate(() => {
+        const el = document.querySelectorAll<HTMLElement>(".works li")[3];
+        scrollTo(0, (el?.getBoundingClientRect().top ?? 0) - innerHeight - 40);
+      });
+      await page.waitForTimeout(500);
+      const seen = await watch(16);
+      const rest = seen.at(-1) ?? 0;
+      expect(Math.max(...seen) - rest).toBeGreaterThan(20);
+      expect(Math.max(...seen) - rest).toBeLessThan(130);
+      await watch(-30);
+      const again = await watch(30);
+      expect(Math.max(...again) - rest).toBeLessThan(1);
+    });
   });
 
-  test("scrolled to, a work comes a short way from the side, once", async ({
+test.describe("/m/ ground", () => {
+  /** The color of the ground at its middle, as the reader sees it. */
+  const color = (page: Page) =>
+    page.evaluate(async () => {
+      const canvas = document.querySelector("#glow canvas");
+      const small = new OffscreenCanvas(1, 1).getContext("2d");
+      await new Promise(requestAnimationFrame);
+      small?.drawImage(canvas as HTMLCanvasElement, 0, 0, 1, 1);
+      return [...(small?.getImageData(0, 0, 1, 1).data ?? [])].slice(0, 3);
+    });
+  test("it flows, takes on the color of what the reader looks at, and rests while nobody sees it", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "needs WebGL without a GPU");
+    // Drawn on the page and not in a worker, so that it can be looked at.
+    await page.goto("/m/?flow=page");
+    await ready(page);
+    await expect(page.locator("#glow canvas[data-shown]")).toBeAttached();
+    const go = (hash: string) =>
+      page.evaluate((hash) => {
+        const el = document.getElementById(hash);
+        scrollBy(0, (el?.getBoundingClientRect().top ?? 0) - innerHeight / 3);
+      }, hash);
+    await go("bakemonogatari");
+    await page.waitForTimeout(1500);
+    const blue = await color(page);
+    await go("kantoku");
+    await page.waitForTimeout(1500);
+    const pink = await color(page);
+    expect((blue[2] ?? 0) - (blue[0] ?? 0)).toBeGreaterThan(20);
+    expect((pink[0] ?? 0) - (blue[0] ?? 0)).toBeGreaterThan(20);
+    const drawn = () =>
+      page.evaluate(async () => {
+        const draw = WebGL2RenderingContext.prototype.drawArrays;
+        let n = 0;
+        WebGL2RenderingContext.prototype.drawArrays = function (...args) {
+          n++;
+          draw.apply(this, args);
+        };
+        await new Promise((r) => setTimeout(r, 600));
+        WebGL2RenderingContext.prototype.drawArrays = draw;
+        return n;
+      });
+    expect(await drawn()).toBeGreaterThan(5);
+    await page.evaluate(() => {
+      Object.defineProperty(document, "hidden", {
+        value: true,
+        configurable: true,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(await drawn()).toBe(0);
+  });
+
+  test("without WebGL or without motion the same light stands still, and the end has its moon", async ({
     page,
   }) => {
-    const watch = (by: number) =>
-      page.evaluate(async (by) => {
-        const el = document.querySelectorAll(".works [data-mover]")[3];
-        const seen: number[] = [];
-        for (let i = 0; i < 70; i++) {
-          if (i < 20) scrollBy(0, by);
-          await new Promise(requestAnimationFrame);
-          seen.push(el?.getBoundingClientRect().left ?? 0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/m/");
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await expect(page.locator("#glow canvas")).toHaveCount(0);
+    await expect(page.locator('[data-glow="end"]')).toHaveCSS("opacity", "1");
+    await expect(page.locator(".moon")).toHaveCSS("opacity", "1");
+  });
+
+  test("everything written on it can be read, wherever it stands", async ({
+    page,
+  }) => {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/m/");
+      const worst = await page.evaluate(async (scheme) => {
+        const pixels = async (
+          paint: (c: OffscreenCanvasRenderingContext2D) => [number, number],
+        ) => {
+          const c = new OffscreenCanvas(256, 512).getContext("2d");
+          if (!c) return [];
+          const [w, h] = paint(c);
+          return [...c.getImageData(0, 0, w, h).data];
+        };
+        const light = (r = 0, g = 0, b = 0) => {
+          const [x = 0, y = 0, z = 0] = [r, g, b].map((v) =>
+            v <= 10 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4,
+          );
+          return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+        };
+        const glow = document.getElementById("glow") as HTMLElement;
+        const image = await createImageBitmap(
+          await (await fetch(glow.dataset[scheme] ?? "")).blob(),
+        );
+        const ground = await pixels((c) => {
+          c.drawImage(image, 0, 0);
+          return [image.width, image.height];
+        });
+        const line = document.querySelector(".line") as HTMLElement;
+        const ink = await pixels((c) => {
+          c.fillStyle = getComputedStyle(line).color;
+          c.fillRect(0, 0, 1, 1);
+          return [1, 1];
+        });
+        const text = light(ink[0], ink[1], ink[2]);
+        // The last row of the sheet is not full.
+        const count = glow.querySelectorAll("[data-glow]").length;
+        let worst = 99;
+        for (let i = 0; i < ground.length; i += 4) {
+          const x = (i / 4) % image.width;
+          const y = Math.floor(i / 4 / image.width);
+          if (Math.floor(y / 32) * 8 + Math.floor(x / 32) >= count) continue;
+          const at = light(ground[i], ground[i + 1], ground[i + 2]);
+          worst = Math.min(
+            worst,
+            (Math.max(at, text) + 0.05) / (Math.min(at, text) + 0.05),
+          );
         }
-        return seen;
-      }, by);
-    await page.evaluate(() => {
-      const el = document.querySelectorAll<HTMLElement>(".works li")[3];
-      scrollTo(0, (el?.getBoundingClientRect().top ?? 0) - innerHeight - 40);
-    });
-    await page.waitForTimeout(500);
-    const seen = await watch(16);
-    const rest = seen.at(-1) ?? 0;
-    expect(Math.max(...seen) - rest).toBeGreaterThan(20);
-    expect(Math.max(...seen) - rest).toBeLessThan(130);
-    await watch(-30);
-    const again = await watch(30);
-    expect(Math.max(...again) - rest).toBeLessThan(1);
+        return worst;
+      }, colorScheme);
+      expect(worst).toBeGreaterThan(4.45);
+    }
   });
 });
