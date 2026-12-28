@@ -493,14 +493,18 @@ export function meet(layer: HTMLElement): Home | null {
         if (event.info === START) toStart();
         else if (to) toList(to);
         else toOverview(from);
-        // Firefox and Safari still go to the place they noted once the address has changed, and Firefox takes the focus away, though they are told not to.
+        // Once the address has changed, Safari still goes to the place it noted, Firefox does so a moment later, and it takes the focus away, though they are told not to.
         const at = scrollY;
         const own = document.activeElement as HTMLElement | null;
         const stay = () => {
           if (scrollY !== at) scrollTo({ top: at, behavior: "instant" });
           if (document.activeElement === document.body) focus(own);
         };
-        addEventListener("popstate", stay, { once: true });
+        const twice = () => {
+          stay();
+          requestAnimationFrame(stay);
+        };
+        addEventListener("popstate", twice, { once: true });
       },
     });
   });
