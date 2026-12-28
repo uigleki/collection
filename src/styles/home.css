@@ -334,4 +334,8 @@
   .first h1 {
     font-size: 2.4rem;
   }
+  .first p {
+    font-size: 0.95rem;
+    line-height: 1.3;
+  }
 }
