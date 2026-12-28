@@ -296,15 +296,17 @@ test("the way to the start takes along what is on the screen, and leaves nothing
   await page.waitForTimeout(900);
   // On to another work, a little too far, and back.
   await page.evaluate(() => {
-    const el = document.getElementById("bakemonogatari");
+    const el = document.getElementById("penguin-highway");
     scrollTo(0, (el?.getBoundingClientRect().top ?? 0) + scrollY - 100);
   });
   await page.waitForTimeout(300);
   await scroll(page, -8);
   await expect.poll(() => shown(page)).toBe(true);
   const seen = await page.evaluate(async () => {
-    const cover = document.querySelector("#bakemonogatari [data-mover]");
-    const thumb = document.querySelector('.covers a[href="#bakemonogatari"]');
+    const cover = document.querySelector("#penguin-highway [data-mover]");
+    const thumb = document.querySelector(
+      '.covers a[href="#penguin-highway"]',
+    );
     const at = (el: Element | null) => el?.getBoundingClientRect();
     const before = at(cover);
     document.querySelector<HTMLElement>(".up")?.click();
@@ -333,7 +335,9 @@ test("the way to the start takes along what is on the screen, and leaves nothing
   await expect(page).toHaveURL(/:\d+\/$/);
   await expect.poll(() => shown(page)).toBe(false);
   await nothingLeft(page);
-  await expect(page.locator('.covers a[href="#bakemonogatari"]')).toBeFocused();
+  await expect(
+    page.locator('.covers a[href="#penguin-highway"]'),
+  ).toBeFocused();
   // The browser went back itself, so what it can still do is go forward.
   await page.goForward();
   await expect(page).toHaveURL(/#edith-finch$/);
@@ -472,7 +476,7 @@ test("every kind has its name in the same large letters", async ({ page }) => {
         }),
       };
     });
-    expect(kinds).toHaveLength(4);
+    expect(kinds).toHaveLength(5);
     expect(new Set(kinds).size).toBe(1);
     expect(kinds[0]).toBeGreaterThan(28);
     if (size.width >= 768) expect(title).toBeGreaterThan(kinds[0] ?? 0);
