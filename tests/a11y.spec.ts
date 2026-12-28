@@ -55,12 +55,15 @@ test("the keyboard reaches everything, and what it is on stands still", async ({
   const before = await place();
   await page.waitForTimeout(600);
   expect(Math.abs((await place()) - before)).toBeLessThan(1);
-  // Also when it is called back before it has landed, and when the browser goes there again.
+  // Also when the browser goes there again, and when it is called back before it has landed.
+  await page.goForward();
+  await expect(page.locator("#song-1")).toBeFocused();
+  await page.waitForTimeout(900);
+  await page.goBack();
+  await expect(title).toHaveAttribute("href", "#song-1");
+  await page.waitForTimeout(900);
   await page.keyboard.press("Enter");
   await page.keyboard.press("Escape");
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await expect(title).toHaveAttribute("href", "#song-1");
-  await page.waitForTimeout(900);
-  await page.goForward();
-  await expect(page.locator("#song-1")).toBeFocused();
 });
