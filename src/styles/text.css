@@ -1,0 +1,90 @@
+/* Pages that are only read: the essay, the colophon, and the one for an address that leads nowhere. */
+.lost {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  min-height: 100svh;
+  padding: 0 var(--left) max(4.5rem, 9svh);
+}
+.lost h1 {
+  max-width: 12ch;
+  font-size: clamp(2.7rem, 12vw, 4.6rem);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+}
+.lost p {
+  margin: 1.25rem 0 1.6rem;
+  color: var(--quiet);
+}
+.lost a {
+  padding-block: 0.6rem;
+}
+.text article {
+  max-width: 38rem;
+  margin-inline: auto;
+  padding: 6.5rem var(--left) 7rem;
+  font-size: 1.08rem;
+  line-height: 1.68;
+}
+.text h1 {
+  margin-left: -0.05em;
+  font-size: clamp(2.7rem, 12vw, 4.6rem);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.epigraph {
+  margin-top: 1.6rem;
+  color: var(--quiet);
+}
+.text h2 {
+  margin: 4.75rem 0 1.25rem;
+  font-size: clamp(1.75rem, 6.6vw, 2.4rem);
+  line-height: 1.14;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.text h3 {
+  margin: 2.5rem 0 0.5rem;
+  font-size: 1.2rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.text p + p {
+  margin-top: 1rem;
+}
+.text :is(b, strong) {
+  font-weight: 500;
+}
+.text header + section {
+  margin-top: 2.75rem;
+}
+.outro {
+  margin-top: 2.25rem;
+}
+.text section + .closing {
+  margin-top: 4.75rem;
+}
+.text footer {
+  margin-top: 3.5rem;
+  color: var(--quiet);
+}
+.sources {
+  margin-top: 1.75rem;
+}
+.sources li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1.5rem;
+  padding-block: 0.7rem;
+  line-height: 1.4;
+  border-top: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
+}
+@media (width >= 48rem) {
+  .text article {
+    padding: 13svh 1.5rem 9rem;
+    font-size: 1.12rem;
+  }
+}

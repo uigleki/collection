@@ -1,0 +1,91 @@
+/** What can be pressed, and the two things a visitor can choose. */
+import { ground, isDark } from "./ground.ts";
+import { currentLayer } from "./screen.ts";
+
+const root = document.documentElement;
+
+/** Kept for the next visit, where that is allowed. */
+function keep(name: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(name);
+    else localStorage.setItem(name, value);
+  } catch {
+    // Storage may be forbidden.
+  }
+}
+
+/** Everything that can be pressed answers when it is touched, not when it is let go. */
+function presses() {
+  let pressed: HTMLElement | null = null;
+  let from = [0, 0];
+  const lift = () => {
+    if (pressed) delete pressed.dataset.pressed;
+    pressed = null;
+  };
+  addEventListener("pointerdown", (e) => {
+    lift();
+    const el = (e.target as Element).closest<HTMLElement>("a, button");
+    pressed = el;
+    from = [e.clientX, e.clientY];
+    // A finger that lands to scroll presses nothing: like a scroll view, wait until it has rested a moment.
+    if (el && e.pointerType === "touch" && !el.matches(".round"))
+      setTimeout(() => {
+        if (pressed === el) el.dataset.pressed = "";
+      }, 70);
+    else if (el) el.dataset.pressed = "";
+  });
+  addEventListener("pointermove", (e) => {
+    const [x = 0, y = 0] = from;
+    if (pressed && Math.hypot(e.clientX - x, e.clientY - y) > 10) lift();
+  });
+  addEventListener("pointerup", lift);
+  addEventListener("pointercancel", lift);
+}
+
+/** The system's theme is followed until the visitor wants the other one. */
+function themes() {
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  const button = (e: Event) =>
+    (e.target as Element).closest?.("[data-theme-toggle]");
+  // The other lights set out as soon as the button is touched, so they are there when it is let go.
+  addEventListener("pointerdown", (e) => {
+    if (button(e)) ground.load(!isDark()).catch(() => {});
+  });
+  addEventListener("click", (e) => {
+    if (!button(e)) return;
+    const dark = !isDark();
+    const own = dark !== system.matches;
+    const name = dark ? "dark" : "light";
+    if (own) root.dataset.theme = name;
+    else delete root.dataset.theme;
+    keep("theme", own ? name : null);
+    for (const m of document.querySelectorAll<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    )) {
+      const { theme } = m.dataset;
+      if (!own) m.media = `(prefers-color-scheme: ${theme})`;
+      else m.media = theme === name ? "all" : "not all";
+    }
+    ground.theme();
+  });
+}
+
+/** `pause` stops and starts what moves without being asked to. */
+export function controls(pause: (on: boolean) => void) {
+  presses();
+  themes();
+  addEventListener("click", (e) => {
+    if (!(e.target as Element).closest("[data-motion]")) return;
+    const on = root.toggleAttribute("data-paused");
+    keep("motion", on ? "off" : null);
+    pause(on);
+  });
+  addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const press = (selector: string) =>
+      currentLayer()?.querySelector<HTMLElement>(selector)?.click();
+    if (e.key === "Escape") press("[data-back]");
+    if (e.key === "ArrowRight") press('[data-step="1"]');
+    if (e.key === "ArrowLeft") press('[data-step="-1"]');
+  });
+}

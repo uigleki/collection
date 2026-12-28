@@ -1,0 +1,356 @@
+import {
+  atRest,
+  atTheList,
+  backLink,
+  COLLECTION,
+  drag,
+  expect,
+  heading,
+  LAPTOP,
+  PHONE,
+  ready,
+  row,
+  test,
+} from "./helpers.ts";
+
+test.describe("one page becomes another", () => {
+  test("a work opens in place, and Back returns to the same spot", async ({
+    page,
+  }) => {
+    await atTheList(page);
+    await page.evaluate(() => {
+      (window as { same?: boolean }).same = true;
+    });
+    // Playwright scrolls a link to where it can be clicked, so that is done before measuring.
+    await row(page, "nisemonogatari").click({ trial: true });
+    await page.waitForTimeout(600);
+    const where = () =>
+      row(page, "nisemonogatari").evaluate(
+        (el) => el.parentElement?.getBoundingClientRect().top ?? 0,
+      );
+    const before = await where();
+    await row(page, "nisemonogatari").click();
+    await expect(heading(page, "偽物語")).toBeFocused();
+    await expect(page).toHaveTitle("偽物語 — Perfect Collection");
+    await expect(page).toHaveURL(/\/works\/nisemonogatari$/);
+    await atRest(page);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await backLink(page).click();
+    await expect(heading(page, COLLECTION)).toBeFocused();
+    await atRest(page);
+    await expect(page).toHaveURL(/:\d+\/$/);
+    expect(Math.abs((await where()) - before)).toBeLessThan(2);
+    // The browser's own Back and Forward do the same.
+    await page.goForward();
+    await expect(heading(page, "偽物語")).toBeVisible();
+    await page.goBack();
+    await expect(heading(page, COLLECTION)).toBeVisible();
+    await atRest(page);
+    expect(Math.abs((await where()) - before)).toBeLessThan(2);
+    expect(await page.evaluate(() => (window as { same?: boolean }).same)).toBe(
+      true,
+    );
+  });
+
+  for (const [name, size] of Object.entries({ PHONE, LAPTOP }))
+    test(`nothing else in the list moves while a cover comes home (${name.toLowerCase()})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await atTheList(page);
+      // Slowly enough for the works to come in on the way.
+      await page.evaluate(async () => {
+        for (let i = 0; i < 40; i++) {
+          scrollBy(0, 14);
+          await new Promise(requestAnimationFrame);
+        }
+      });
+      await expect(page.locator(".works [data-comes]")).not.toHaveCount(0);
+      await row(page, "fireworks").click();
+      await expect(heading(page, /^打ち上げ花火/)).toBeFocused();
+      await atRest(page);
+      const moved = await page.evaluate(async () => {
+        const frame = () => new Promise(requestAnimationFrame);
+        document.querySelector<HTMLElement>("[data-back]")?.click();
+        const list = document.querySelector("[data-home] .list");
+        const parts = [
+          ...(list?.querySelectorAll<HTMLElement>("li, .music, .end") ?? []),
+        ];
+        // Where they stand in the page, whatever the camera does.
+        const places = () => parts.map((el) => el.offsetTop);
+        const coming = document
+          .getAnimations()
+          .filter((a) => (a as CSSAnimation).animationName === "come").length;
+        const flying: number[][] = [];
+        while (document.querySelector(":popover-open")) {
+          flying.push(places());
+          await frame();
+        }
+        await frame();
+        const after = places();
+        return {
+          parts: parts.length,
+          coming,
+          frames: flying.length,
+          // A row may fall on the other side of half a pixel.
+          moved: flying.filter((now) =>
+            now.some((y, i) => Math.abs(y - (after[i] ?? 0)) > 1),
+          ).length,
+        };
+      });
+      expect(moved.parts).toBeGreaterThan(60);
+      expect(moved.coming).toBe(0);
+      expect(moved.frames).toBeGreaterThan(0);
+      expect(moved.moved).toBe(0);
+    });
+
+  test("a reload in between loses no place", async ({ page }) => {
+    await atTheList(page);
+    await row(page, "fireworks").click({ trial: true });
+    await page.waitForTimeout(600);
+    const y = await page.evaluate(() => scrollY);
+    await row(page, "fireworks").click();
+    await expect(heading(page, /^打ち上げ花火/)).toBeFocused();
+    await page.reload();
+    await ready(page);
+    await backLink(page).click();
+    await expect(heading(page, COLLECTION)).toBeFocused();
+    await atRest(page);
+    expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(2);
+  });
+
+  test("the essay and the colophon open in place and have a way back", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await ready(page);
+    for (const [link, title] of [
+      ["Why These Works", "Why These Works"],
+      ["Colophon", "Colophon"],
+    ] as const) {
+      await page.getByRole("link", { name: link }).click();
+      await expect(heading(page, title)).toBeFocused();
+      await backLink(page).click();
+      await expect(heading(page, COLLECTION)).toBeFocused();
+      await atRest(page);
+    }
+  });
+
+  test("turned to another width on a work's page, home still shows that work", async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await atTheList(page);
+    await row(page, "penguin-highway").click();
+    await expect(heading(page, "ペンギン・ハイウェイ")).toBeFocused();
+    await atRest(page);
+    await page.setViewportSize({ width: 839, height: 412 });
+    await page.waitForTimeout(300);
+    await backLink(page).click();
+    await atRest(page);
+    await page.waitForTimeout(500);
+    await expect(
+      page.locator("#penguin-highway [data-mover]"),
+    ).toBeInViewport();
+  });
+
+  test("next and previous replace the page, so Back still returns home", async ({
+    page,
+  }) => {
+    await atTheList(page);
+    await row(page, "bakemonogatari").click();
+    await expect(heading(page, "化物語")).toBeFocused();
+    for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowLeft");
+    await expect(heading(page, /^打ち上げ花火/)).toBeVisible();
+    await page.goBack();
+    await expect(heading(page, COLLECTION)).toBeVisible();
+    await atRest(page);
+    // The work the reader ended at is the one in sight.
+    await expect(row(page, "fireworks")).toBeInViewport();
+  });
+
+  test("opened and closed at once, it ends where it began", async ({
+    page,
+  }) => {
+    await atTheList(page);
+    await row(page, "bakemonogatari").click();
+    await page.keyboard.press("Escape");
+    await expect(heading(page, COLLECTION)).toBeVisible();
+    await atRest(page);
+    await expect(page).toHaveURL(/:\d+\/$/);
+  });
+
+  test("a page opened by its address goes home too", async ({ page }) => {
+    await page.goto("/works/astlibra");
+    await ready(page);
+    await backLink(page).click();
+    await expect(heading(page, COLLECTION)).toBeFocused();
+    await atRest(page);
+    await expect(row(page, "astlibra")).toBeInViewport();
+  });
+
+  test("without motion the page changes at once", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await ready(page);
+    await row(page, "bakemonogatari").click();
+    await expect(page.locator("[data-layer]")).toHaveCount(1);
+    await expect(heading(page, "化物語")).toBeFocused();
+    await atRest(page);
+  });
+
+  test("a link reacts to its first tap, before anything else has been loaded", async ({
+    page,
+  }) => {
+    // Nothing but the page and its script: no font, no cover, no light.
+    await page.route(/\.(woff2|avif|webp)$/, () => {});
+    await page.goto("/", { waitUntil: "commit" });
+    await ready(page);
+    const requests: string[] = [];
+    page.on("request", (r) => {
+      if (r.resourceType() === "document") requests.push(r.url());
+    });
+    await page.evaluate(() =>
+      document
+        .querySelector<HTMLElement>('[href="/works/bakemonogatari"]')
+        ?.click(),
+    );
+    // The page has changed before the click is over, and no other document was asked for.
+    expect(
+      await page.evaluate(
+        () =>
+          document.querySelector("[data-layer]:not([data-out]) h1")
+            ?.textContent,
+      ),
+    ).toBe("化物語");
+    expect(requests).toEqual([]);
+  });
+});
+
+test("a tap before the script has run is kept until it has", async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => {
+    release = done;
+  });
+  await page.route(/\/main-[^/]+\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  const documents: string[] = [];
+  page.on("request", (r) => {
+    if (r.resourceType() === "document") documents.push(r.url());
+  });
+  await page.locator('.works a[href="/works/bakemonogatari"]').click();
+  release();
+  await expect(heading(page, "化物語")).toBeFocused();
+  expect(documents).toEqual([]);
+});
+
+test("where the script never comes, a tap still opens the page", async ({
+  page,
+}) => {
+  await page.route(/\/main-[^/]+\.js$/, () => {});
+  await page.goto("/", { waitUntil: "commit" });
+  await page.locator('.works a[href="/works/bakemonogatari"]').click();
+  await expect(heading(page, "化物語")).toBeVisible();
+  await expect(page).toHaveURL(/bakemonogatari$/);
+});
+
+test.describe("under a finger", () => {
+  test.use({ viewport: PHONE });
+  const across = (...xs: number[]) => xs.map((x): [number, number] => [x, 400]);
+  const down = (...ys: number[]) => ys.map((y): [number, number] => [200, y]);
+  const COVER = "[data-work] [data-cover]";
+
+  test.beforeEach(async ({ page }) => {
+    await atTheList(page);
+    await row(page, "bakemonogatari").click();
+    await expect(heading(page, "化物語")).toBeFocused();
+    await atRest(page);
+  });
+
+  test("a swipe brings the next work, and can be caught and turned back", async ({
+    page,
+  }) => {
+    await drag(page, across(350, 320, 270, 200, 130, 60), "[data-slide]");
+    await expect(heading(page, "偽物語")).toBeFocused();
+    await atRest(page);
+    await drag(page, across(350, 320, 270, 200, 130, 60), "[data-slide]");
+    await drag(page, across(60, 100, 160, 230, 300, 380), "[data-slide]");
+    await expect(heading(page, "偽物語")).toBeFocused();
+    await atRest(page);
+  });
+
+  test("pulled a little, the cover returns", async ({ page }) => {
+    await drag(page, down(200, 215, 225, 235, 236, 236, 236, 236), COVER);
+    await expect(heading(page, "化物語")).toBeVisible();
+    await atRest(page);
+  });
+
+  test("pulled down, it stays under the finger and goes home", async ({
+    page,
+  }) => {
+    const before = await page
+      .locator(COVER)
+      .evaluate((el) => el.getBoundingClientRect().top);
+    const ys = [200, 215, 240, 290, 350, 420, 500];
+    const seen = await drag(page, down(...ys), COVER);
+    // The first move only tells that it is a pull.
+    for (const [i, { y }] of seen.entries())
+      expect(Math.abs(y - before - ((ys[i + 1] ?? 0) - 215))).toBeLessThan(1.5);
+    await expect(heading(page, COLLECTION)).toBeVisible();
+    await atRest(page);
+    await expect(page).toHaveURL(/:\d+\/$/);
+  });
+
+  test("pulled down and then aside, it is only pulled", async ({ page }) => {
+    await drag(
+      page,
+      [
+        [200, 200],
+        [200, 215],
+        [200, 260],
+        [260, 270],
+        [330, 280],
+        [380, 285],
+        [380, 285],
+        [380, 285],
+      ],
+      COVER,
+    );
+    await expect(heading(page, "化物語")).toBeVisible();
+    await atRest(page);
+    await expect(page).toHaveURL(/bakemonogatari$/);
+  });
+});
+
+test.describe("under a real finger", () => {
+  test.use({ viewport: PHONE, hasTouch: true });
+
+  // The browser takes a touch for itself where the style sheet allows it, and only a real one shows that.
+  test("the browser leaves a swipe between works to the page", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "needs the DevTools protocol");
+    await page.goto("/works/bakemonogatari");
+    await ready(page);
+    const devtools = await page.context().newCDPSession(page);
+    const touch = (type: string, x?: number) =>
+      devtools.send("Input.dispatchTouchEvent", {
+        type: type as "touchStart",
+        touchPoints: x === undefined ? [] : [{ x, y: 500 }],
+      });
+    await touch("touchStart", 340);
+    for (let x = 320; x > 60; x -= 20) {
+      await touch("touchMove", x);
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+    }
+    await touch("touchEnd");
+    await expect(heading(page, "偽物語")).toBeFocused();
+  });
+});

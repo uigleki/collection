@@ -1,0 +1,145 @@
+import type { Page } from "@playwright/test";
+import { expect, ready, test } from "./helpers.ts";
+
+/** The color of the ground at its middle, as the reader sees it. */
+const color = (page: Page) =>
+  page.evaluate(async () => {
+    const canvas = document.querySelector("#ground canvas");
+    const small = new OffscreenCanvas(1, 1).getContext("2d");
+    await new Promise(requestAnimationFrame);
+    small?.drawImage(canvas as HTMLCanvasElement, 0, 0, 1, 1);
+    return [...(small?.getImageData(0, 0, 1, 1).data ?? [])].slice(0, 3);
+  });
+/** How often it is drawn within a moment. */
+const drawn = (page: Page) =>
+  page.evaluate(async () => {
+    const draw = WebGL2RenderingContext.prototype.drawArrays;
+    let n = 0;
+    WebGL2RenderingContext.prototype.drawArrays = function (...args) {
+      n++;
+      draw.apply(this, args);
+    };
+    await new Promise((r) => setTimeout(r, 600));
+    WebGL2RenderingContext.prototype.drawArrays = draw;
+    return n;
+  });
+
+test("it flows, takes on the color of what the reader looks at, and rests while nobody sees it", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "needs WebGL without a GPU");
+  // Drawn on the page and not in a worker, so that it can be looked at.
+  await page.goto("/?gl=page");
+  await ready(page);
+  await expect(page.locator("#ground canvas[data-shown]")).toBeAttached();
+  const go = (id: string) =>
+    page.evaluate((id) => {
+      const el = document.getElementById(id);
+      scrollBy(0, (el?.getBoundingClientRect().top ?? 0) - innerHeight / 3);
+    }, id);
+  await go("fireworks");
+  await page.waitForTimeout(1500);
+  const blue = await color(page);
+  await go("kantoku");
+  await page.waitForTimeout(1500);
+  const pink = await color(page);
+  expect((blue[2] ?? 0) - (blue[0] ?? 0)).toBeGreaterThan(10);
+  expect((pink[0] ?? 0) - (pink[1] ?? 0)).toBeGreaterThan(10);
+  expect(await drawn(page)).toBeGreaterThan(5);
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", {
+      value: true,
+      configurable: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  expect(await drawn(page)).toBe(0);
+});
+
+test("paused, it comes to rest", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "needs WebGL without a GPU");
+  await page.goto("/?gl=page");
+  await ready(page);
+  await expect(page.locator("#ground canvas[data-shown]")).toBeAttached();
+  await page.getByRole("button", { name: /^Pause/ }).click();
+  await expect.poll(() => drawn(page), { timeout: 20_000 }).toBe(0);
+});
+
+test("without motion the same light stands still, and the end has its moon", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await ready(page);
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect(page.locator("#ground canvas")).toHaveCount(0);
+  await expect(page.locator('[data-light="end"]')).toHaveCSS("opacity", "1");
+  await expect(page.locator(".moon")).toHaveCSS("opacity", "1");
+});
+
+for (const theme of ["day", "night"] as const)
+  test(`everything written on it can be read by ${theme}`, async ({ page }) => {
+    await page.emulateMedia({
+      colorScheme: theme === "day" ? "light" : "dark",
+    });
+    await page.goto("/");
+    const worst = await page.evaluate(async (theme) => {
+      const pixels = (
+        paint: (c: OffscreenCanvasRenderingContext2D) => [number, number],
+      ) => {
+        const c = new OffscreenCanvas(256, 512).getContext("2d");
+        if (!c) return [];
+        const [w, h] = paint(c);
+        return [...c.getImageData(0, 0, w, h).data];
+      };
+      const light = (r = 0, g = 0, b = 0) => {
+        const [x = 0, y = 0, z = 0] = [r, g, b].map((v) =>
+          v <= 10 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4,
+        );
+        return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+      };
+      const root = document.getElementById("ground") as HTMLElement;
+      const sheet = await createImageBitmap(
+        await (await fetch(root.dataset[theme] ?? "")).blob(),
+      );
+      const ground = pixels((c) => {
+        c.drawImage(sheet, 0, 0);
+        return [sheet.width, sheet.height];
+      });
+      const keys = [...root.querySelectorAll<HTMLElement>("[data-light]")].map(
+        (el) => el.dataset.light ?? "",
+      );
+      const inks = (selector: string) =>
+        [...document.querySelectorAll(selector)].map((el) => {
+          const [r, g, b] = pixels((c) => {
+            c.fillStyle = getComputedStyle(el).color;
+            c.fillRect(0, 0, 1, 1);
+            return [1, 1];
+          });
+          return light(r, g, b);
+        });
+      const contrast = (p: number, q: number) =>
+        (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05);
+      const [quiet = 0] = inks(".line");
+      const titles = inks(".song .title");
+      let [text, title] = [99, 99];
+      for (let i = 0; i < ground.length; i += 4) {
+        const x = (i / 4) % sheet.width;
+        const y = Math.floor(i / 4 / sheet.width);
+        // The last row of the sheet is not full.
+        const key = keys[Math.floor(y / 32) * 8 + Math.floor(x / 32)];
+        if (!key) continue;
+        const at = light(ground[i], ground[i + 1], ground[i + 2]);
+        text = Math.min(text, contrast(at, quiet));
+        // Any song's title may stand on any song's light: the reader sees several at once.
+        if (key.startsWith("song-"))
+          for (const ink of titles) title = Math.min(title, contrast(at, ink));
+      }
+      return { text, title, titles: titles.length };
+    }, theme);
+    expect(worst.titles).toBe(49);
+    expect(worst.text).toBeGreaterThan(4.5);
+    expect(worst.title).toBeGreaterThan(4.5);
+    console.log(theme, worst);
+  });

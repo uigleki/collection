@@ -20,16 +20,10 @@
     "noUncheckedSideEffectImports": true,
 
     "noEmit": true,
-    "allowImportingTsExtensions": true,
-    "jsx": "react-jsx",
-
-    "paths": {
-      "@/*": ["./src/*"]
-    }
+    "allowImportingTsExtensions": true
   },
   "include": [
     "playwright.config.ts",
-    "react-router.config.ts",
     "scripts",
     "src",
     "tests",

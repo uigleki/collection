@@ -1,0 +1,40 @@
+import { controls } from "./controls.ts";
+import { ground } from "./ground.ts";
+import { type Home, meet } from "./home.ts";
+import { start } from "./pages.ts";
+import { currentLayer } from "./screen.ts";
+
+let home: Home | null = null;
+const workOf = (layer: HTMLElement | null) =>
+  layer?.querySelector<HTMLElement>("[data-work]")?.dataset.work;
+
+start({
+  attached(layer) {
+    if (!home && layer.querySelector("[data-home]")) home = meet(layer);
+  },
+  shown(layer, y) {
+    if (home?.layer === layer) home.place(y);
+  },
+  arrived(layer) {
+    if (home?.layer === layer) home.start();
+    else ground.to(workOf(layer));
+  },
+  leaving(layer) {
+    if (home?.layer === layer) home.stop();
+  },
+  dragged(towards, progress) {
+    const here = workOf(currentLayer());
+    if (!here) return;
+    const there = workOf(towards);
+    if (there) ground.mix(here, there, progress);
+    else ground.to(here);
+  },
+  reveal: (slug) => home?.reveal(slug),
+});
+controls((on) => {
+  ground.pause(on);
+  home?.pause(on);
+});
+document.documentElement.dataset.ready = "";
+// For a tap that came before this (head.js).
+dispatchEvent(new Event("ready"));

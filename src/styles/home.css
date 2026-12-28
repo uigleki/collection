@@ -1,0 +1,357 @@
+/* The home page: the overview, and the list under it. */
+:root {
+  /* The overview's covers, all of them at once. */
+  --across: 5;
+  --gap: 0.55rem;
+  /* A cover here, by a cover in the list. */
+  --small: 0.28;
+  --thumb: calc((86vw - 4 * var(--gap)) / 5);
+}
+@media (width >= 48rem) {
+  :root {
+    --across: 7;
+    --gap: 1.1vw;
+    --small: 0.42;
+    --thumb: min((100vw - 2 * var(--left) - 6 * var(--gap)) / 7, 14.5svh);
+    --step: calc(var(--cover) / var(--shape) + clamp(5rem, 12.5svh, 9rem));
+  }
+}
+.home {
+  isolation: isolate;
+}
+[data-camera] {
+  position: relative;
+}
+/* The overview: one screen, no more and no less, so that the list can come up right behind it. */
+.overview {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: clip;
+}
+/* What moves by itself can be stopped where it moves. */
+.controls {
+  position: absolute;
+  top: max(0.5rem, env(safe-area-inset-top));
+  right: calc(var(--left) - 0.75rem);
+  display: flex;
+  color: var(--quiet);
+}
+:root:not([data-paused]) .play,
+[data-paused] .pause {
+  display: none;
+}
+@media (scripting: none) {
+  .controls {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-motion] {
+    display: none;
+  }
+}
+.first {
+  padding: clamp(3rem, 9svh, 6rem) var(--left) 0;
+}
+.first h1 {
+  /* The letter stands where the covers begin, not the empty space in front of it. */
+  margin-left: -0.055em;
+  font-size: 10.4vw;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.first p {
+  margin-top: 0.7rem;
+  max-width: 20rem;
+  line-height: 1.4;
+}
+.overview nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.covers {
+  display: grid;
+  grid-template-columns: repeat(var(--across), var(--thumb));
+  gap: var(--gap);
+  padding: clamp(1.25rem, 3.6svh, 2.75rem) var(--left) 0;
+}
+.covers a {
+  display: block;
+}
+.covers .box,
+.covers .cover {
+  /* What the list has, as small as the covers are here: so nothing about one changes on its way. */
+  --round: calc(0.625rem * var(--small));
+}
+.covers .box {
+  border-radius: var(--round);
+  box-shadow: 0 calc(1.1rem * var(--small)) calc(2.6rem * var(--small))
+    calc(-0.6rem * var(--small)) rgb(0 0 0 / 0.36);
+  transition:
+    scale 0.2s var(--ease),
+    box-shadow 0.2s;
+}
+.titles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+  min-height: 0;
+  padding-block: clamp(0.75rem, 2svh, 1.5rem);
+}
+.titles ul {
+  display: flex;
+  width: max-content;
+  /* At first every row begins where everything else on the page does. */
+  translate: calc(var(--left) - 1.1rem);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+.titles li {
+  flex: none;
+}
+/* Tall enough for a finger, close enough to be one thing. */
+.titles a {
+  display: block;
+  padding: 0.3rem 1.1rem;
+}
+.titles a,
+.song {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.titles a {
+  white-space: nowrap;
+}
+.artist {
+  color: var(--quiet);
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .titles {
+    overflow: clip;
+    mask-image: linear-gradient(90deg, transparent, #000 7vw 93vw, transparent);
+  }
+}
+@media (height < 46rem) {
+  .titles {
+    padding-block: 0.4rem;
+  }
+  .titles a {
+    padding-block: 0.1rem;
+  }
+}
+/* Without motion the titles stand one after the other, all of them. */
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  .overview {
+    height: auto;
+  }
+  .titles {
+    display: block;
+    padding-inline: calc(var(--left) - 1.1rem);
+  }
+  .titles ul,
+  .titles li {
+    translate: none;
+    display: inline;
+  }
+  .titles a {
+    display: inline-block;
+    white-space: normal;
+  }
+}
+
+/* The list */
+.list {
+  position: relative;
+  z-index: 1;
+  padding-top: 5.5rem;
+}
+.list li {
+  scroll-margin-top: 24svh;
+}
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: translate(var(--from, 0), 0.9rem);
+  }
+}
+.works [data-comes] :is(.words, h2) {
+  --from: 1.75rem;
+  animation: come 0.34s var(--ease) 0.05s both;
+}
+.songs [data-comes] {
+  animation: come 0.26s var(--ease) both;
+}
+.works li {
+  position: relative;
+  padding-bottom: 5.6rem;
+  margin-left: var(--left);
+}
+.works a {
+  display: block;
+  width: var(--text);
+}
+/* It keeps its height while the words that stand in it are on their way: only a block can. */
+.works .place {
+  display: block;
+}
+.mover {
+  position: relative;
+  display: block;
+  width: var(--cover);
+}
+.mover .box {
+  border-radius: var(--round);
+  box-shadow: 0 1.1rem 2.6rem -0.6rem rgb(0 0 0 / 0.36);
+  transition:
+    scale 0.2s var(--ease),
+    box-shadow 0.2s;
+}
+/* What the pointer is on comes a little closer. */
+@media (hover: hover) {
+  .works a:hover .box,
+  .covers a:hover .box {
+    box-shadow: 0 1.5rem 3.2rem -0.5rem rgb(0 0 0 / 0.55);
+  }
+}
+:is(.covers, .works) a[data-pressed] .box,
+:root:not([data-ready]) :is(.covers, .works) a:active .box {
+  scale: 0.97;
+  transition-duration: 0.12s;
+}
+.works h2 {
+  position: absolute;
+  bottom: calc(100% + 0.75rem);
+  font-size: 1.1rem;
+  font-weight: 400;
+}
+
+.music {
+  padding: 5rem var(--left) 0;
+}
+.music h2 {
+  margin-left: -0.07em;
+  font-size: clamp(2.1rem, 9.4vw, 3.6rem);
+  letter-spacing: -0.035em;
+}
+.songs {
+  padding-top: 1.6rem;
+}
+.songs li {
+  padding-bottom: 2.1rem;
+}
+/* What has not been seen yet is not there yet (arrivals.ts). */
+.list[data-live] li:not([data-seen]) {
+  opacity: 0;
+}
+.song {
+  position: relative;
+}
+.song .title {
+  color: var(--own, inherit);
+}
+/* A row of it on its way (letters.ts). Its color comes and goes with it. */
+.flying {
+  position: absolute;
+  visibility: visible;
+  white-space: pre;
+}
+.flying .title {
+  transition: color 0.3s;
+}
+.flying:not([data-colored]) .title {
+  color: var(--ink);
+}
+.songs em {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: clamp(1.4rem, 5.9vw, 2rem);
+  font-weight: 300;
+  font-style: normal;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+/* The last screen has one thing on it, and one line about it. */
+.end {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  min-height: 118svh;
+  padding: 0 var(--left) max(4.5rem, 9svh);
+}
+.end p {
+  max-width: 17ch;
+  font-size: clamp(1.9rem, 8.2vw, 3.4rem);
+  font-weight: 300;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.end nav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.75rem;
+  margin-top: 1.4rem;
+}
+.end a {
+  padding-block: 0.6rem;
+  color: var(--quiet);
+}
+@media (width >= 48rem) {
+  .first h1 {
+    font-size: clamp(3rem, min(5vw, 10svh), 5.5rem);
+  }
+  .first {
+    display: flex;
+    justify-content: space-between;
+    align-items: last baseline;
+    gap: 1.5rem;
+  }
+  .first p {
+    flex: 0 1 21rem;
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 300;
+    text-align: end;
+    text-wrap: balance;
+  }
+  /* From the one edge to the other, however small the height leaves them. */
+  .covers {
+    justify-content: space-between;
+  }
+  .titles a,
+  .song {
+    font-size: 1.1rem;
+  }
+  .works li {
+    height: var(--step);
+    padding: 0;
+  }
+  .works a {
+    display: grid;
+    grid-template-columns: var(--cover) var(--text);
+    column-gap: var(--between);
+    align-items: center;
+    width: max-content;
+  }
+  .works .place {
+    width: 100%;
+  }
+}
+/* A phone on its side. */
+@media (width >= 48rem) and (height < 34rem) {
+  .first {
+    padding-top: 2.75rem;
+  }
+  .first h1 {
+    font-size: 2.4rem;
+  }
+}

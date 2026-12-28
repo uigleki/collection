@@ -1,6 +1,6 @@
 /**
  * Reads the collection from disk.
- * Build time only: the Vite plugin serves the result to the app, and the tests run it against the real files.
+ * Build time only.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
