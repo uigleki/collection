@@ -453,8 +453,15 @@ export function meet(layer: HTMLElement): Home | null {
       focusReset: "manual",
       handler: async () => {
         if (event.info === FLY) return;
-        if (to) toList(to);
-        else toOverview(from);
+        if (!to) return toOverview(from);
+        toList(to);
+        // Firefox takes the focus away once the address has changed, though it is told not to.
+        const again = () => {
+          const lost = document.activeElement === document.body;
+          if (lost && rowAt(location.href) === to)
+            focus(to.querySelector("a") ?? to);
+        };
+        addEventListener("popstate", again, { once: true });
       },
     });
   });
