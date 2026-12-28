@@ -123,6 +123,8 @@ for (const theme of ["day", "night"] as const)
         (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05);
       const [quiet = 0] = inks(".line");
       const titles = inks(".song .title");
+      if (titles.length !== document.querySelectorAll(".songs li").length)
+        throw new Error("not every song has a title");
       let [text, title] = [99, 99];
       for (let i = 0; i < ground.length; i += 4) {
         const x = (i / 4) % sheet.width;
@@ -136,9 +138,8 @@ for (const theme of ["day", "night"] as const)
         if (key.startsWith("song-"))
           for (const ink of titles) title = Math.min(title, contrast(at, ink));
       }
-      return { text, title, titles: titles.length };
+      return { text, title };
     }, theme);
-    expect(worst.titles).toBe(49);
     expect(worst.text).toBeGreaterThan(4.5);
     expect(worst.title).toBeGreaterThan(4.5);
     console.log(theme, worst);
