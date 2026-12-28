@@ -6,6 +6,7 @@ import {
   drag,
   expect,
   heading,
+  LAPTOP,
   PHONE,
   ready,
   row,
@@ -50,6 +51,58 @@ test.describe("one page becomes another", () => {
       true,
     );
   });
+
+  for (const [name, size] of Object.entries({ PHONE, LAPTOP }))
+    test(`nothing else in the list moves while a cover comes home (${name.toLowerCase()})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await atTheList(page);
+      // Slowly enough for the works to come in on the way.
+      await page.evaluate(async () => {
+        for (let i = 0; i < 40; i++) {
+          scrollBy(0, 14);
+          await new Promise(requestAnimationFrame);
+        }
+      });
+      await expect(page.locator(".works [data-comes]")).not.toHaveCount(0);
+      await row(page, "fireworks").click();
+      await expect(heading(page, /^打ち上げ花火/)).toBeFocused();
+      await atRest(page);
+      const moved = await page.evaluate(async () => {
+        const frame = () => new Promise(requestAnimationFrame);
+        document.querySelector<HTMLElement>("[data-back]")?.click();
+        const list = document.querySelector("[data-home] .list");
+        const parts = [
+          ...(list?.querySelectorAll<HTMLElement>("li, .music, .end") ?? []),
+        ];
+        // Where they stand in the page, whatever the camera does.
+        const places = () => parts.map((el) => el.offsetTop);
+        const coming = document
+          .getAnimations()
+          .filter((a) => (a as CSSAnimation).animationName === "come").length;
+        const flying: number[][] = [];
+        while (document.querySelector(":popover-open")) {
+          flying.push(places());
+          await frame();
+        }
+        await frame();
+        const after = places();
+        return {
+          parts: parts.length,
+          coming,
+          frames: flying.length,
+          // A row may fall on the other side of half a pixel.
+          moved: flying.filter((now) =>
+            now.some((y, i) => Math.abs(y - (after[i] ?? 0)) > 1),
+          ).length,
+        };
+      });
+      expect(moved.parts).toBeGreaterThan(60);
+      expect(moved.coming).toBe(0);
+      expect(moved.frames).toBeGreaterThan(0);
+      expect(moved.moved).toBe(0);
+    });
 
   test("a reload in between loses no place", async ({ page }) => {
     await atTheList(page);

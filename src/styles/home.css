@@ -197,6 +197,10 @@
   display: block;
   width: var(--text);
 }
+/* It keeps its height while the words that stand in it are on their way: only a block can. */
+.works .place {
+  display: block;
+}
 .mover {
   position: relative;
   display: block;

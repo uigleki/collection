@@ -310,6 +310,9 @@ export function meet(layer: HTMLElement): Home | null {
       drift(false);
     },
     place(y) {
+      // The page has been out of the document, and in it again the browser would let everybody come in once more.
+      for (const el of list.querySelectorAll("[data-comes]"))
+        el.removeAttribute("data-comes");
       // The window may have changed while another page was shown.
       if (innerWidth !== width || height() !== tall) {
         width = innerWidth;
