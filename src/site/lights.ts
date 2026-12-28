@@ -92,9 +92,9 @@ function toned(
   const middle = mean(([l]) => l);
   const spread = Math.sqrt(mean(([l]) => (l - middle) ** 2));
   const contrast = Math.min(1.1, tone.spread / Math.max(0.01, spread));
-  const depth = Math.min(1.35, tone.color / Math.max(0.01, mean(chroma)));
+  const depth = Math.min(2, tone.color / Math.max(0.01, mean(chroma)));
   const hues = leading(of);
-  // A cover in black and white borrows its work's own color.
+  // A cover in black and white borrows a little of its work's own color.
   const lack = clamp(1 - (mean(chroma) * depth) / tone.color, 0, 1);
   const turned = exact ? (h: number) => h : amber;
   const own = of.map(({ color }): Color => {
@@ -119,7 +119,7 @@ function toned(
         ? polar(l, least, turned(hues[0], l))
         : polar(l, c, turned(h, l));
     if (!accent || lack < 0.15) return plain;
-    const lent = tone.color * lack * (l < tone.middle ? 0.7 : 0.4);
+    const lent = tone.color * lack * (l < tone.middle ? 0.45 : 0.3);
     const with_ = polar(l, lent, turned(hue(accent), l));
     return [l, plain[1] + with_[1], plain[2] + with_[2]];
   });
