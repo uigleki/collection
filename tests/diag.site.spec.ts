@@ -16,8 +16,24 @@ test("diagnosis", async ({ page, browserName }) => {
   await page.keyboard.press("Escape");
   await page.waitForTimeout(1200);
   await state("quick");
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    const name = (el: unknown) =>
+      el instanceof Element ? `${el.tagName}#${el.id}${el.getAttribute("href") ?? ""}` : String(el);
+    const t = performance.now();
+    const say = (what: string) => seen.push(`${Math.round(performance.now() - t)} ${what} -> ${name(document.activeElement)}`);
+    for (const type of ["focusin", "focusout"]) document.addEventListener(type, (e) => say(`${type} ${name(e.target)} rel ${name((e as FocusEvent).relatedTarget)}`), true);
+    for (const type of ["navigate", "navigatesuccess", "navigateerror", "currententrychange"]) navigation.addEventListener(type, () => say(type));
+    addEventListener("popstate", () => say("popstate"));
+    addEventListener("hashchange", () => say("hashchange"));
+    let last: Element | null = null;
+    const look = () => { if (document.activeElement !== last) say("frame"); last = document.activeElement; requestAnimationFrame(look); };
+    look();
+  });
   await page.goForward();
   await page.waitForTimeout(1200);
   await state("forward");
+  log.push(...(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)));
   expect(log.join("\n")).toBe("");
 });
