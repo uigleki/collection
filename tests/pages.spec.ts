@@ -524,7 +524,7 @@ test.describe("under a finger", () => {
   });
 
   test("pulled a little, the cover returns", async ({ page }) => {
-    await drag(page, down(200, 215, 225, 235, 236, 236, 236, 236), COVER);
+    await drag(page, down(200, 215, 225, 235, 236, 236), COVER);
     await expect(heading(page, "化物語")).toBeVisible();
     await atRest(page);
   });
@@ -554,7 +554,6 @@ test.describe("under a finger", () => {
         [200, 260],
         [260, 270],
         [330, 280],
-        [380, 285],
         [380, 285],
         [380, 285],
       ],

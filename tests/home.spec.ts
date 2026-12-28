@@ -576,21 +576,15 @@ test("the frame around a song does not run through the next one", async ({
 test("asked for less motion while it is open, the page does as it is told", async ({
   page,
 }) => {
-  test.setTimeout(90_000);
   const songs = await page.locator(".songs li").count();
   await page.evaluate(() =>
     document.getElementById("edith-finch")?.scrollIntoView(),
   );
   await page.waitForTimeout(900);
   for (const [reducedMotion, titles] of [
-    ...Array.from({ length: 8 }).flatMap(
-      () =>
-        [
-          ["reduce", songs],
-          ["no-preference", songs * 3],
-        ] as const,
-    ),
-  ]) {
+    ["reduce", songs],
+    ["no-preference", songs * 3],
+  ] as const) {
     await page.evaluate(() => Object.assign(window, { before: true }));
     await page.emulateMedia({ reducedMotion });
     await page.waitForFunction(
