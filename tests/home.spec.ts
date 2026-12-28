@@ -440,8 +440,9 @@ test("from the end the keyboard gets to the start", async ({
 });
 
 test("without motion the way to the start is a jump", async ({ page }) => {
+  await page.goto("about:blank");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.reload();
+  await page.goto("/");
   await ready(page);
   await scroll(page, 300);
   await scroll(page, -20);

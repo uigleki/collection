@@ -395,7 +395,7 @@ test("only a work's page makes the browser wait for the script before it scrolls
   await expect(heading(page, "化物語")).toBeFocused();
   expect(await waits()).toBe(1);
   await page.keyboard.press("Escape");
-  await atRest(page);
+  await expect(row(page, "bakemonogatari")).toBeFocused();
   expect(await waits()).toBe(0);
 });
 

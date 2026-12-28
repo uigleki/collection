@@ -346,10 +346,10 @@ export function start(hooks: Hooks) {
           change(path, noted, event.hasUAVisualTransition);
         }
         if (event.navigationType !== "traverse") return;
-        // Firefox may still go to the place it noted itself, though it is told not to.
+        // Firefox may still go to the place it noted itself, though it is told not to. That can be where another page was scrolled to.
         const at = scrollY;
         await new Promise(requestAnimationFrame);
-        if (at !== noted && Math.abs(scrollY - noted) < 1)
+        if (path === here && scrollY !== at)
           scrollTo({ top: at, behavior: "instant" });
       },
     });
