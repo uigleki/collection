@@ -457,12 +457,13 @@ test.describe("where the browser has no Navigation API", () => {
 
   test("the browser's own transition carries the cover across", async ({
     page,
+    browserName,
   }) => {
-    await atTheList(page);
     test.skip(
-      await page.evaluate(() => !("onpagereveal" in window)),
-      "has no transition between documents",
+      browserName === "firefox",
+      "every Firefox with a transition between documents has a Navigation API",
     );
+    await atTheList(page);
     const html = page.locator("html");
     const open = async (slug: string, name: string) => {
       await row(page, slug).click();
