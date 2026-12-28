@@ -18,6 +18,8 @@
 }
 .words :lang(ja) {
   font-feature-settings: "palt";
+  /* 7年 is one word, and this large the space the browser adds would part it. */
+  text-autospace: no-autospace;
   word-break: auto-phrase;
 }
 .phrase {
