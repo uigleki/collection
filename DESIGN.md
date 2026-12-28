@@ -51,7 +51,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - A work can be pulled down to go back, and swiped to the next one; Escape and the arrow keys do the same.
 - The page a visitor returns to is where they left it, or where the work they ended at stands.
 - Between the overview and the list the keyboard's focus goes along with what flies, there and back.
-- Nothing lies over text that is being read: on a phone the way back leaves while the reader goes on, and returns as they turn back or come to the end.
+- Nothing lies over text that is being read: on a phone the way back leaves while the reader goes on, and returns as they turn back.
 - What can be pressed says so before it is pressed: a cover rises, a line is underlined.
 
 ## Type

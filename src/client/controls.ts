@@ -73,7 +73,7 @@ function themes() {
 /** Where the reader was when that was last asked. */
 let last = 0;
 /**
- * On a phone the way back lies over the text, so it makes room while the reader goes on, and is there again as soon as they turn back or have come to the end.
+ * On a phone the way back lies over the text, so it makes room while the reader goes on, also at the end of the page, and is there again as soon as they turn back.
  */
 function reading() {
   last = scrollY;
@@ -81,9 +81,9 @@ function reading() {
     const end = root.scrollHeight - innerHeight;
     // A page that is pulled past its end springs back, and nobody turned back.
     const y = Math.min(scrollY, end);
-    if (y > 40 && y < end - 1 && Math.abs(y - last) < 6) return;
-    // Whoever lands further down at once has not read their way there.
-    const on = y > last && y - last < innerHeight * 0.6 && y < end - 1;
+    if (y > 40 && Math.abs(y - last) < 6) return;
+    // While the page loads, the browser returns to where the reader left it.
+    const on = y > last && document.readyState === "complete";
     if (y <= 40) delete root.dataset.reading;
     else root.dataset.reading = on ? "on" : "back";
     last = y;

@@ -158,8 +158,19 @@ test.describe("one page becomes another", () => {
     await expect.poll(shown).toBe(1);
     await scroll(60);
     await expect.poll(shown).toBe(0);
+    // At the end there is text under it too.
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(500);
+    expect(await shown()).toBe(0);
+    await scroll(-20);
     await expect.poll(shown).toBe(1);
+    // A whole screen at once is read like any other way down.
+    await page.setViewportSize({ width: 500, height: 900 });
+    await page.goto("/works/fireworks");
+    await ready(page);
+    await page.keyboard.press("PageDown");
+    await expect.poll(shown).toBe(0);
+    await page.setViewportSize(PHONE);
     // Whoever comes to the middle of the page has not read their way there.
     await page.goto("/");
     await ready(page);
