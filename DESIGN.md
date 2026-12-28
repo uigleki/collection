@@ -20,7 +20,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
 
 - The page stands on the light of whatever the visitor looks at: a work's cover, a song's color, all the covers at once in the overview, the hour before sunrise at the end.
 - It moves the way Apple moves an album's cover behind the lyrics: the picture is enlarged until no detail is left, in three copies that turn over each other.
-  A new light is stirred into the old one, not faded over it.
+  A new light comes in from the side the visitor moves towards and is stirred into the old one, not faded over it: two colors half mixed all over the screen would be a third one that belongs to neither.
 - A light has only colors its cover has.
   Blurring a cover would mix yellow and blue into a green that is not on it, so its colors are found first and only their places are blurred.
 - Every light is brought to the same lightness for its theme, so all text on it meets WCAG AA wherever it stands.

@@ -23,7 +23,7 @@ in vec2 uv;
 out vec4 color;
 uniform sampler2D before, sheet;
 uniform vec2 screen, grid, tiles;
-uniform float time, step_, stir, calm, side, pace, part;
+uniform float time, step_, stir, calm, side, pace, since, fresh, part;
 
 mat2 turn(float a) {
   float s = sin(a), c = cos(a);
@@ -72,8 +72,10 @@ void main() {
   vec3 now = flow(tiles.x, p);
   if (part > 0.0) now = mix(now, flow(tiles.y, p), part);
   // The side the reader comes from takes the color first, and not along a line.
+  // Each place waits for its turn and then changes quickly: two colors half mixed, all over the screen, would be a third one that belongs to neither.
   float first = 0.5 + 0.55 * side * (0.5 - uv.y) * 2.0 + 0.3 * sin(p.x * 6.0 + 2.0 * sin(p.y * 5.0 + time * 0.4));
-  float k = 1.0 - exp(-step_ * pace * mix(0.45, 2.6, clamp(first, 0.0, 1.0)));
+  float come = smoothstep(0.0, 0.35, since * pace - 0.9 * (1.0 - clamp(first, 0.0, 1.0)));
+  float k = fresh > 0.0 ? 1.0 : 1.0 - exp(-step_ * (0.4 + 9.0 * come));
   color = mix(old, vec4(now, depth(now)), k);
 }`;
 
@@ -95,7 +97,7 @@ void main() {
   vec3 s = sqrt(max(c.rgb, 0.0));
   float has = max(s.r, max(s.g, s.b)) - min(s.r, min(s.g, s.b));
   float grey = dot(s, vec3(0.3, 0.59, 0.11));
-  s = grey + (s - grey) * clamp(c.a / max(has, 0.001), 1.0, 2.6);
+  s = grey + (s - grey) * clamp(c.a / max(has, 0.001), 1.0, 1.5);
   // Grain too fine to be seen, or the 256 steps of a screen show as bands.
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   color = vec4(s + (grain - 0.5) / 160.0, 1);
@@ -170,7 +172,7 @@ export function start(
   const at = (one: WebGLProgram, name: string) =>
     gl.getUniformLocation(one, name);
   const u = Object.fromEntries(
-    "before sheet screen grid tiles time step_ stir calm side pace part"
+    "before sheet screen grid tiles time step_ stir calm side pace since fresh part"
       .split(" ")
       .map((name) => [name, at(field, name)]),
   );
@@ -206,9 +208,11 @@ export function start(
   let paused = false;
   /** Seconds since it was told anything. */
   let quiet = 0;
+  /** Seconds since it was given another light. */
+  let since = 0;
   let turn = 0;
   /** What it is told to be, and whether it still has to become it. */
-  const want = { a: -1, b: -1, part: 0, side: 1, pace: 3.4, calm: 0 };
+  const want = { a: -1, b: -1, part: 0, side: 1, pace: 3.2, calm: 0 };
   let calm = 0;
   let fresh = true;
   /** How much it is stirred at the moment: every change starts it, and it dies away. */
@@ -271,6 +275,7 @@ export function start(
       frame = 0;
       return;
     }
+    since += step;
     push *= Math.exp(-step * 2.6);
     stir += (push - stir) * (1 - Math.exp(-step * 9));
     calm += (want.calm - calm) * (fresh ? 1 : 1 - Math.exp(-step * 2.2));
@@ -295,7 +300,9 @@ export function start(
     gl.uniform1f(u.stir ?? null, paused ? 0 : stir * 0.42);
     gl.uniform1f(u.calm ?? null, calm);
     gl.uniform1f(u.side ?? null, want.side);
-    gl.uniform1f(u.pace ?? null, fresh ? 1e4 : want.pace);
+    gl.uniform1f(u.pace ?? null, want.pace);
+    gl.uniform1f(u.since ?? null, since);
+    gl.uniform1f(u.fresh ?? null, fresh ? 1 : 0);
     gl.uniform1f(u.part ?? null, want.part);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     fresh = false;
@@ -327,16 +334,17 @@ export function start(
     if (to && (to.n !== want.a || want.part > 0 || to.at)) {
       if (to.at) fresh = true;
       else push = to.slow ? 0.35 : 1;
+      since = 0;
       Object.assign(want, {
         a: to.n,
         part: 0,
         side: to.up ? -1 : 1,
         calm: to.calm ? 1 : 0,
-        pace: to.slow ? 2.4 : 3.4,
+        pace: to.slow ? 2.4 : 3.2,
       });
     }
     if (mix) {
-      Object.assign(want, { a: mix.from, b: mix.to, part: mix.part, pace: 14 });
+      Object.assign(want, { a: mix.from, b: mix.to, part: mix.part, pace: 99 });
       push = Math.max(push, 0.4);
     }
     if (next && (next.width !== size.width || next.height !== size.height)) {
