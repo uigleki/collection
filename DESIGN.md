@@ -4,79 +4,61 @@ The design rules the code cannot show.
 The user's decisions in `docs/adr/` outrank them.
 The site should meet the three criteria the collection applies to works (docs/why.md): creative love, internal coherence, authentic beauty.
 
-## The lunar month
+## The home page
 
-- The home page is one lunar month: it opens on a new moon, each work is one night, and scrolling advances the phase to the full moon at the last work.
-  A work's night is its position in the list.
-  The phase depends only on the scroll position: between two works the moon keeps the phase of the one before.
-- At the full moon the page shows "The finger pointing at the moon is not the moon" and links to /why.
-  The music list follows, over the sea: the moon in the sky fades almost out and its reflection brightens.
-- The page opens with the first sentence of docs/why.md and ends with its last.
-- The mapping stays unexplained: the page carries no labels for it.
-- On the home page the moon is the reading-progress indicator.
-  A work page shows that work's phase, with the sky dimmed behind the text.
+- It opens on everything at once: the first screen shows every cover and every song as "artist - title", on a phone and on a laptop.
+- Below it is an ordinary list, one work to a row, and then the songs.
+  Scrolling is native, vertical and never held back.
+- The list and the overview hold the same things.
+  So what the visitor presses in the overview is itself what flies to its place in the list, and Back flies it home.
+  However far away the place is, the way is at most one screen long.
+- A work the visitor scrolls to comes in from the side, once.
+  What has been seen, and what flies past too fast to be looked at, is simply there.
+- The page ends on one line and a full moon that stands still.
 
-## The sky
+## The ground
 
-- One WebGL canvas, persisting across pages, is the site's only ambient effect: no cursor effects, no sound.
-- The moon's reflection comes from wave facets that reflect it toward the camera, so it narrows toward the horizon.
-  The sea moves on its own clock, independent of scrolling.
-- The CSS poster shows first and the sky fades in over it; there is no loader.
-  Without a GPU the poster stays.
-- The end of the page is calm, with no climax effect.
+- The page stands on the light of whatever the visitor looks at: a work's cover, a song's color, all the covers at once in the overview, the hour before sunrise at the end.
+- It moves the way Apple moves an album's cover behind the lyrics: the picture is enlarged until no detail is left, in three copies that turn over each other.
+  A new light is stirred into the old one, not faded over it.
+- A light has only colors its cover has.
+  Blurring a cover would mix yellow and blue into a green that is not on it, so its colors are found first and only their places are blurred.
+- Every light is brought to the same lightness for its theme, so all text on it meets WCAG AA wherever it stands.
+- Where it cannot be drawn, and with reduced motion, the same lights stand still and fade over each other.
 
-## Content
+## Song colors
 
-- The site's words about the works are the user's Markdown, copied verbatim (ADR 0003); the page description is the README's opening sentence.
-- `src/content/catalog.ts` holds what Markdown cannot: slugs, accents, cover sources, the language of each non-Latin name.
-  To add a work, add it to the Markdown and add one catalog entry; the build fails while the two disagree.
-
-## Color
-
-- Each theme has six colors: background, surface, border, foreground, muted, and one UI accent.
-  Dark is moonlit, bright enough to read as night rather than gloom; light is a golden-hour sky over warm paper.
-  Only the moon disc is strongly saturated.
-- A work's accent belongs to that work: it appears on its row, its page and its cover (title underline, cover border and glow, review labels), and nowhere else in the UI.
-- Each accent is the color the work is known for (Senjougahara's purple), adjusted by hand for contrast; 少女終末旅行's is muted because the work's own palette is.
-- Cover art shows in its original colors, unfiltered.
-- Text meets WCAG AA in both themes.
-
-## Type
-
-- Components use a type-scale role, never a raw size.
-- Each title's language is data (`lang`), never guessed from its characters: Han unification gives Chinese and Japanese the same code points, and Japanese titles need the Japanese font.
-- CJK display text keeps a line height of at least 1.15; Latin display text may go down to 1.02.
-- Display text rises line by line behind a mask, whole lines only, so CJK glyph clusters stay intact.
-
-## Layout
-
-- Wide screens: the text column sits left of center and the moon in the empty space on the right.
-  Narrow screens: the column is full width, over a faint scrim.
-- The gaps between media sections stay almost empty.
-- Fixed controls are round glass buttons in fixed places: theme top-right, back top-left, previous/next at mid-height on the edges, back-to-top bottom-right once the page is scrolled past the first screen.
-  Each shows its label beside it on hover and on keyboard focus.
-- A work page is a lightbox: Escape, or a click on a wide screen's empty margins, returns to the home page.
-  Previous/next step through every work across media, by button, arrow key or horizontal swipe; narrow screens show full-title previous/next links at the end of the page instead of edge buttons.
+- `src/content/song-colors.json` holds, for each song, the color its cover art is known by (the seed) and the two colors made from it: the `primary` of Flutter's `ColorScheme.fromSeed`, light and dark.
+- A title has its color in the list only; the overview stays in one ink.
+- A cover without a color gives its song none: the title keeps the text color and the light is grey.
 
 ## Motion
 
-- Fluid (ADR 0005): every motion responds at once and can be interrupted or reversed mid-flight.
-- One spring per kind of motion, defined once in `src/lib/motion.ts` and shared by script and CSS.
-- Motion moves transform and opacity only.
-- Scrolling is native and never held back.
-  A page reached through history, or reloaded, restores its scroll position; a page opened by a link starts at the top.
-- Scroll reveals follow the scroll position and reverse with it; where unsupported, the content simply shows.
-- Between a row and its work page the cover travels as one element while the pages cross-fade.
-  A navigation the browser already animated changes page without a second animation.
-- With reduced motion, everything renders in its end state: colors and opacity may still fade, the moon still shows the right phase, and page changes are instant.
-- Hover effects apply only on devices that hover.
+- Fluid (ADR 0004): every motion responds at once and can be interrupted or reversed on the way, at the speed it has.
+- Everything moves on the springs in `src/client/motion.ts`, without bounce; only what a finger throws may swing past its place.
+- One thing is looked at at a time.
+  What flies goes first, and what stands around it comes out as it lands.
+- What goes across is a little behind what goes up or down, so a way is a slight bow.
+- Only transform and opacity move, and the compositor moves them.
+- What moves without being asked to, the rows of songs and the ground, can be paused where it moves, and the choice is remembered.
+- With reduced motion everything is in its place at once.
+
+## Pages
+
+- Every page is a complete HTML file, so it reads without JavaScript.
+- Each file carries the other pages with it, so opening one never waits for the network.
+- Between the list and a work's page the cover and the words under it travel as one, and the list moves with them as a camera would.
+- A work can be pulled down to go back, and swiped to the next one; Escape and the arrow keys do the same.
+- The page a visitor returns to is where they left it, or where the work they ended at stands.
+
+## Type
+
+- Each title's language is data (`lang` in `src/content/catalog.ts`), never guessed from its characters: Han unification gives Chinese and Japanese the same code points, and Japanese titles need the Japanese font.
+- Text is never painted in another font first: every font is preloaded, small, and waited for.
+- The left edge of large letters is set to the edge of the covers, not to the empty space in front of the letter.
 
 ## Platform
 
-- Every page is prerendered, so it reads fully without JavaScript and follows the system theme there; a URL with no page answers 404.
-- Platform code follows <https://github.com/GoogleChrome/modern-web-guidance>; `pnpx modern-web-guidance legacy-scan .` reports no findings.
-- Browser support: Baseline widely available features need no fallback.
-  Newer features are progressive enhancements; where one carries function rather than decoration, the site ships its own small fallback (as `src/lib/interest.ts` does for interest invokers) and loads no polyfill that would need the CSP loosened.
-- A link prefetches its page's code on hover, focus or touch; nothing is prefetched under Save-Data.
-- Zero axe violations in both themes and full keyboard access.
-- The site stays free of loaders, scroll-jacking, autoplay audio, cookie banners and trackers.
+- No framework: the browser does what one would be used for.
+- Baseline widely available features need no fallback; newer ones, like the Navigation API, have the browser's ordinary behavior as theirs.
+- The site has no loaders, sound, cookies or trackers, and loads nothing from elsewhere.
