@@ -241,7 +241,7 @@ dd {
 /* A line that can be followed. */
 .link,
 .titles .title,
-.steps > a > span {
+.steps span {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.3em;
@@ -249,13 +249,13 @@ dd {
   transition: text-decoration-color 0.2s;
 }
 .titles .title,
-.steps > a > span {
+.steps span {
   text-decoration-color: transparent;
 }
 @media (hover: hover) {
   .link:hover,
   .titles a:hover .title,
-  .steps > a:hover > span {
+  .steps a:hover span {
     text-decoration-color: currentColor;
   }
 }
