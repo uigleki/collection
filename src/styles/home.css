@@ -205,20 +205,25 @@
   scale: 0.97;
   transition-duration: 0.12s;
 }
+.list h2 {
+  margin-left: -0.05em;
+  font-size: clamp(2.1rem, 9.4vw, 3.6rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
 .works h2 {
   position: absolute;
-  bottom: calc(100% + 0.75rem);
-  font-size: 1.1rem;
-  font-weight: 400;
+  bottom: calc(100% + 1.1rem);
+}
+.works li:has(h2) {
+  margin-top: 5rem;
+}
+.works li:first-child {
+  margin-top: 2.5rem;
 }
 
 .music {
   padding: 5rem var(--left) 0;
-}
-.music h2 {
-  margin-left: -0.07em;
-  font-size: clamp(2.1rem, 9.4vw, 3.6rem);
-  letter-spacing: -0.035em;
 }
 .songs {
   padding-top: 1.6rem;
@@ -310,6 +315,10 @@
   .titles a,
   .song {
     font-size: 1.1rem;
+  }
+  /* Smaller than a work's title beside it. */
+  .list h2 {
+    font-size: clamp(1.8rem, 3.2vw, 2.6rem);
   }
   .works li {
     height: var(--step);
