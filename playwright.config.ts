@@ -11,6 +11,7 @@ const chromium = {
 
 export default defineConfig({
   testDir: "./tests",
+  testMatch: /site\.spec\.ts/,
   fullyParallel: true,
   // Playwright sets its worker count from CPU cores, but browsers running at once are limited by memory.
   // With more than one worker, WebKit times out and tests fail for lack of resources, not because of the site.

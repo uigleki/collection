@@ -44,9 +44,9 @@ export const robots = `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml
  * The rest of the Content-Security-Policy is in each page (document.ts); frame-ancestors has no effect there.
  */
 export const headers = `/*
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: frame-ancestors 'self'
   X-Content-Type-Options: nosniff
-  X-Frame-Options: DENY
+  X-Frame-Options: SAMEORIGIN
   Referrer-Policy: same-origin
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp

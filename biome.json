@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/*.md", "!**/*.yaml", "!**/*.yml"]
+    "includes": ["**", "!**/*.md", "!**/*.yaml", "!**/*.yml", "!public/lab"]
   },
   "formatter": {
     "indentStyle": "space"
