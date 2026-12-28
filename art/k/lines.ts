@@ -1,144 +1,478 @@
 /**
- * The songs' lines. Each drifts past on the row of its own song until the reader comes to it; then it, and only it, curls in under the song's name.
+ * The songs' lines. They cross the screen as comments cross a video: many at once, high and low, near and far, each at its own speed. When the reader comes to a song, its line leaves the others, flies up and folds in under the song's name; scrolling back sends it back among them.
+ *
+ * The lines to come stay at the foot of the screen, below everything that has been read, so that they never lie over it. `.air` sticks there by itself. As a line has to be in two places, it has two bodies: one in the air, which belongs to the screen, and one in the list, which belongs to the page.
  */
 import { Body, origin, type Pace, type Pose, spring, view } from "./body.ts";
 import { Lane } from "./lane.ts";
 
+type Goal = "none" | "air" | "place";
 interface Line {
+  i: number;
+  /** In the list. */
   el: HTMLElement;
   row: HTMLElement;
+  /** In the air. */
+  twin: HTMLElement;
+  /** Its rows of words in both, and where each stands when the line is all in one row. */
+  parts: { span: HTMLElement; x: number; y: number }[][];
+  /** How long it is in one row. */
+  long: number;
+  h: number;
   body: Body;
   lane: Lane;
-  on: boolean;
+  /** Where in its lane it goes: lanes hold two, half a round apart, and a line that comes later takes the same place. */
+  slot: number;
+  goal: Goal;
   rest: boolean;
+  aloft: boolean;
   round: number;
+  /** Seen, from 0 to 1. */
+  shown: number;
+  /** As clear as in the list, from 0 to 1. */
+  near: number;
+  high: number;
   size: number;
   px: number;
   py: number;
-  w: number;
-  h: number;
+  /** What was last written. */
+  fold: number;
 }
-const IN: Pace = [spring(0.8), spring(0.6), spring(0.7), spring(0.7)];
-const OUT: Pace = [spring(0.8), spring(0.85), spring(0.7), spring(0.7)];
-const SIZES = [0.92, 0.74, 1, 0.82, 0.68, 0.96, 0.78];
-const PACES = [-38, -24, -52, -31, -20, -45, -28];
+
+/** Up first, then across. */
+const IN: Pace = [spring(0.52), spring(0.52), spring(0.6), spring(0.62)];
+const OUT: Pace = [spring(0.6), spring(0.74), spring(0.66), spring(0.6)];
+/** Fold is counted to a hundred. */
+const FLAT = 100;
+/** Near and far: how large the lines of a lane are, from the top. What is near is large, clear and fast. */
+const OPENING = [1.05, 0.74, 1.75, 0.82, 1.25, 0.7, 0.96, 1.5, 0.78];
+const WAITING = [0.95, 1.4, 0.74, 1.12, 0.7, 1.6, 0.84, 1];
+/** A song is come to when its line is this far down the screen. */
+const LINE = 0.5;
+/** From here down is for the lines to come; both as parts of the screen. */
+const FROM = 0.665;
+const TO = 0.985;
+/** The top of the air, as in the styles. */
+const TOP = 0.25;
+/** Between two words, in ems. */
+const SPACE = 0.26;
+/** Between two lines in one lane. */
+const APART = 70;
+
+const clearness = (size: number) =>
+  Math.min(0.95, 0.42 + Math.max(0, size - 0.7) * 0.62);
+const pace = (size: number, l: number) => -(32 + 48 * size + ((l * 7) % 5) * 5);
+const scatter = (i: number) => (i * 0.618034) % 1;
+const smooth = (from: number, to: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
+
+/** Lanes one under the other, each as high as its lines are large, until there is no more room. */
+function lanesIn(room: number, sizes: number[], tall: number) {
+  const all: { size: number; y: number }[] = [];
+  let y = 0;
+  for (let l = 0; ; l++) {
+    const size = sizes[l % sizes.length] ?? 1;
+    if (l && y + size * tall > room) break;
+    all.push({ size, y });
+    y += size * tall * 1.12 + 5;
+  }
+  // What is left over goes between them.
+  const last = all.at(-1);
+  const free = last ? room - last.y - last.size * tall : 0;
+  return all.map(({ size, y }, l) => ({
+    size,
+    y: y + (free * l) / Math.max(1, all.length - 1),
+  }));
+}
+
+/** The words of each row, as the browser broke them. */
+function rows(el: HTMLElement) {
+  const text = el.textContent ?? "";
+  el.textContent = text;
+  const node = el.firstChild as Text;
+  const range = document.createRange();
+  const all: string[] = [];
+  let top = Number.NEGATIVE_INFINITY;
+  for (const { 0: word, index } of text.matchAll(/\S+/g)) {
+    range.setStart(node, index);
+    range.setEnd(node, index + word.length);
+    const at = range.getBoundingClientRect().top;
+    if (at > top + 4) all.push(word);
+    else all.push(`${all.pop()} ${word}`);
+    top = Math.max(top, at);
+  }
+  return all;
+}
 
 export class Lines {
   readonly #root: HTMLElement;
+  readonly #air: HTMLElement;
+  readonly #open: HTMLElement;
   #all: Line[] = [];
-  #top = 0;
+  #lanes: Lane[] = [];
+  /** The opening: more lines, which scroll away with the page. */
+  #first: {
+    el: HTMLElement;
+    lane: Lane;
+    slot: number;
+    y: number;
+    w: number;
+  }[] = [];
+  #many = 0;
+  #high = 0;
+  #from = 0;
+  #till = 0;
   #bottom = 0;
 
-  constructor(root: HTMLElement) {
+  constructor(root: HTMLElement, air: HTMLElement, open: HTMLElement) {
     this.#root = root;
+    this.#air = air;
+    this.#open = open;
   }
   measure() {
     const width = document.documentElement.clientWidth;
-    this.#all = [
-      ...this.#root.querySelectorAll<HTMLElement>("[data-mover]"),
-    ].map((el, i) => {
-      const [px, py] = origin(el);
-      const w = el.offsetWidth;
-      const old = this.#all[i];
-      const length = width + w + 60;
+    // The styles' screen: a phone's address bar comes and goes, and this must not.
+    const high = this.#air.offsetHeight / (1 - TOP);
+    this.#high = high;
+    this.#from = origin(this.#open)[1];
+    const box = this.#air.parentElement as HTMLElement;
+    this.#bottom = origin(box)[1] + box.offsetHeight;
+    this.#till = this.#bottom - this.#air.offsetHeight;
+
+    const ems = [...this.#root.querySelectorAll<HTMLElement>("[data-mover]")];
+    const texts = ems.map(rows);
+    this.#air.replaceChildren();
+    const made = ems.map((el, i) => {
+      const twin = document.createElement("em");
+      twin.lang = el.lang;
+      this.#air.append(twin);
+      return [el, twin].map((into) => {
+        const spans = (texts[i] ?? []).map((row) => {
+          const span = document.createElement("span");
+          span.textContent = row;
+          return span;
+        });
+        into.replaceChildren(...spans.flatMap((x, r) => (r ? [" ", x] : [x])));
+        return { into, spans };
+      });
+    });
+    const type = Number.parseFloat(
+      getComputedStyle(ems[0] ?? this.#air).fontSize,
+    );
+    const tall = made[0]?.[0]?.spans[0]?.offsetHeight ?? 30;
+    const long = made.map(([own]) =>
+      (own?.spans ?? []).reduce(
+        (sum, span) => sum + span.offsetWidth + type * SPACE,
+        0,
+      ),
+    );
+
+    const lanes = lanesIn((TO - FROM) * high, WAITING, tall);
+    const n = lanes.length;
+    this.#many = n * 2;
+    // The next to go is now here, now there. Only the last ones wait highest, clear of what comes after the list.
+    const rest = lanes.map((_, l) => l).filter((l) => l > 2);
+    const order = [
+      ...rest.filter((l) => l % 2),
+      ...rest.filter((l) => l % 2 === 0).reverse(),
+      ...[2, 1, 0].filter((l) => l < n),
+    ];
+    const seat = (i: number) => {
+      const back = ems.length - 1 - i;
       return {
+        l: order[n - 1 - (back % n)] as number,
+        slot: Math.floor(back / n) % 2,
+      };
+    };
+    const longest = lanes.map(({ size }, l) =>
+      Math.max(...long.filter((_, i) => seat(i).l === l).map((w) => w * size)),
+    );
+    this.#lanes = lanes.map(({ size }, l) =>
+      this.#lane(l, size, longest[l] ?? 0, width, this.#lanes[l]?.x),
+    );
+    this.#all = made.map(([own, other], i) => {
+      const { l, slot } = seat(i);
+      const { size, y } = lanes[l] as { size: number; y: number };
+      const el = own?.into as HTMLElement;
+      const twin = other?.into as HTMLElement;
+      twin.style.fontSize = `${size * type}px`;
+      // Measured in each, as type is not twice as wide at twice the size.
+      const parts = [own, other].map((body, b) => {
+        const k = b ? size : 1;
+        let x = 0;
+        return (body?.spans ?? []).map((span, r) => {
+          const part = { span, x, y: -r * tall * k };
+          x += span.offsetWidth + type * k * SPACE;
+          return part;
+        });
+      });
+      const old = this.#all[i];
+      const [px, py] = origin(el);
+      return {
+        i,
         el,
         row: el.closest("li") ?? el,
+        twin,
+        parts,
+        long: long[i] ?? 0,
+        h: el.offsetHeight,
         body: old?.body ?? new Body(),
-        // Spread out, never in step.
-        lane: new Lane(
-          old?.lane.x ?? ((i * 0.382) % 1) * length * 0.8,
-          PACES[i % PACES.length] ?? -30,
-          length,
-        ),
-        on: old?.on ?? false,
+        lane: this.#lanes[l] as Lane,
+        slot,
+        goal: old?.goal ?? "none",
         rest: true,
+        aloft: false,
         round: 0,
-        size: SIZES[i % SIZES.length] ?? 1,
+        shown: 0,
+        near: 0,
+        high: (FROM - TOP) * high + y,
+        size,
         px,
         py,
-        w,
-        h: el.offsetHeight,
+        fold: -1,
       };
     });
-    this.#top = this.#all[0]?.py ?? 0;
-    const last = this.#all.at(-1);
-    this.#bottom = last ? last.py + last.h : 0;
+    this.#opening(ems, long, tall, type, width, high);
   }
-  #target(l: Line): Pose {
-    if (l.on) return [l.px, l.py, 1, 0];
+  /** Two to a lane, and never one over the other. */
+  #lane(l: number, size: number, longest: number, width: number, x?: number) {
+    const half = Math.max(longest + APART, (width + longest) / 2 + 10);
+    return new Lane(
+      x ?? width * 0.5 - scatter(l + 2) * half,
+      pace(size, l),
+      half * 2,
+    );
+  }
+  /** Lines from the far end of the list: the reader will not come to them for a while. */
+  #opening(
+    ems: HTMLElement[],
+    long: number[],
+    tall: number,
+    type: number,
+    width: number,
+    high: number,
+  ) {
+    this.#open.replaceChildren();
+    this.#first = lanesIn((FROM - TOP) * high - 16, OPENING, tall).flatMap(
+      ({ size, y }, l) => {
+        const two = [0, 1].map((slot) => {
+          const i = ems.length - 1 - ((l * 2 + slot) % ems.length);
+          return {
+            slot,
+            from: ems[i] as HTMLElement,
+            w: (long[i] ?? 0) * size,
+          };
+        });
+        const longest = Math.max(...two.map(({ w }) => w));
+        const lane = this.#lane(l + 5, size, longest, width);
+        return two.map(({ slot, from, w }) => {
+          const el = document.createElement("em");
+          el.textContent = from.textContent;
+          el.lang = from.lang;
+          el.style.fontSize = `${size * type}px`;
+          el.style.opacity = clearness(size).toFixed(2);
+          this.#open.append(el);
+          return { el, lane, slot, y: y + 16, w };
+        });
+      },
+    );
+  }
+
+  /** Where the air is on the page: it comes up with it, then it stays, and at the end it goes. */
+  get #top() {
+    return Math.max(
+      this.#from,
+      Math.min(view.y + TOP * this.#high, this.#till),
+    );
+  }
+  /** Where its place in the lane is, whichever time round. */
+  #base(l: { lane: Lane; slot: number }) {
+    return l.lane.x + (l.slot * l.lane.length) / 2;
+  }
+  #inAir(l: Line): Pose {
     return [
-      l.lane.x + l.round * l.lane.length,
-      // In the middle of its row, where the name will be too.
-      l.py - 14 + (l.h * (1 - l.size)) / 2,
+      this.#base(l) + l.round * l.lane.length,
+      l.high,
       l.size,
-      0,
+      this.#flat(l),
     ];
   }
+  #target(l: Line): Pose {
+    return l.goal === "place" ? [l.px, l.py, 1, 0] : this.#inAir(l);
+  }
+  #flat(l: Line) {
+    return (l.parts[0]?.length ?? 0) > 1 ? FLAT : 0;
+  }
+  /** Round once more, when it is out of sight on both sides of the change. */
+  #turn(l: Line) {
+    const w = l.long * l.size + 20;
+    const x = this.#base(l) + l.round * l.lane.length;
+    if (x < -w) l.round += 1;
+    else if (l.lane.v > 0 && x > view.width && x - l.lane.length < -w)
+      l.round -= 1;
+  }
   #assign() {
-    const { y, height, speed } = view;
-    const line = height * 0.7 + Math.max(0, Math.min(speed, 9000)) * 0.22;
+    const { y, speed } = view;
+    const line =
+      this.#high * LINE + Math.max(0, Math.min(speed, 9000) - 900) * 0.22;
+    let next = 0;
     for (const l of this.#all) {
-      const on = l.py - y < line + (l.on ? 40 : 0);
-      if (on === l.on) continue;
-      l.on = on;
-      l.rest = false;
-      if (!on) l.round = l.lane.round(l.lane.x, l.w + 20);
-      // It dips and comes up into its place.
-      l.body.aside = on ? [l.body.at[0] - l.px, 110, 0, 0] : [0, 70, 0, 0];
-      const top = l.body.at[1] - y;
-      if (top > height + 20 || top + l.h < -20) l.rest = true;
+      if (l.py - y >= line + (l.goal === "place" ? 50 : 0)) break;
+      next = l.i + 1;
+    }
+    for (const l of this.#all) {
+      const turn = l.i - next;
+      const goal: Goal =
+        turn < 0 ? "place" : turn < this.#many ? "air" : "none";
+      if (goal !== l.goal) this.#send(l, goal);
     }
   }
+  #send(l: Line, goal: Goal) {
+    const from = l.goal;
+    const { body } = l;
+    const top = this.#top;
+    l.goal = goal;
+    if (from === "none" && l.rest) {
+      // It comes in from the right, as every one of them does.
+      l.shown = 1;
+      body.put(
+        [view.width + 30, l.high, l.size, this.#flat(l)],
+        [l.lane.v, 0, 0, 0],
+      );
+      if (goal === "air") {
+        l.round = l.lane.round(this.#base(l), l.long * l.size * 0.5);
+        l.rest = this.#target(l)[0] > view.width;
+        return;
+      }
+    }
+    // One that came back takes its place in the lane: it fades where it is.
+    if (from === "air" && goal === "none" && l.rest) return;
+    const aloft = goal !== "place";
+    if (aloft !== l.aloft) {
+      const sign = aloft ? -1 : 1;
+      const still = top === this.#from || top === this.#till;
+      body.at[1] += sign * top;
+      body.v[1] += still ? 0 : sign * view.speed;
+      l.aloft = aloft;
+    }
+    if (aloft) l.round = l.lane.round(this.#base(l), l.long * l.size * 0.7);
+    l.rest = false;
+    const to = this.#target(l);
+    const base = aloft ? top - view.y : -view.y;
+    const seen = (y: number) => y + base < view.height + 40 && y + base > -160;
+    if (!seen(body.at[1]) && !seen(to[1])) {
+      this.#settle(l);
+      return;
+    }
+    // On a bow: it goes on across for a moment while it already rises.
+    body.aside =
+      goal === "place"
+        ? [
+            body.at[0] - to[0] + Math.min(140, view.width * 0.25),
+            0,
+            body.at[2] - to[2],
+            0,
+          ]
+        : [0, body.at[1] - to[1], 0, 0];
+  }
+  #settle(l: Line) {
+    l.rest = true;
+    l.body.put(this.#target(l));
+  }
+
   step(dt: number) {
     if (!this.seen) return false;
+    for (const lane of this.#lanes) lane.step(dt);
     this.#assign();
-    let busy = false;
+    for (const one of this.#first) {
+      const { el, lane, slot, y, w } = one;
+      if (!slot) lane.step(dt);
+      const x = this.#base(one);
+      const at = x + lane.round(x, w + 20) * lane.length;
+      el.style.transform = `translate3d(${at.toFixed(2)}px, ${y.toFixed(1)}px, 0)`;
+    }
+    const less = Math.exp(-dt / 0.13);
     for (const l of this.#all) {
-      l.lane.step(dt);
-      if (l.on && l.rest) {
-        if (l.body.at[0] !== l.px || l.body.at[1] !== l.py)
-          l.body.put([l.px, l.py, 1, 0]);
-      } else if (l.rest) {
-        busy = true;
-        l.round = l.lane.round(l.lane.x, l.w + 20);
-        l.body.put(this.#target(l), [l.lane.v, 0, 0, 0]);
+      const want = l.goal === "none" ? 0 : 1;
+      l.shown = want + (l.shown - want) * less;
+      const near = l.goal === "place" ? 1 : 0;
+      l.near = near + (l.near - near) * less;
+      if (l.rest) {
+        if (l.goal !== "place") {
+          this.#turn(l);
+          l.body.put(this.#inAir(l), [l.lane.v, 0, 0, 0]);
+        }
       } else {
-        busy = true;
-        const drift: Pose = [l.on ? 0 : l.lane.v, 0, 0, 0];
-        if (l.body.step(this.#target(l), l.on ? IN : OUT, dt, drift))
-          l.rest = true;
+        const drift: Pose = [l.goal === "place" ? 0 : l.lane.v, 0, 0, 0];
+        if (
+          l.body.step(this.#target(l), l.goal === "place" ? IN : OUT, dt, drift)
+        )
+          this.#settle(l);
       }
       this.#show(l);
     }
-    return busy;
+    return true;
   }
   #show(l: Line) {
-    const [x, y, s] = l.body.at;
-    l.row.toggleAttribute("data-on", l.on);
-    l.el.style.transform =
-      l.on && l.rest
+    const [x, y, s, fold] = l.body.at;
+    const { el, twin, row } = l;
+    row.toggleAttribute("data-on", l.goal === "place");
+    // The nearer its place, the clearer.
+    const clear = l.shown * (1 + (clearness(l.size) - 1) * (1 - l.near));
+    if (l.aloft) {
+      el.style.opacity = "0";
+      el.style.zIndex = "";
+      const hidden = l.goal === "none" && l.shown < 0.01;
+      twin.style.visibility = hidden ? "" : "visible";
+      if (hidden) return;
+      twin.style.opacity = clear.toFixed(3);
+      twin.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${(s / l.size).toFixed(4)})`;
+    } else {
+      twin.style.visibility = "";
+      const there = l.goal === "place" && l.rest;
+      el.style.opacity = there ? "" : clear.toFixed(3);
+      el.style.zIndex = there ? "" : "2";
+      el.style.transform = there
         ? "none"
         : `translate3d(${(x - l.px).toFixed(2)}px, ${(y - l.py).toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
+    }
+    if (fold !== l.fold) {
+      l.fold = fold;
+      const part = fold / FLAT;
+      // The later rows drop first and then slide in under the first: they never cross it.
+      const across = smooth(0, 0.8, part);
+      const up = smooth(0.7, 1, part);
+      for (const { span, x, y } of l.parts.flat())
+        span.style.transform =
+          part && y
+            ? `translate(${(x * across).toFixed(2)}px, ${(y * up).toFixed(2)}px)`
+            : "";
+    }
   }
   get seen() {
     return (
-      this.#top < view.y + view.height * 1.2 && this.#bottom > view.y - 100
+      this.#from < view.y + view.height * 1.2 && this.#bottom > view.y - 100
     );
   }
   place() {
-    const line = view.y + view.height * 0.7;
+    this.#assign();
     for (const l of this.#all) {
-      l.on = l.py < line;
-      l.rest = true;
-      l.round = l.lane.round(l.lane.x, l.w + 20);
-      l.body.put(this.#target(l));
+      l.aloft = l.goal !== "place";
+      l.shown = l.goal === "none" ? 0 : 1;
+      l.near = l.goal === "place" ? 1 : 0;
+      if (l.goal === "air")
+        l.round = l.lane.round(this.#base(l), l.long * l.size);
+      this.#settle(l);
       this.#show(l);
     }
   }
   handleAt(target: Element) {
-    const el = target.closest<HTMLElement>("li");
-    const l = this.#all.find((one) => one.row === el);
-    return l && !l.on && l.rest ? l.lane.handle : null;
+    const l = this.#all.find((one) => one.twin.contains(target));
+    if (l) return l.goal === "air" && l.rest ? l.lane.handle : null;
+    return (
+      this.#first.find(({ el }) => el.contains(target))?.lane.handle ?? null
+    );
   }
 }

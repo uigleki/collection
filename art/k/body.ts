@@ -13,6 +13,8 @@ export type Pace = [Spring, Spring, Spring, Spring];
 
 /** How long it takes to come round, in seconds. */
 const ROUND = 0.12;
+/** No finger throws a page faster than this, in px/s. */
+const FASTEST = 10000;
 const NEAR: Pose = [0.25, 0.25, 0.0008, 0.05];
 
 /**
@@ -71,6 +73,8 @@ export function origin(el: HTMLElement): [number, number] {
   return [x, y];
 }
 
+const clamp = (v: number) => Math.max(-FASTEST, Math.min(FASTEST, v));
+
 /** The reader's place on the page, read once a frame, and how fast it changes. */
 export const view = {
   y: 0,
@@ -83,7 +87,8 @@ export const view = {
     const { scrollY: y, innerWidth, innerHeight } = window;
     const dt = now - this.time;
     if (dt > 3) {
-      const v = dt > 120 ? 0 : ((y - this.y) / dt) * 1000;
+      // A jump to another part of the page is not a speed.
+      const v = dt > 120 ? 0 : clamp(((y - this.y) / dt) * 1000);
       this.speed += (v - this.speed) * 0.4;
       if (Math.abs(this.speed) < 1) this.speed = 0;
       this.time = now;

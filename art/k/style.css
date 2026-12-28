@@ -285,16 +285,14 @@ h2 {
 .music {
   padding: 5rem 0 0;
 }
+
 .music h2 {
   padding-inline: var(--left);
   font-size: clamp(2.6rem, 12vw, 4.6rem);
   letter-spacing: -0.035em;
 }
 .songs {
-  margin-top: 2.5rem;
   padding-inline: var(--left);
-  touch-action: pan-y pinch-zoom;
-  user-select: none;
 }
 .songs li {
   padding-bottom: 2.1rem;
@@ -309,10 +307,11 @@ h2 {
 .song small {
   font-size: inherit;
 }
-.songs em {
+.songs em,
+.air em,
+.open em {
   display: block;
   width: fit-content;
-  margin-top: 0.1rem;
   font-size: clamp(1.4rem, 5.9vw, 2rem);
   font-weight: 300;
   font-style: normal;
@@ -320,8 +319,55 @@ h2 {
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
+.songs em {
+  position: relative;
+  margin-top: 0.1rem;
+  transform-origin: 0 0;
+}
+.songs em span,
+.air em span {
+  display: block;
+  width: fit-content;
+  white-space: nowrap;
+}
+/* The songs' lines on their way across the screen: the opening scrolls off with the page, and the air stays with the screen. */
+.air,
+.open {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .air {
+    position: sticky;
+    top: 25svh;
+    z-index: 1;
+    display: block;
+    height: 75svh;
+    margin-bottom: -75svh;
+    pointer-events: none;
+  }
+  .open {
+    position: relative;
+    display: block;
+    height: 46svh;
+  }
+  .air em,
+  .open em {
+    position: absolute;
+    inset: 0 auto auto 0;
+    white-space: nowrap;
+    transform-origin: 0 0;
+    will-change: transform;
+    pointer-events: auto;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    cursor: grab;
+  }
+  .air em {
+    visibility: hidden;
+  }
+}
 .end {
-  padding: 9rem var(--left);
+  padding: 12rem var(--left) 9rem;
 }
 .end p {
   max-width: 18ch;

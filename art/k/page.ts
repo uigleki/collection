@@ -68,7 +68,7 @@ export function pages(context: Context): ArtPage[] {
       path: "",
       title: "Perfect Collection",
       fonts: FONTS,
-      html: `<main id="main" class="home" data-home><div data-camera><header class="first"><h1 tabindex="-1">Perfect Collection</h1><p>If we're here to experience beauty, what beauty is worth our finite time?</p></header><div class="wall" aria-hidden="true"></div><div class="flow"><div class="sky" aria-hidden="true">${sky}</div><ol class="works">${works}</ol></div><section class="music"><h2>Music</h2><ol class="songs">${songs}</ol></section><section class="end"><p>${esc(why.meta.description)}</p><a href="${base}why">Why these works</a></section></div><div class="queue" aria-hidden="true"></div></main>`,
+      html: `<main id="main" class="home" data-home><div data-camera><header class="first"><h1 tabindex="-1">Perfect Collection</h1><p>If we're here to experience beauty, what beauty is worth our finite time?</p></header><div class="wall" aria-hidden="true"></div><div class="flow"><div class="sky" aria-hidden="true">${sky}</div><ol class="works">${works}</ol></div><div class="heard"><section class="music"><h2>Music</h2></section><div class="air" aria-hidden="true"></div><div class="open" aria-hidden="true"></div><ol class="songs" aria-label="Music">${songs}</ol><section class="end"><p>${esc(why.meta.description)}</p><a href="${base}why">Why these works</a></section></div></div><div class="queue" aria-hidden="true"></div></main>`,
     },
     ...entries.map(
       (entry, i): ArtPage => ({
