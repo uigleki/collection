@@ -19,7 +19,7 @@ import { createPager, reset } from "./pager.ts";
 import { createPull } from "./pull.ts";
 import {
   currentLayer,
-  onScreen,
+  origin,
   prepareCovers,
   reduced,
   whenIdle,
@@ -45,6 +45,12 @@ const FADE = spring(0.38);
 const LEAVE = spring(0.12);
 
 const slugOf = (path: string) => path.match(/^\/works\/([^/]+)$/)?.[1];
+/** Whether a cover's place is on the screen of a page scrolled to `y`, whatever moves the page at the moment. */
+const inSight = (cover: HTMLElement, y: number) => {
+  const place = placeOf(cover);
+  const top = origin(place)[1] - y;
+  return top + place.offsetHeight > 0 && top < innerHeight;
+};
 const pathOf = (url: string) => new URL(url).pathname;
 
 export function start(hooks: Hooks) {
@@ -176,8 +182,7 @@ export function start(hooks: Hooks) {
     const twin = coverIn(next, slug);
     // The reader may have gone on to a work that is elsewhere on the home page: it returns there.
     if (twin && slug && isHome(twin)) {
-      const cell = placeOf(twin).getBoundingClientRect();
-      const top = onScreen(cell) ? undefined : hooks.reveal(slug);
+      const top = inSight(twin, scrollY) ? undefined : hooks.reveal(slug);
       if (top !== undefined) {
         scrollTo({ top, behavior: "instant" });
         hooks.shown(next, scrollY);
@@ -267,8 +272,7 @@ export function start(hooks: Hooks) {
         hooks.attached(home);
         show(y);
         const cell = coverIn(home, slug);
-        if (cell && !onScreen(placeOf(cell).getBoundingClientRect()))
-          show(hooks.reveal(slug) ?? y);
+        if (cell && !inSight(cell, y)) show(hooks.reveal(slug) ?? y);
       }
       Object.assign(layer.style, { position: "relative", zIndex: "1" });
       return home;
