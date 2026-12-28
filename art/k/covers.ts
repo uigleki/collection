@@ -230,7 +230,8 @@ export class Covers {
       if (!c.rest) {
         busy = true;
         const drift = c.goal === "wall" ? this.#inWall(c)[1].v : 0;
-        if (c.body.step(this.#target(c), dt, drift)) this.#settle(c);
+        if (c.body.step(this.#target(c), dt, drift, c.goal === "queue"))
+          this.#settle(c);
       } else if (c.goal === "wall") {
         const [at, lane] = this.#inWall(c);
         c.round = lane.round(at[0], this.#out(c));

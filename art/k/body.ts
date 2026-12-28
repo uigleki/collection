@@ -12,9 +12,11 @@ export type Pose = [x: number, y: number, s: number];
 
 /** Everything that travels does it like this: most of the way at once, and still after half a second. */
 const MOVE = spring(0.35);
-/** Down and up a little quicker than across, and so its way is a slight bow. */
-const RISE = spring(0.28);
-const PACE = [MOVE, RISE, MOVE] as const;
+/** One way a little quicker than the other, and so it goes on a slight bow. */
+const QUICK = spring(0.26);
+const PACE = [MOVE, QUICK, MOVE] as const;
+/** The same bow the other way round: aside first, clear of what is written above. */
+const BACK = [QUICK, MOVE, MOVE] as const;
 /** No finger throws a page faster than this, in px/s. */
 const FASTEST = 10000;
 const NEAR: Pose = [0.4, 0.4, 0.001];
@@ -25,12 +27,12 @@ export class Body {
   v: Pose = [0, 0, 0];
 
   /** Moves on by `dt` seconds; `drift` is the speed of the target itself, across. True once it is there. */
-  step(target: Pose, dt: number, drift = 0) {
+  step(target: Pose, dt: number, drift = 0, back = false) {
     let there = true;
     for (const k of [0, 1, 2] as const) {
       const own = k ? 0 : drift;
       const [offset, speed] = offsetAt(
-        PACE[k],
+        (back ? BACK : PACE)[k],
         this.at[k] - (target[k] - own * dt),
         this.v[k] - own,
         dt,
