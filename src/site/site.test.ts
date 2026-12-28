@@ -149,6 +149,11 @@ describe("the fonts", () => {
       return fontCharacters(files.get(file ?? "") as Buffer);
     };
     const [chinese, japanese] = [font("cjk-sc-400"), font("cjk-jp-400")];
+    const light = font("cjk-jp-300");
+    for (const { work } of works)
+      if (work.lang === "ja")
+        for (const c of work.title.match(/[\u3000-\u9fff\uff00-\uffef]/g) ?? [])
+          expect(light, `${c} in ${work.title}`).toContain(c);
     for (const track of tracks)
       for (const [text, lang] of [
         [track.title, track.lang],

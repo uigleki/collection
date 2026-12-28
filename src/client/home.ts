@@ -153,7 +153,8 @@ export function meet(layer: HTMLElement): Home | null {
     if (!line) return null;
     const all = letters(link, line);
     line.style.visibility = "hidden";
-    link.style.visibility = "hidden";
+    // It may have the keyboard's focus, which nothing hidden can keep.
+    link.style.opacity = "0";
     const colored = (on: boolean) => {
       for (const { el } of all) el.toggleAttribute("data-colored", on);
       // Without this the browser would see only where it ends, and nothing would change on the way.
@@ -170,7 +171,7 @@ export function meet(layer: HTMLElement): Home | null {
       done() {
         for (const { el } of all) el.remove();
         line.style.visibility = "";
-        link.style.visibility = "";
+        link.style.opacity = "";
       },
     };
   };
