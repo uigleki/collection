@@ -399,6 +399,9 @@ export function meet(layer: HTMLElement): Home | null {
       }
     },
     reload() {
+      // The page may have been scrolled since the last frame.
+      view.look(performance.now());
+      remember();
       // The new page has every title once, and the overview is as high as they are.
       for (const copy of titles.querySelectorAll("[aria-hidden]"))
         copy.remove();
