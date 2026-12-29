@@ -17,6 +17,8 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
+  // The retries tell a test that fails now and then from one that always does; both fail the run.
+  failOnFlakyTests: !!process.env.CI,
   // Two reporters in CI: `github` annotates the failure on the diff, and only `html` writes the playwright-report/ directory the workflow uploads.
   reporter: process.env.CI
     ? [["github"], ["html", { open: "never" }]]

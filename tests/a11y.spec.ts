@@ -1,5 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
-import { COLLECTION, expect, heading, ready, test } from "./helpers.ts";
+import {
+  COLLECTION,
+  expect,
+  heading,
+  ready,
+  settled,
+  test,
+} from "./helpers.ts";
 
 for (const path of [
   "/",
@@ -40,28 +47,27 @@ test("the keyboard reaches everything, and what it is on stands still", async ({
   await page.keyboard.press("Tab");
   const title = page.locator(".titles a:focus");
   await expect(title).toHaveAttribute("href", "#song-1");
-  await page.waitForTimeout(300);
+  await settled(page);
   await expect(title).toBeInViewport({ ratio: 0.9 });
   await page.keyboard.press("Enter");
   await expect(page.locator("#song-1 .song")).toBeInViewport();
   // It goes along with the reader, there and back.
   await expect(page.locator("#song-1")).toBeFocused();
-  await page.waitForTimeout(900);
+  await settled(page);
   await page.keyboard.press("Escape");
   await expect(title).toHaveAttribute("href", "#song-1");
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
-  await page.waitForTimeout(1500);
-  const place = () => title.evaluate((el) => el.getBoundingClientRect().left);
-  const before = await place();
-  await page.waitForTimeout(600);
-  expect(Math.abs((await place()) - before)).toBeLessThan(1);
+  await settled(page);
+  const moves = () =>
+    title.evaluate((el) => el.closest("ul")?.getAnimations().length);
+  await expect.poll(moves).toBe(0);
   // Also when the browser goes there again, and when it is called back before it has landed.
   await page.goForward();
   await expect(page.locator("#song-1")).toBeFocused();
-  await page.waitForTimeout(900);
+  await settled(page);
   await page.goBack();
   await expect(title).toHaveAttribute("href", "#song-1");
-  await page.waitForTimeout(900);
+  await settled(page);
   await page.keyboard.press("Enter");
   await page.keyboard.press("Escape");
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);

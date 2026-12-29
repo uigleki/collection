@@ -8,6 +8,7 @@ import {
   PHONE,
   ready,
   row,
+  settled,
   test,
 } from "./helpers.ts";
 
@@ -117,7 +118,7 @@ test("the theme follows the system until the visitor chooses, and the choice is 
     for (let i = 0; i < 2; i++)
       document.querySelector<HTMLElement>("[data-theme-toggle]")?.click();
   });
-  await page.waitForTimeout(500);
+  await settled(page);
   await expect(html).toHaveCSS("background-color", day);
 });
 

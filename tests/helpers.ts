@@ -12,6 +12,35 @@ export const LAPTOP = { width: 1440, height: 900 };
 export const ready = (page: Page) =>
   expect(page.locator("html[data-ready]")).toBeAttached();
 
+/** What is still on its way. What never comes to rest by itself is left out: that is every endless animation, and the rows of songs. */
+const underway = (page: Page) =>
+  page.evaluate(async () => {
+    const seen = new Set<string>();
+    if (document.fonts.status !== "loaded") seen.add("a font");
+    // What one frame sets off begins in the next, or the one after.
+    for (let y = scrollY, i = 0; i < 5; i++) {
+      await new Promise(requestAnimationFrame);
+      if (scrollY !== y) seen.add("the page");
+      y = scrollY;
+      for (const { effect, playState } of document.getAnimations()) {
+        const { target, pseudoElement } = effect as KeyframeEffect;
+        const { endTime } = (effect as KeyframeEffect).getComputedTiming();
+        if (
+          playState === "running" &&
+          endTime !== Number.POSITIVE_INFINITY &&
+          !target?.matches(".titles ul")
+        )
+          seen.add(
+            `${target?.id || target?.className || target?.localName}${pseudoElement ?? ""}`,
+          );
+      }
+    }
+    return [...seen];
+  });
+/** Everything that was on its way is there. */
+export const settled = (page: Page) =>
+  expect.poll(() => underway(page)).toEqual([]);
+
 /** Opens the home page with the first work in sight and everything standing still: Playwright only clicks what does not move. */
 export async function atTheList(page: Page) {
   await page.goto("/");
@@ -20,7 +49,7 @@ export async function atTheList(page: Page) {
     const first = document.querySelector(".works li");
     scrollTo(0, (first?.getBoundingClientRect().top ?? 0) - innerHeight * 0.2);
   });
-  await page.waitForTimeout(1200);
+  await settled(page);
 }
 
 /** A page's h1, which receives the focus when the page changes. */
