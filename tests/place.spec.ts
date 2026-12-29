@@ -150,6 +150,33 @@ test.describe("between the overview and the list", () => {
     });
 });
 
+test("a reload keeps the place when the fonts come late, but not the reader from going to the top", async ({
+  page,
+}) => {
+  await page.goto("/why");
+  await ready(page);
+  await settled(page);
+  await page.evaluate(() => scrollTo(0, 900));
+  await settled(page);
+  await page.route(/\.woff2$/, async (route) => {
+    await new Promise((done) => setTimeout(done, 300));
+    await route.continue();
+  });
+  await page.reload();
+  await ready(page);
+  await settled(page);
+  expect(await scrolled(page)).toBe(900);
+  // As a finger or the scroll bar does it, which the page is not told of.
+  await page.evaluate(async () => {
+    while (scrollY > 0) {
+      scrollBy(0, -150);
+      await new Promise(requestAnimationFrame);
+    }
+  });
+  await settled(page);
+  expect(await scrolled(page)).toBe(0);
+});
+
 // There every way is the browser's own.
 test("where the browser has no Navigation API, its Back and Forward keep the place too", async ({
   page,

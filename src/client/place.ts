@@ -44,7 +44,23 @@ export function returnToPlace() {
     "navigation",
   ) as PerformanceNavigationTiming[];
   const y = placeOn(navigation.currentEntry);
-  if (y && loaded?.type !== "navigate") scrollToPlace(y);
+  if (!y || loaded?.type === "navigate") return;
+  scrollToPlace(y);
+  // When the fonts come and change how long the page is, Safari goes to the top by itself, in one step, about when the page has loaded.
+  let at = y;
+  const look = () => {
+    if (scrollY === 0 && at > innerHeight / 4) scrollToPlace(at);
+    else at = scrollY;
+  };
+  // Once the reader does something, nothing but that moves the page.
+  const over = new AbortController();
+  const { signal } = over;
+  const end = () => over.abort();
+  for (const type of ["wheel", "touchstart", "pointerdown", "keydown", "click"])
+    addEventListener(type, end, { signal, passive: true });
+  navigation.addEventListener("navigate", end, { signal });
+  addEventListener("scroll", look, { signal });
+  addEventListener("load", () => setTimeout(end, 1000), { signal });
 }
 
 /** The entry that Back leads to, if that is the home page. */
