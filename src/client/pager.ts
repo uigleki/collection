@@ -6,6 +6,7 @@
  * The change of page itself (which page is in the document's flow, the address, the title) happens in one go at the release and moves nothing on the screen, so the strip can be caught, thrown on or turned around at any moment.
  */
 import { Motion } from "./motion.ts";
+import { scrollToPlace } from "./place.ts";
 import { currentLayer, prepareCovers, reduced } from "./screen.ts";
 import { project, Trail, throwSpring } from "./throw.ts";
 
@@ -152,7 +153,7 @@ export function createPager({ layerFor, arrived, dragged, taken }: Host) {
     next.style.cssText = "position:relative;z-index:1";
     const cover = next.querySelector<HTMLElement>("[data-sticky]");
     if (cover) cover.style.translate = "";
-    scrollTo({ top, behavior: "instant" });
+    scrollToPlace(top);
   }
 
   /** Goes to the neighbor on that side. False if there is none. */

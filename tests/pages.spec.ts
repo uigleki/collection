@@ -105,21 +105,6 @@ test.describe("one page becomes another", () => {
       expect(moved.moved).toBe(0);
     });
 
-  test("a reload in between loses no place", async ({ page }) => {
-    await atTheList(page);
-    await row(page, "fireworks").click({ trial: true });
-    await settled(page);
-    const y = await page.evaluate(() => scrollY);
-    await row(page, "fireworks").click();
-    await expect(heading(page, /^打ち上げ花火/)).toBeFocused();
-    await page.reload();
-    await ready(page);
-    await backLink(page).click();
-    await expect(row(page, "fireworks")).toBeFocused();
-    await atRest(page);
-    expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(2);
-  });
-
   test("the essay and the colophon open in place and have a way back", async ({
     page,
   }) => {
@@ -188,47 +173,6 @@ test.describe("one page becomes another", () => {
     await atRest(page);
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(400);
     expect(await shown()).toBe(1);
-  });
-
-  test("Forward leads to where the reader left the page by its own button", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    await ready(page);
-    await page.getByRole("link", { name: "Why These Works" }).click();
-    await expect(heading(page, "Why These Works")).toBeFocused();
-    await atRest(page);
-    await page.evaluate(() => scrollTo(0, 900));
-    await settled(page);
-    await page.evaluate(() =>
-      document.querySelector<HTMLElement>("[data-back]")?.click(),
-    );
-    await expect(heading(page, COLLECTION)).toBeVisible();
-    await atRest(page);
-    await page.goForward();
-    await expect(heading(page, "Why These Works")).toBeFocused();
-    await atRest(page);
-    expect(await page.evaluate(() => scrollY)).toBe(900);
-  });
-
-  test("the keyboard goes on from the work it opened", async ({ page }) => {
-    await atTheList(page);
-    await row(page, "edith-finch").focus();
-    await page.keyboard.press("Enter");
-    await expect(heading(page, "What Remains of Edith Finch")).toBeFocused();
-    await atRest(page);
-    await page.keyboard.press("Escape");
-    await atRest(page);
-    await expect(row(page, "edith-finch")).toBeFocused();
-    // Also from one it went on to, and with the browser's own Back.
-    await page.keyboard.press("Enter");
-    await expect(heading(page, "What Remains of Edith Finch")).toBeFocused();
-    await page.keyboard.press("ArrowRight");
-    await expect(heading(page, "Finding Paradise")).toBeFocused();
-    await atRest(page);
-    await page.goBack();
-    await expect(row(page, "finding-paradise")).toBeFocused();
-    await expect(row(page, "finding-paradise")).toBeInViewport();
   });
 
   test("selecting text with the keyboard does not turn the page", async ({

@@ -16,6 +16,15 @@ import {
 } from "./flight.ts";
 import { Motion, spring } from "./motion.ts";
 import { createPager, reset } from "./pager.ts";
+import {
+  focusOn,
+  homeBefore,
+  leavePlace,
+  placeOn,
+  returnToPlace,
+  scrollToPlace,
+  take,
+} from "./place.ts";
 import { createPull } from "./pull.ts";
 import {
   currentLayer,
@@ -125,8 +134,6 @@ export function start(hooks: Hooks) {
       el.style.cssText = "";
   }
 
-  const scrolls = new Map<string, number>();
-
   /** The page changes, here and now. The address follows. */
   function change(path: string, y: number, instant = false) {
     const old = currentLayer();
@@ -172,7 +179,7 @@ export function start(hooks: Hooks) {
     }
     for (const other of document.querySelectorAll<HTMLElement>("[data-layer]"))
       if (other !== old && other !== next) putAway(other);
-    scrollTo({ top: y, behavior: "instant" });
+    scrollToPlace(y);
     hooks.shown(next, y);
 
     for (const el of next.querySelectorAll<HTMLElement>(
@@ -184,7 +191,7 @@ export function start(hooks: Hooks) {
     if (twin && slug && isHome(twin)) {
       const top = inSight(twin, scrollY) ? undefined : hooks.reveal(slug);
       if (top !== undefined) {
-        scrollTo({ top, behavior: "instant" });
+        scrollToPlace(top);
         hooks.shown(next, scrollY);
       }
     }
@@ -215,7 +222,7 @@ export function start(hooks: Hooks) {
     document.title = titles.get(path) ?? document.title;
     hooks.arrived(layer);
     pull.arrived();
-    (from ?? layer.querySelector("h1"))?.focus({ preventScroll: true });
+    focusOn(from ?? layer.querySelector("h1"));
     // The neighbors are ready before a finger can pull one in.
     whenIdle(() => {
       for (const { pathname } of layer.querySelectorAll<HTMLAnchorElement>(
@@ -229,6 +236,7 @@ export function start(hooks: Hooks) {
   }
 
   prepareCovers(document);
+  if ("navigation" in window) returnToPlace();
   if (first) {
     hooks.attached(first);
     hooks.arrived(first);
@@ -259,8 +267,7 @@ export function start(hooks: Hooks) {
       const layer = currentLayer();
       if (!home || !layer) return null;
       if (!home.isConnected) {
-        const index = navigation.currentEntry?.index ?? 0;
-        const y = scrolls.get(navigation.entries()[index - 1]?.key ?? "") ?? 0;
+        const y = placeOn(homeBefore());
         const show = (top: number) => {
           home.style.top = `${-top}px`;
           hooks.shown(home, top);
@@ -281,29 +288,22 @@ export function start(hooks: Hooks) {
     },
   });
 
-  /** Whoever comes back to this page finds the same place on it. */
-  function leave() {
-    const key = navigation.currentEntry?.key;
-    if (key) scrolls.set(key, scrollY);
-  }
   /** Back to where the reader came from; opened directly, to the home page. */
   function back() {
-    leave();
-    const index = navigation.currentEntry?.index ?? 0;
-    const before = navigation.entries()[index - 1];
-    const home = before?.url && pathOf(before.url) === "/";
+    leavePlace();
+    const home = homeBefore();
     // Under a pulled work the home page is on the screen already, and it may have moved to where the work belongs.
     const under = pull.home();
     const y = under?.isConnected
       ? -(Number.parseFloat(under.style.top) || 0)
-      : (home && scrolls.get(before.key)) || 0;
+      : placeOn(home);
     if (!change("/", y)) location.href = "/";
     // To a home page that was loaded for itself the browser would go by loading it again, where it was then.
-    else if (home && before.sameDocument) navigation.back({ info: DONE });
+    else if (home?.sameDocument) navigation.back({ info: DONE });
     else navigation.navigate("/", { info: DONE });
   }
   function open(path: string) {
-    leave();
+    leavePlace();
     if (path === here || !layerFor(path)) return false;
     // The address first: the browser notes how far this page is scrolled as it leaves it, and Firefox goes back to that.
     navigation.navigate(path, { info: DONE });
@@ -337,38 +337,12 @@ export function start(hooks: Hooks) {
       return;
     const leaving = navigation.currentEntry?.key;
     const top = scrollY;
-    event.intercept({
-      scroll: "manual",
-      focusReset: "manual",
-      handler: async () => {
-        const noted = scrolls.get(event.destination.key) ?? 0;
-        if (event.info !== DONE && path !== here) {
-          if (leaving) scrolls.set(leaving, top);
-          // A phone's edge swipe has already been animated by the browser.
-          change(path, noted, event.hasUAVisualTransition);
-        }
-        if (event.navigationType !== "traverse") return;
-        // Firefox may still go to the place it noted itself, though it is told not to. That can be where another page was scrolled to.
-        const at = scrollY;
-        await new Promise(requestAnimationFrame);
-        if (path === here && scrollY !== at)
-          scrollTo({ top: at, behavior: "instant" });
-      },
+    take(event, () => {
+      if (event.info === DONE || path === here) return;
+      leavePlace(leaving, top);
+      // A phone's edge swipe has already been animated by the browser.
+      change(path, placeOn(event.destination), event.hasUAVisualTransition);
     });
   });
   pull.arrived();
-  // After a reload the reader still goes back to where they were.
-  try {
-    const kept: [string, number][] = JSON.parse(sessionStorage.scrolls ?? "[]");
-    for (const [key, y] of kept) scrolls.set(key, y);
-  } catch {
-    // Storage may be forbidden.
-  }
-  addEventListener("pagehide", () => {
-    try {
-      sessionStorage.scrolls = JSON.stringify([...scrolls]);
-    } catch {
-      // Storage may be forbidden.
-    }
-  });
 }

@@ -6,6 +6,7 @@
  * The page itself is scrolled at once. So the reader can go on scrolling at any time, and nothing has to be put right at the end.
  */
 import { ACROSS, DOWN, Motion, type Part, type Value } from "./motion.ts";
+import { scrollToPlace } from "./place.ts";
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -110,7 +111,7 @@ export class Travel {
     const { up, down, flyers } = way;
     const shift = this.#shift;
     const at = goal ? down : up;
-    scrollTo({ top: at, behavior: "instant" });
+    scrollToPlace(at);
     /** How far from the list, 0 to 1. */
     const far = (v = 0) => (goal ? v : 1 - v);
     const values = [DOWN, ACROSS].map(
