@@ -39,20 +39,19 @@ export default defineConfig({
       use: chromium,
       testIgnore: /dev\.spec\.ts/,
     },
-    ...(process.env.CI
-      ? [
-          {
-            name: "firefox",
-            use: { ...devices["Desktop Firefox"] },
-            testIgnore: /dev\.spec\.ts/,
-          },
-          {
-            name: "webkit",
-            use: { ...devices["Desktop Safari"] },
-            testIgnore: /dev\.spec\.ts/,
-          },
-        ]
-      : []),
+    // The dev shell has no Firefox or WebKit, so these run only when named: `--project firefox`.
+    {
+      name: "firefox",
+      default: false,
+      use: { ...devices["Desktop Firefox"] },
+      testIgnore: /dev\.spec\.ts/,
+    },
+    {
+      name: "webkit",
+      default: false,
+      use: { ...devices["Desktop Safari"] },
+      testIgnore: /dev\.spec\.ts/,
+    },
     // The development server makes the pages in another way (src/site/plugin.ts).
     {
       name: "chromium-dev",
