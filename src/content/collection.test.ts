@@ -37,7 +37,7 @@ const catalog = (): Catalog => ({
 });
 
 describe("assemble", () => {
-  // `art` is used only by scripts/fetch-covers.ts, so assemble() leaves it out of each work instead of shipping it to the browser.
+  // `art` is used only by scripts/fetch-covers.ts, so assemble() leaves it out of each work.
   it("joins each title to its review and its catalog entry", () => {
     const collection = assemble(readme, reviews(), catalog());
     expect(collection.categories).toEqual([
@@ -110,7 +110,6 @@ describe("assemble", () => {
   // Han and kana outside the common blocks: half-width katakana, a katakana extension, a compatibility ideograph and an ideograph beyond the Basic Multilingual Plane.
   // All are written as escapes.
   // Normalization replaces a compatibility ideograph with its unified form, so a literal one might not stay one.
-  // And scripts/subset-cjk.ts reads this file, so a literal glyph would be added to the shipped fonts, where none of these belongs.
   it.each([
     ["half-width katakana", "\uFF76\uFF9D\uFF84\uFF78"],
     ["a katakana extension", "\u31F0"],

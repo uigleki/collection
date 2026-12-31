@@ -3,25 +3,21 @@
  */
 import { readFile } from "node:fs/promises";
 import { brotliDecompressSync } from "node:zlib";
+import { isCjk } from "../src/content/cjk.ts";
 import { SOURCES } from "../src/content/load.ts";
-
-// CJK, kana and full-width ranges: everything the CJK faces should cover.
-// Written as escapes: normalizing the file replaces a literal compatibility ideograph (U+F900) with its unified form (U+8C48), which moves the start of that range.
-const CJK =
-  /[\u3000-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/gu;
 
 /** Every CJK character in the Markdown files the site's text comes from. */
 export async function siteCharacters(): Promise<Set<string>> {
   const texts = await Promise.all(
     Object.values(SOURCES).map((file) => readFile(file, "utf8")),
   );
-  return new Set(texts.flatMap((text) => text.match(CJK) ?? []));
+  return new Set([...texts.join("")].filter(isCjk));
 }
 
 /**
  * The characters a WOFF2 file maps to a glyph.
  * Read from the file itself, so no separate list can disagree with it.
- * Only a format 4 character map is read: it covers the Basic Multilingual Plane, which contains every range in CJK.
+ * Only a format 4 character map is read: it covers the Basic Multilingual Plane, which has every character `isCjk` knows.
  */
 export function fontCharacters(woff2: Buffer): Set<string> {
   const cmap = cmapTable(woff2);

@@ -1,6 +1,7 @@
 /** The covers as the pages show them. */
 import sharp from "sharp";
 import { thumbHashToRGBA } from "thumbhash";
+import { coverFile } from "../content/collection.ts";
 import { covers } from "../content/covers.ts";
 import type { CoverMeta, Work } from "../content/types.ts";
 import { esc, lang } from "./html.ts";
@@ -32,7 +33,7 @@ export function art(work: Work, asset: (file: string) => string, alt = "") {
   const meta = coverOf(work.slug);
   if (!meta)
     return `<span class="plate" aria-hidden="true"${lang(work.lang)}><span>${esc(work.title)}</span></span>`;
-  const url = (w: number) => asset(`works/${work.slug}-${w}.avif`);
+  const url = (w: number) => asset(`works/${coverFile(work.slug, w)}`);
   return `<img src="${placeholders.get(work.slug)}" alt=""/><img data-art fetchpriority="high" decoding="async" srcset="${meta.widths.map((w) => `${url(w)} ${w}w`).join(", ")}" sizes="${SIZES}" src="${url(meta.width)}" alt="${esc(alt)}" width="${meta.width}" height="${meta.height}"/>`;
 }
 

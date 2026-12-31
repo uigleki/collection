@@ -1,5 +1,6 @@
 /** The collection as the pages show it. */
 import { load } from "../content/load.ts";
+import { songName } from "../content/parse.ts";
 import colors from "../content/song-colors.json" with { type: "json" };
 import type { SongColors, Track } from "../content/types.ts";
 
@@ -12,8 +13,8 @@ export const works = collection.categories.flatMap(({ name, works }) =>
 export type Entry = (typeof works)[number];
 
 export const tracks = collection.music;
-/** As the README writes it. */
-export const songName = ({ artist, title }: Track) => `${artist} - ${title}`;
+/** A song's row in the list and its light are found by it. */
+export const songId = (index: number) => `song-${index + 1}`;
 
 /** Its color in each theme, or null for one whose cover has none. */
 export function colorsOf(track: Track) {
