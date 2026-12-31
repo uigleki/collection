@@ -155,18 +155,31 @@ function together(all: readonly Patch[][], tone: Tone): Light {
   });
 }
 
-/** The hour before the sun: hardly a color, and lighter towards the ground. */
-const hour = (dark: boolean): Light =>
-  paint((x, y) => {
-    const low = y ** 1.6;
-    return dark
-      ? [
-          0.17 + 0.09 * low,
-          0.004 + 0.012 * low,
-          -0.032 - 0.018 * low + 0.01 * x,
-        ]
-      : [0.9 + 0.045 * low, -0.004 + 0.018 * low, -0.022 + 0.034 * low];
-  });
+/** The hour before the sun, from top to bottom: at night hardly a color, by day a blue deep enough for a pale moon to show, and rose near the ground. */
+const NIGHT: Light = paint((x, y) => {
+  const low = y ** 1.6;
+  return [
+    0.17 + 0.09 * low,
+    0.004 + 0.012 * low,
+    -0.032 - 0.018 * low + 0.01 * x,
+  ];
+});
+const DAWN: [at: number, color: Color][] = [
+  [0, fromHex("#b4c8e6")],
+  [0.4, fromHex("#ccd3e8")],
+  [0.7, fromHex("#e8dae2")],
+  [1, fromHex("#f8dfd2")],
+];
+const DAY: Light = paint((_, y) => {
+  const n = DAWN.findIndex(([at], i) => i > 0 && at >= y);
+  const [from, to] = [DAWN[n - 1], DAWN[n]];
+  if (!from || !to) throw new Error(`lights: the dawn ends before ${y}`);
+  const part = (y - from[0]) / (to[0] - from[0]);
+  return mix([
+    [from[1], 1 - part],
+    [to[1], part],
+  ]);
+});
 
 const tone = (middle: number, spread: number, color: number): Tone => ({
   middle,
@@ -211,7 +224,7 @@ export async function sheets() {
           TONES[theme].all,
         ),
     },
-    { key: "end", draw: (theme) => hour(theme === "dark") },
+    { key: "end", draw: (theme) => (theme === "dark" ? NIGHT : DAY) },
     ...tracks.map((track, n) => ({
       key: songId(n),
       draw: (theme: Theme) =>

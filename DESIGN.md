@@ -18,6 +18,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - Wherever the visitor turns back up in the list, the way to the start is there, in the lower right corner: a thumb reaches it, and no line begins there.
   What stands on the screen flies home with it, and Back does not lead down again.
 - The page ends on one line and a full moon that stands still.
+  By day it is pale, and where its seas are the sky shows through, so it belongs to the sky it stands in.
 
 ## The ground
 
