@@ -1,10 +1,13 @@
 import type { Page } from "@playwright/test";
 import {
   atRest,
+  backLink,
   expect,
   LAPTOP,
   PHONE,
   ready,
+  scroll,
+  scrolled,
   settled,
   test,
 } from "./helpers.ts";
@@ -65,7 +68,7 @@ const follow = (page: Page, hash: string, frames: number, turn = -1) =>
         await new Promise(requestAnimationFrame);
         seen.push(thing());
       }
-      return { from, start, seen, scrolled: scrollY };
+      return { from, start, seen, y: scrollY };
     },
     [hash, frames, turn] as const,
   );
@@ -101,10 +104,10 @@ for (const hash of ["edith-finch", "song-"])
   test(`${hash} itself goes from the overview to its place, and back`, async ({
     page,
   }) => {
-    const { from, start, seen, scrolled } = await follow(page, hash, 90);
+    const { from, start, seen, y: down } = await follow(page, hash, 90);
     const last = seen.at(-1) ?? { x: 0, y: 0 };
     expect(Math.hypot(start.x - from.x, start.y - from.y)).toBeLessThan(8);
-    expect(scrolled).toBeGreaterThan(2000);
+    expect(down).toBeGreaterThan(2000);
     expect(last.y).toBeGreaterThan(80);
     expect(last.y).toBeLessThan(500);
     // It never leaves the screen on the way, however far away its place is.
@@ -114,14 +117,14 @@ for (const hash of ["edith-finch", "song-"])
     }
     expect(page.url()).toContain(`#${hash}`);
     await page.goBack();
-    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    await expect.poll(() => scrolled(page)).toBe(0);
     await nothingLeft(page);
     expect(page.url()).not.toContain("#");
   });
 
 test("turned round halfway it goes back from where it is", async ({ page }) => {
-  const { from, seen, scrolled } = await follow(page, "edith-finch", 100, 8);
-  expect(scrolled).toBe(0);
+  const { from, seen, y: down } = await follow(page, "edith-finch", 100, 8);
+  expect(down).toBe(0);
   const steps = seen
     .slice(1)
     .map((s, i) =>
@@ -161,7 +164,7 @@ test("another one pressed on the way is the one it goes to", async ({
     ratio: 0.9,
   });
   await page.goBack();
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect.poll(() => scrolled(page)).toBe(0);
   await nothingLeft(page);
 });
 
@@ -173,8 +176,8 @@ test("Escape leads to the overview, also for one who came straight to a work", a
   await ready(page);
   await settled(page);
   await page.keyboard.press("Escape");
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
-  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect.poll(() => scrolled(page)).toBe(0);
+  await expect(page).toHaveURL("/");
   await nothingLeft(page);
 });
 
@@ -295,13 +298,6 @@ const shown = (page: Page) =>
       getComputedStyle(el).opacity === "1" &&
       getComputedStyle(el).pointerEvents !== "none",
   );
-const scroll = (page: Page, by: number) =>
-  page.evaluate(async (by) => {
-    for (let i = 0; i < 10; i++) {
-      scrollBy(0, by);
-      await new Promise(requestAnimationFrame);
-    }
-  }, by);
 
 for (const [name, size] of Object.entries({ PHONE, LAPTOP }))
   test(`the way to the start is there for who turns back (${name.toLowerCase()})`, async ({
@@ -319,10 +315,10 @@ for (const [name, size] of Object.entries({ PHONE, LAPTOP }))
     // Whoever comes back from a work has not turned back.
     await page.locator("[data-home] .works a").nth(3).click();
     await atRest(page);
-    await page.getByRole("link", { name: "Back to the collection" }).click();
+    await backLink(page).click();
     await atRest(page);
     await settled(page);
-    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(size.height);
+    expect(await scrolled(page)).toBeGreaterThan(size.height);
     expect(await shown(page)).toBe(false);
     // In the overview there is nowhere to go.
     await page.evaluate(() => scrollTo(0, innerHeight * 0.5));
@@ -413,7 +409,7 @@ test("the way to the start takes along what is on the screen, and leaves nothing
   expect(seen.jump).toBeLessThan(8);
   expect(seen.left).toBeLessThan(20);
   expect(seen.y).toBe(0);
-  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(page).toHaveURL("/");
   await expect.poll(() => shown(page)).toBe(false);
   await nothingLeft(page);
   await expect(
@@ -452,7 +448,7 @@ test("on the way to the start the reader can scroll, or press something else", a
   expect(y).toBe(300);
   await nothingLeft(page);
   await settled(page);
-  expect(await page.evaluate(() => scrollY)).toBe(300);
+  expect(await scrolled(page)).toBe(300);
   await press();
   await page.evaluate(async () => {
     document.querySelector<HTMLElement>(".up")?.click();
@@ -480,7 +476,7 @@ test("from the end the keyboard gets to the start", async ({
   await expect(up(page)).toBeFocused();
   await expect.poll(() => shown(page)).toBe(true);
   await page.keyboard.press("Enter");
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect.poll(() => scrolled(page)).toBe(0);
   await expect(page.locator("[data-home] h1")).toBeFocused();
   await expect.poll(() => shown(page)).toBe(false);
 });
@@ -533,7 +529,7 @@ test("a song in the list is only read", async ({ page }) => {
   expect(await look()).toEqual(before);
   await page.mouse.up();
   expect(await look()).toEqual(before);
-  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(page).toHaveURL("/");
 });
 
 test("every kind has its name in the same large letters", async ({ page }) => {
@@ -575,7 +571,7 @@ test("the rows drift again for who scrolled back up before going back", async ({
   await page.evaluate(() => scrollTo(0, 0));
   await settled(page);
   await page.goBack();
-  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(page).toHaveURL("/");
   await settled(page);
   const left = () =>
     page
@@ -655,7 +651,7 @@ test.describe("under a finger", () => {
     await expect(page.locator(":focus-visible")).toHaveCount(0);
     await page.goto("/works/fireworks");
     await ready(page);
-    await page.getByRole("link", { name: "Back to the collection" }).tap();
+    await backLink(page).tap();
     await atRest(page);
     await expect(page.locator(":focus-visible")).toHaveCount(0);
   });

@@ -178,12 +178,14 @@ for (const theme of ["day", "night"] as const)
       const titles = inks(".song .title");
       if (titles.length !== document.querySelectorAll(".songs li").length)
         throw new Error("not every song has a title");
+      const columns = Number(root.dataset.columns);
+      const side = sheet.width / columns;
       let [text, title] = [99, 99];
       for (let i = 0; i < ground.length; i += 4) {
         const x = (i / 4) % sheet.width;
         const y = Math.floor(i / 4 / sheet.width);
         // The last row of the sheet is not full.
-        const key = keys[Math.floor(y / 32) * 8 + Math.floor(x / 32)];
+        const key = keys[Math.floor(y / side) * columns + Math.floor(x / side)];
         if (!key) continue;
         const at = light(ground[i], ground[i + 1], ground[i + 2]);
         text = Math.min(text, contrast(at, quiet));
@@ -195,5 +197,4 @@ for (const theme of ["day", "night"] as const)
     }, theme);
     expect(worst.text).toBeGreaterThan(4.5);
     expect(worst.title).toBeGreaterThan(4.5);
-    console.log(theme, worst);
   });
