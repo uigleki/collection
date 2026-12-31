@@ -1,8 +1,10 @@
+import type { Way } from "./travel.ts";
+
 /**
  * A line of text goes from one place to another, letter for letter. Where it has one row in the overview and more in the list, every row goes its own way.
  * Returns what flies, standing in the list, over `to`, whose own text is to be hidden meanwhile.
  */
-export function letters(from: HTMLElement, to: HTMLElement) {
+function letters(from: HTMLElement, to: HTMLElement) {
   /** Every character with its place, in the order of reading. */
   const places = (el: HTMLElement) => {
     const range = document.createRange();
@@ -63,4 +65,33 @@ export function letters(from: HTMLElement, to: HTMLElement) {
       },
     ];
   });
+}
+
+/** What flies of a song's line, between its link in the overview and its place in the list, which is `far` further down the screen. */
+export function songFlyers(
+  link: HTMLElement,
+  line: HTMLElement,
+  far: number,
+): Pick<Way, "flyers" | "turned" | "done"> {
+  const all = letters(link, line);
+  line.style.visibility = "hidden";
+  // It may have the keyboard's focus, which nothing hidden can keep.
+  link.style.opacity = "0";
+  const colored = (on: boolean) => {
+    for (const { el } of all) el.toggleAttribute("data-colored", on);
+    // Without this the browser would see only where it ends, and nothing would change on the way.
+    void all[0]?.el.offsetWidth;
+  };
+  return {
+    flyers: all.map((one) => ({ ...one, y: one.y + far })),
+    turned(goal) {
+      colored(!goal);
+      colored(goal === 1);
+    },
+    done() {
+      for (const { el } of all) el.remove();
+      line.style.visibility = "";
+      link.style.opacity = "";
+    },
+  };
 }

@@ -70,6 +70,8 @@ export function homeBefore() {
   return before?.url && new URL(before.url).pathname === "/" ? before : null;
 }
 
+/** Marks a navigation to where the reader has been brought already. */
+export const DONE = "done";
 let turn = 0;
 /** Takes a navigation over from the browser: `go` brings the reader to where they are to be, and there they stay. */
 export function take(event: NavigateEvent, go: () => void) {
@@ -78,22 +80,22 @@ export function take(event: NavigateEvent, go: () => void) {
     scroll: "manual",
     focusReset: "manual",
     handler: async () => {
-      go();
-      if (event.navigationType === "traverse") stay(() => own === turn);
+      if (event.info !== DONE) go();
+      if (event.navigationType === "traverse") stay(own);
     },
   });
 }
 
 /** Once the address has changed, Safari still goes to the place it noted itself, Firefox does so a moment later, and it takes the focus away, though they are told not to. */
-function stay(newest: () => boolean) {
+function stay(own: number) {
   const layer = currentLayer();
   const at = scrollY;
-  const own = document.activeElement as HTMLElement | null;
+  const focused = document.activeElement as HTMLElement | null;
   const again = () => {
     // By then the reader may have gone on.
-    if (!newest() || currentLayer() !== layer) return;
+    if (own !== turn || currentLayer() !== layer) return;
     if (scrollY !== at) scrollToPlace(at);
-    if (document.activeElement === document.body) focusOn(own);
+    if (document.activeElement === document.body) focusOn(focused);
   };
   const twice = () => {
     again();

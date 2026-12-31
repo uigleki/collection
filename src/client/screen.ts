@@ -3,9 +3,38 @@
 export const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 export const reduced = () => lessMotion.matches;
 
-/** The page the reader is on: the other one, if any, is on its way out. */
+export const night = matchMedia("(prefers-color-scheme: dark)");
+const { dataset: chosen } = document.documentElement;
+/** The visitor's choice, or else the system's. */
+export const isDark = () =>
+  chosen.theme ? chosen.theme === "dark" : night.matches;
+/** The visitor has stopped what moves without being asked to. */
+export const paused = () => "paused" in chosen;
+
+/** A key is held that makes something else of a click or of another key. */
+export const modified = (e: MouseEvent | KeyboardEvent) =>
+  e.altKey || e.ctrlKey || e.metaKey || e.shiftKey;
+/** A click that leads where its link says, in this window. */
+export const isPlain = (e: MouseEvent) =>
+  !e.defaultPrevented && !e.button && !modified(e);
+
+/** The page the reader is on: every other one is set aside. */
 export const currentLayer = () =>
   document.querySelector<HTMLElement>("[data-layer]:not([data-out])");
+/** Takes a page out of the document's flow. It is seen as if the document were scrolled to `y`. */
+export function setAside(layer: HTMLElement, y: number) {
+  layer.dataset.out = "";
+  layer.style.cssText = `position:fixed;z-index:0;left:0;right:0;top:${-y}px`;
+}
+/** Where a page that is set aside seems to be scrolled to. */
+export const asideAt = (layer: HTMLElement) =>
+  -Number.parseFloat(layer.style.top) || 0;
+/** Puts a page into the flow, over the one that was there. */
+export function bringIn(layer: HTMLElement) {
+  delete layer.dataset.out;
+  layer.inert = false;
+  layer.style.cssText = "position:relative;z-index:1";
+}
 
 /** A cover not yet loaded fades in over its placeholder; one already loaded shows at once. */
 export function prepareCovers(root: ParentNode) {
@@ -37,19 +66,16 @@ export const onScreen = (r: DOMRect) =>
   r.right > 0 &&
   r.left < innerWidth;
 
-/** Where an element is in the document, whatever moves it at the moment. */
-export function origin(el: HTMLElement): [x: number, y: number] {
-  let x = 0;
+/** How far down the document an element stands, whatever moves it at the moment. */
+export function topOf(el: HTMLElement) {
   let y = 0;
   for (
     let at: HTMLElement | null = el;
     at;
     at = at.offsetParent as HTMLElement | null
-  ) {
-    x += at.offsetLeft;
+  )
     y += at.offsetTop;
-  }
-  return [x, y];
+  return y;
 }
 
 /** No finger throws a page faster than this, in px/s. */
@@ -82,7 +108,7 @@ export const view = {
     this.width = innerWidth;
     this.height = innerHeight;
     if (dt > 3 || jumped) {
-      const v = dt > 120 || jumped ? 0 : clamp(((y - this.y) / dt) * 1000);
+      const v = dt > 120 ? 0 : clamp(((y - this.y) / dt) * 1000);
       this.speed = jumped ? 0 : this.speed + (v - this.speed) * 0.4;
       if (Math.abs(this.speed) < 1) this.speed = 0;
       if (y !== this.y) this.up = !jumped && y < this.y;
@@ -92,5 +118,12 @@ export const view = {
     this.rushing =
       Math.abs(this.speed) > innerHeight * (this.rushing ? SLOW : FAST);
     return !jumped;
+  },
+  /** The page has gone somewhere else at once. */
+  jump(y: number) {
+    this.y = y;
+    this.speed = 0;
+    this.rushing = false;
+    this.time = performance.now();
   },
 };

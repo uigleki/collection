@@ -2,6 +2,8 @@
  * What moves without being asked to comes to rest while nobody does anything, and goes on as soon as somebody does: a page left open must not use up the battery.
  */
 
+import { paused } from "./screen.ts";
+
 /** After this long, in ms. */
 const WAIT = 20_000;
 
@@ -15,7 +17,7 @@ export function idle(rest: (on: boolean) => void) {
     timer = 0;
     if (left > 0) timer = window.setTimeout(look, left);
     // What the visitor has paused stands already.
-    else if (!("paused" in document.documentElement.dataset)) {
+    else if (!paused()) {
       resting = true;
       rest(true);
     }

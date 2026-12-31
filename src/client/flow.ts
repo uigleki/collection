@@ -171,14 +171,28 @@ export function start(
   };
   const [field, screen] = [program(FIELD), program(SCREEN)];
   if (!field || !screen) return null;
-  const at = (one: WebGLProgram, name: string) =>
-    gl.getUniformLocation(one, name);
-  const u = Object.fromEntries(
-    "before sheet screen grid tiles time step_ stir calm side pace since fresh part"
-      .split(" ")
-      .map((name) => [name, at(field, name)]),
+  const places = <Name extends string>(one: WebGLProgram, ...names: Name[]) =>
+    Object.fromEntries(
+      names.map((name) => [name, gl.getUniformLocation(one, name)]),
+    ) as Record<Name, WebGLUniformLocation | null>;
+  const u = places(
+    field,
+    "before",
+    "sheet",
+    "screen",
+    "grid",
+    "tiles",
+    "time",
+    "step_",
+    "stir",
+    "calm",
+    "side",
+    "pace",
+    "since",
+    "fresh",
+    "part",
   );
-  const s = { field: at(screen, "field"), size: at(screen, "size") };
+  const s = places(screen, "field", "size");
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(
     gl.ARRAY_BUFFER,
@@ -215,7 +229,6 @@ export function start(
   let quiet = 0;
   /** Seconds since it was given another light. */
   let since = 0;
-  let turn = 0;
   /** What it is told to be, and whether it still has to become it. */
   const want = { a: -1, b: -1, part: 0, side: 1, pace: 3.2, calm: 0 };
   let calm = 0;
@@ -287,9 +300,9 @@ export function start(
     going += ((resting ? 0 : 1) - going) * (1 - Math.exp(-step * 1.2));
     if (resting && going < 0.01) going = 0;
     if (!paused) time += step * going * (0.8 + 9 * stir * (1 - 0.7 * calm));
-    const [from, to] = turn ? [fields[1], fields[0]] : [fields[0], fields[1]];
+    const [from, to] = fields;
     if (!from || !to) return;
-    turn = 1 - turn;
+    fields.reverse();
     gl.useProgram(field);
     gl.bindFramebuffer(gl.FRAMEBUFFER, to.buffer);
     gl.viewport(0, 0, w, h);
@@ -297,20 +310,20 @@ export function start(
     gl.bindTexture(gl.TEXTURE_2D, from.texture);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, sheet);
-    gl.uniform1i(u.before ?? null, 0);
-    gl.uniform1i(u.sheet ?? null, 1);
-    gl.uniform2f(u.screen ?? null, size.width, size.height);
-    gl.uniform2f(u.grid ?? null, columns, rows);
-    gl.uniform2f(u.tiles ?? null, want.a, want.b);
-    gl.uniform1f(u.time ?? null, time);
-    gl.uniform1f(u.step_ ?? null, step);
-    gl.uniform1f(u.stir ?? null, paused ? 0 : stir * 0.42);
-    gl.uniform1f(u.calm ?? null, calm);
-    gl.uniform1f(u.side ?? null, want.side);
-    gl.uniform1f(u.pace ?? null, want.pace);
-    gl.uniform1f(u.since ?? null, since);
-    gl.uniform1f(u.fresh ?? null, fresh ? 1 : 0);
-    gl.uniform1f(u.part ?? null, want.part);
+    gl.uniform1i(u.before, 0);
+    gl.uniform1i(u.sheet, 1);
+    gl.uniform2f(u.screen, size.width, size.height);
+    gl.uniform2f(u.grid, columns, rows);
+    gl.uniform2f(u.tiles, want.a, want.b);
+    gl.uniform1f(u.time, time);
+    gl.uniform1f(u.step_, step);
+    gl.uniform1f(u.stir, paused ? 0 : stir * 0.42);
+    gl.uniform1f(u.calm, calm);
+    gl.uniform1f(u.side, want.side);
+    gl.uniform1f(u.pace, want.pace);
+    gl.uniform1f(u.since, since);
+    gl.uniform1f(u.fresh, fresh ? 1 : 0);
+    gl.uniform1f(u.part, want.part);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     fresh = false;
     gl.useProgram(screen);
@@ -337,14 +350,7 @@ export function start(
     }
   };
   return (order) => {
-    const {
-      to,
-      mix,
-      size: next,
-      sheet: image,
-      seen: can,
-      paused: still,
-    } = order;
+    const { to, mix, size: next, sheet: image } = order;
     quiet = 0;
     if (to && (to.n !== want.a || want.part > 0 || to.at)) {
       if (to.at) fresh = true;
@@ -382,8 +388,8 @@ export function start(
       // Another theme's text cannot be read on this one's colors.
       fresh = true;
     }
-    if (can !== undefined) seen = can;
-    if (still !== undefined) paused = still;
+    seen = order.seen ?? seen;
+    paused = order.paused ?? paused;
     resting = order.resting ?? resting;
     wake();
   };

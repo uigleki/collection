@@ -1,6 +1,6 @@
 /** What can be pressed, and the two things a visitor can choose. */
-import { ground, isDark } from "./ground.ts";
-import { currentLayer } from "./screen.ts";
+import { ground } from "./ground.ts";
+import { currentLayer, isDark, modified, night, paused } from "./screen.ts";
 
 const root = document.documentElement;
 
@@ -44,7 +44,6 @@ function presses() {
 
 /** The system's theme is followed until the visitor wants the other one. */
 function themes() {
-  const system = matchMedia("(prefers-color-scheme: dark)");
   const button = (e: Event) =>
     (e.target as Element).closest?.("[data-theme-toggle]");
   // The other lights set out as soon as the button is touched, so they are there when it is let go.
@@ -54,7 +53,7 @@ function themes() {
   addEventListener("click", (e) => {
     if (!button(e)) return;
     const dark = !isDark();
-    const own = dark !== system.matches;
+    const own = dark !== night.matches;
     const name = dark ? "dark" : "light";
     if (own) root.dataset.theme = name;
     else delete root.dataset.theme;
@@ -75,11 +74,16 @@ let last = 0;
 /** The way to the start of the home page is only there for who turns back; the way back from a page is there from the beginning. */
 const before = () =>
   currentLayer()?.querySelector("[data-back]") ? "back" : "on";
+/** At the top of a page nobody has read anything yet. */
+function read(y: number, way: string) {
+  if (y <= 40) delete root.dataset.reading;
+  else root.dataset.reading = way;
+  last = y;
+}
 /**
  * What lies over the text makes room while the reader goes on, also at the end of the page, and is there as soon as they turn back.
  */
 function reading() {
-  last = scrollY;
   const look = () => {
     const end = root.scrollHeight - innerHeight;
     // A page that is pulled past its end springs back, and nobody turned back.
@@ -87,9 +91,7 @@ function reading() {
     if (y > 40 && Math.abs(y - last) < 6) return;
     // While the page loads, the browser returns to where the reader left it.
     const own = document.readyState === "complete";
-    if (y <= 40) delete root.dataset.reading;
-    else root.dataset.reading = !own ? before() : y > last ? "on" : "back";
-    last = y;
+    read(y, !own ? before() : y > last ? "on" : "back");
   };
   addEventListener("scroll", look, { passive: true });
 }
@@ -97,15 +99,13 @@ function reading() {
 /** Tells a screen reader whether what the button pauses is paused. */
 function tellPaused(page: ParentNode) {
   for (const button of page.querySelectorAll("[data-motion]"))
-    button.setAttribute("aria-pressed", String("paused" in root.dataset));
+    button.setAttribute("aria-pressed", String(paused()));
 }
 
 /** This page is the current one now, scrolled to where it is shown. */
 export function arrived(page: HTMLElement) {
   tellPaused(page);
-  last = scrollY;
-  if (last <= 40) delete root.dataset.reading;
-  else root.dataset.reading = before();
+  read(scrollY, before());
 }
 
 /** `pause` stops and starts what moves without being asked to. */
@@ -121,9 +121,8 @@ export function controls(pause: (on: boolean) => void) {
     pause(on);
   });
   addEventListener("keydown", (e) => {
-    if (e.defaultPrevented) return;
     // With Shift the arrow keys select text.
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.defaultPrevented || modified(e)) return;
     const press = (selector: string) =>
       currentLayer()?.querySelector<HTMLElement>(selector)?.click();
     if (e.key === "Escape") press("[data-back]");

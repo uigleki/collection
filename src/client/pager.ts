@@ -7,8 +7,15 @@
  */
 import { Motion } from "./motion.ts";
 import { scrollToPlace } from "./place.ts";
-import { currentLayer, prepareCovers, reduced } from "./screen.ts";
-import { project, Trail, throwSpring } from "./throw.ts";
+import {
+  asideAt,
+  bringIn,
+  currentLayer,
+  prepareCovers,
+  reduced,
+  setAside,
+} from "./screen.ts";
+import { project, Trail, throwSpring, zoomed } from "./throw.ts";
 
 type Side = 1 | -1;
 
@@ -81,9 +88,8 @@ export function createPager({ layerFor, arrived, dragged, taken }: Host) {
     if (!current || !layer || layer.isConnected) return null;
     // It was there all along as far as the reader can tell, so nothing in it animates in.
     layer.dataset.still = "";
-    layer.dataset.out = "";
     layer.inert = true;
-    layer.style.cssText = "position:fixed;top:0;left:0;right:0";
+    setAside(layer, 0);
     current.after(layer);
     prepareCovers(layer);
     strip.set(layer, side);
@@ -138,19 +144,16 @@ export function createPager({ layerFor, arrived, dragged, taken }: Host) {
 
   /** The current page leaves the flow where it is displayed, and `next` enters it where it is displayed. */
   function exchange(old: HTMLElement, next: HTMLElement) {
-    const top = -Number.parseFloat(next.style.top) || 0;
+    const top = asideAt(next);
     const sticky = old.querySelector<HTMLElement>("[data-sticky]");
     const before = sticky?.getBoundingClientRect().top ?? 0;
-    old.dataset.out = "";
     old.dataset.still = "";
-    old.style.cssText = `position:fixed;z-index:0;left:0;right:0;top:${-scrollY}px`;
+    setAside(old, scrollY);
     // Nothing sticks in a fixed page.
     if (sticky)
       sticky.style.translate = `0 ${before - sticky.getBoundingClientRect().top}px`;
     old.inert = true;
-    delete next.dataset.out;
-    next.inert = false;
-    next.style.cssText = "position:relative;z-index:1";
+    bringIn(next);
     const cover = next.querySelector<HTMLElement>("[data-sticky]");
     if (cover) cover.style.translate = "";
     scrollToPlace(top);
@@ -211,8 +214,7 @@ export function createPager({ layerFor, arrived, dragged, taken }: Host) {
     // A second finger zooms.
     if (!e.isPrimary) return letGo();
     const layer = currentLayer();
-    if (!layer || !slideOf(layer) || (visualViewport?.scale ?? 1) > 1.01)
-      return;
+    if (!layer || !slideOf(layer) || zoomed()) return;
     if (e.clientX < EDGE || e.clientX > innerWidth - EDGE) return;
     // A moving strip stops under the finger.
     const caught = motion !== null;

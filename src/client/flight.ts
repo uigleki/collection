@@ -136,11 +136,10 @@ export function land(cover: HTMLElement) {
 }
 
 /** Moves a cover from where its twin on the other page was seen to its own place. True if its words went along. */
-export function fly(cover: HTMLElement, from: Box, twin: HTMLElement | null) {
+export function fly(cover: HTMLElement, from: Box, twin: HTMLElement) {
   land(cover);
   const place = placeOf(cover);
-  const cell = isHome(cover) ? place : twin && placeOf(twin);
-  const camera = cell && cameraFor(cell);
+  const camera = cameraFor(isHome(cover) ? place : placeOf(twin));
   const to = place.getBoundingClientRect();
   if (!onScreen(to)) return false;
 

@@ -2,12 +2,15 @@
  * Scrolling down the list, each work comes in as its place comes into sight: a short way from the side, and then it stands. It does so once. What has been seen, and what flies past too fast to be looked at, is simply there.
  */
 import { ACROSS, DOWN, Motion } from "./motion.ts";
-import { origin, view } from "./screen.ts";
+import { view } from "./screen.ts";
 
-interface Row {
+/** Something in the list, and how far down the page it stands. */
+export interface Place {
   el: HTMLElement;
-  cover: HTMLElement | null;
   y: number;
+}
+interface Row extends Place {
+  cover: HTMLElement | null;
   seen: boolean;
 }
 
@@ -21,13 +24,12 @@ export class Arrivals {
   constructor(from: (row: HTMLElement) => HTMLElement | null) {
     this.#from = from;
   }
-  measure(rows: Iterable<HTMLElement>) {
-    const seen = new Set(this.#rows.filter((r) => r.seen).map(({ el }) => el));
-    this.#rows = [...rows].map((el) => ({
+  measure(rows: readonly Place[]) {
+    this.#rows = rows.map(({ el, y }) => ({
       el,
+      y,
       cover: el.querySelector<HTMLElement>("[data-mover]"),
-      y: origin(el)[1],
-      seen: seen.has(el),
+      seen: "seen" in el.dataset,
     }));
   }
   /** Whoever is in sight now is there; `at` is where the page is scrolled to. */
