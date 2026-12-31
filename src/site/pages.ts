@@ -1,8 +1,14 @@
 /** What stands on every page. */
-import type { ReviewPoint, RichText, Track } from "../content/types.ts";
+import type {
+  ReviewPoint,
+  RichText,
+  Track,
+  WhyConcept,
+} from "../content/types.ts";
 import { contentLicense, siteTitle, workPath } from "./address.ts";
 import { art, cover, coverOf } from "./covers.ts";
 import { each, esc, lang, phrases, rich } from "./html.ts";
+import { essayLight } from "./lights.ts";
 import { type Entry, songId, tracks, why, works } from "./shelf.ts";
 
 export interface Page {
@@ -74,23 +80,37 @@ function workPage({ work }: Entry, n: number, asset: Asset): string {
   return `<main id="main" class="work" data-work="${work.slug}"><div data-body>${backLink(work.slug)}${controls()}</div><div data-slide class="sheet" data-with><div class="stand" data-sticky><i class="shade" data-body></i>${cover(work, asset, `Cover art of ${work.title}`)}</div><div class="place"><div class="words" data-words><h1 tabindex="-1"${lang(work.lang)}>${phrases(work)}</h1><p class="line">${esc(work.subtitle)}</p></div></div><article data-body><div class="review enter">${points(work.review)}${less ? `<aside><h2>${esc(less.heading)}</h2>${points(less.points)}</aside>` : ""}</div><nav class="steps enter" style="--i:1" aria-label="Other works">${step(works[n - 1], -1)}${step(works[n + 1], 1)}</nav></article></div></main>`;
 }
 
-/** The essay, word for word. */
+/** What is said in a line or two stands large, and there each sentence keeps to its own line where it can. */
+const SHORT = 80;
+function passage(text: RichText, more = "") {
+  const plain = textOf(text);
+  if (plain.length >= SHORT) return `<p>${rich(text)}</p>`;
+  const sentences = plain.split(/(?<=[.?!]) /);
+  return `<p class="said"${more}>${sentences.map((one) => `<span>${esc(one)}</span>`).join(" ")}</p>`;
+}
+/** The essay, word for word. Each part names the light it is read on (lights.ts). */
 function essay(): string {
   const { meta, data } = why;
-  const p = (text: RichText) => `<p>${rich(text)}</p>`;
-  return `<main id="main" class="text">${backLink()}${controls()}<article><header><h1 tabindex="-1">${esc(meta.title)}</h1><p class="epigraph">${esc(meta.description)}</p></header><section>${each(data.opening, p)}</section>${each(
-    data.sections,
-    (s) =>
-      `<section><h2>${esc(s.title)}</h2>${p(s.intro)}${each(
-        s.concepts,
-        (c) =>
-          `<h3>${esc(c.title)}</h3>${each(c.explanation, (e) =>
-            "label" in e
-              ? `<p><b>${esc(e.label)}:</b> ${rich(e.text)}</p>`
-              : p(e),
-          )}`,
-      )}<p class="outro">${rich(s.outro)}</p></section>`,
-  )}<section class="closing">${each(data.closing, p)}</section><footer>${esc(meta.footer)}</footer></article></main>`;
+  const paragraphs = (all: readonly RichText[], more = "") =>
+    each(all, (text) => passage(text, more));
+  const concept = ({ title, explanation }: WhyConcept) => {
+    const [plain, labeled] = [[""], [""]];
+    for (const e of explanation)
+      if ("label" in e)
+        labeled.push(`<p><b>${esc(e.label)}:</b> ${rich(e.text)}</p>`);
+      else plain.push(`<p>${rich(e)}</p>`);
+    const pair = labeled.join("");
+    return `<h3>${esc(title)}</h3>${plain.join("")}${pair && `<div class="pair">${pair}</div>`}`;
+  };
+  const comes = " data-line";
+  return `<main id="main" class="text essay">${backLink()}${controls()}<article><header><h1 tabindex="-1">${esc(meta.title)}</h1><p class="epigraph">${esc(meta.description)}</p></header><section>${paragraphs(data.opening)}</section>${data.sections
+    .map(
+      (s, n) =>
+        `<section class="part" data-ground="${essayLight(n)}"><h2>${esc(s.title)}</h2><p class="intro">${rich(s.intro)}</p>${each(s.concepts, concept)}<div class="outro">${passage(s.outro)}</div></section>`,
+    )
+    .join(
+      "",
+    )}<section class="closing">${paragraphs(data.closing.slice(0, -1), comes)}</section><section class="found" data-ground="end">${paragraphs(data.closing.slice(-1), comes)}<footer>${esc(meta.footer)}</footer></section></article></main>`;
 }
 
 function credits(): string {
@@ -99,7 +119,7 @@ function credits(): string {
     return meta ? [{ work, meta }] : [];
   });
   return `<main id="main" class="text">${backLink()}${controls()}<article><header><h1 tabindex="-1">Colophon</h1></header>
-<section><h2>Cover art</h2><p>Shown in true color, unfiltered, at reduced size, linking to each source — the art belongs to its creators.</p><ul class="sources">${each(covered, ({ work, meta }) => `<li><span${lang(work.lang)}>${esc(work.title)}</span><a class="link" href="${meta.sourceUrl}" rel="noopener">${esc(meta.credit)}</a></li>`)}</ul></section>
+<section><h2>Cover art</h2><p>Shown in true color, unfiltered, at reduced size, linking to each source — the art belongs to its creators.</p><ul class="sources">${each(covered, ({ work, meta }) => `<li><span${lang(work.lang)}>${phrases(work)}</span><a class="link" href="${meta.sourceUrl}" rel="noopener">${esc(meta.credit)}</a></li>`)}</ul></section>
 <section><h2>Letterforms</h2><p>Latin — Ubuntu, by Dalton Maag (Ubuntu Font Licence), self-hosted.</p><p>CJK — Noto Sans CJK (SIL OFL), subset to this site's glyphs in both Simplified-Chinese and Japanese forms, so every title keeps its own regional letterforms.</p></section>
 <section><h2>Machinery</h2><p>Plain HTML, CSS and TypeScript, built with Vite — the ground is WebGL, the scrolling is the browser's own. No trackers, no analytics, no cookies.</p></section>
 <section><h2>License</h2><p>Text and curation <a class="link" href="${contentLicense.url}" rel="license noopener">${contentLicense.name}</a>; code <a class="link" href="https://www.gnu.org/licenses/agpl-3.0.html" rel="license noopener">AGPL-3.0-only</a>, with <a class="link" href="https://github.com/uigleki/collection" rel="noopener">source on GitHub</a>. Cover art remains the property of its creators, shown reduced with credit — any rights holder's removal request will be honored immediately.</p></section></article></main>`;

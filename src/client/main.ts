@@ -1,4 +1,5 @@
 import { arrived, controls } from "./controls.ts";
+import { openEssay } from "./essay.ts";
 import { ground } from "./ground.ts";
 import { type Home, meet } from "./home.ts";
 import { idle } from "./idle.ts";
@@ -19,7 +20,10 @@ start({
   arrived(layer) {
     arrived(layer);
     if (home?.layer === layer) home.start();
-    else ground.to(workOf(layer));
+    else {
+      ground.to(workOf(layer));
+      openEssay(layer);
+    }
   },
   leaving(layer) {
     if (home?.layer === layer) home.stop();

@@ -131,6 +131,58 @@ test("without motion the same light stands still, and the end has its moon", asy
   await expect(page.locator(".moon")).toHaveCSS("opacity", "1");
 });
 
+test("in the essay it follows what is being read, and the moon waits until no text is in its place", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/why");
+  await ready(page);
+  const light = (key: string) =>
+    expect(page.locator(`#ground [data-light="${key}"]`)).toHaveCSS(
+      "opacity",
+      "1",
+    );
+  /** Until the part begins this far down the screen. */
+  const to = (key: string, part: number) =>
+    page.evaluate(
+      ([key, part]) => {
+        const el = document.querySelector(`[data-ground="${key}"]`);
+        const top = el?.getBoundingClientRect().top ?? 0;
+        scrollBy(0, top - innerHeight * Number(part));
+      },
+      [key, part] as const,
+    );
+  const moon = page.locator(".moon");
+  await light("all");
+  for (const key of ["essay-1", "essay-2", "essay-3"]) {
+    await to(key, 0.3);
+    await light(key);
+  }
+  await to("end", 0.4);
+  await light("end");
+  await expect(moon).toHaveCSS("opacity", "0");
+  await to("end", 0);
+  await expect(moon).toHaveCSS("opacity", "1");
+  await to("essay-1", 0.3);
+  await light("essay-1");
+  await expect(moon).toHaveCSS("opacity", "0");
+});
+
+test("the last lines of the essay come in as they are reached, once", async ({
+  page,
+}) => {
+  await page.goto("/why");
+  await ready(page);
+  const last = page.getByText("You've found it.");
+  const seen = () =>
+    last.evaluate((el) => getComputedStyle(el.closest("p") ?? el).opacity);
+  expect(await seen()).toBe("0");
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect.poll(seen).toBe("1");
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect.poll(seen).toBe("1");
+});
+
 for (const theme of ["day", "night"] as const)
   test(`everything written on it can be read by ${theme}`, async ({ page }) => {
     await page.emulateMedia({

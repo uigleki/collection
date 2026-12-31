@@ -34,6 +34,11 @@ interface Tone {
   /** How much color it has. */
   color: number;
 }
+const tone = (middle: number, spread: number, color: number): Tone => ({
+  middle,
+  spread,
+  color,
+});
 
 /** One value for each point, by where it is, 0 to 1. */
 const paint = <T>(at: (x: number, y: number) => T): T[] =>
@@ -156,10 +161,34 @@ function together(all: readonly Patch[][], tone: Tone): Light {
 
 /** All the songs stand on one light, blue and violet with a little rose: there are many of them, and they follow each other quickly. */
 const MUSIC = [4.55, 5.2, 4.2, 0.2];
-const calm = ({ middle, spread, color }: Tone): Light => {
+/** The parts of the essay: what is true is warm, what is false grey and cold, and at the recognition the first rose is in the blue. */
+const ESSAY = [
+  {
+    hues: [1.2, 0.75, 1.45, 0.3],
+    light: tone(0.93, 0.014, 0.022),
+    dark: tone(0.29, 0.024, 0.034),
+  },
+  {
+    hues: [4.45, 4.7, 4.3, 5],
+    light: tone(0.82, 0.02, 0.022),
+    dark: tone(0.19, 0.016, 0.02),
+  },
+  {
+    hues: [4.6, 5.4, 0.4, 1.1],
+    light: tone(0.94, 0.014, 0.026),
+    dark: tone(0.27, 0.024, 0.03),
+  },
+];
+/** The name of the light of one part of the essay. */
+export const essayLight = (part: number) => `essay-${part + 1}`;
+/** A light that is no cover's, out of a few hues. */
+const mood = (
+  hues: readonly number[],
+  { middle, spread, color }: Tone,
+): Light => {
   const own = spots.map(
     ({ l }, n): Color =>
-      polar(middle + (l - 0.575) * 7 * spread, color, MUSIC[n] ?? 0),
+      polar(middle + (l - 0.575) * 7 * spread, color, hues[n] ?? 0),
   );
   return Array.from({ length: SIDE * SIDE }, (_, i) =>
     mix(own.map((c, n) => [c, (spots[n]?.places[i] ?? 0) ** 1.4 + 1e-6])),
@@ -192,11 +221,6 @@ const DAY: Light = paint((_, y) => {
   ]);
 });
 
-const tone = (middle: number, spread: number, color: number): Tone => ({
-  middle,
-  spread,
-  color,
-});
 const TONES = {
   light: {
     work: tone(0.85, 0.042, 0.06),
@@ -235,7 +259,11 @@ export async function sheets() {
           TONES[theme].all,
         ),
     },
-    { key: "music", draw: (theme) => calm(TONES[theme].music) },
+    { key: "music", draw: (theme) => mood(MUSIC, TONES[theme].music) },
+    ...ESSAY.map(({ hues, ...tones }, n) => ({
+      key: essayLight(n),
+      draw: (theme: Theme) => mood(hues, tones[theme]),
+    })),
     { key: "end", draw: (theme) => (theme === "dark" ? NIGHT : DAY) },
   ];
   const rows = Math.ceil(pictures.length / COLUMNS);
