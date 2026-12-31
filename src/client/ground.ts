@@ -5,7 +5,7 @@
  */
 import type { Order } from "./flow.ts";
 import { Lights } from "./lights.ts";
-import { origin, reduced, view } from "./screen.ts";
+import { isDark, night, paused, reduced, topOf, view } from "./screen.ts";
 
 interface Mark {
   key: string;
@@ -15,13 +15,6 @@ interface Mark {
 const isSong = (key: string) => key.startsWith("song-");
 /** Songs follow each other quickly. Each new light is seen for this long, in ms, or they would all run together into grey. */
 const HOLD = 620;
-
-const night = matchMedia("(prefers-color-scheme: dark)");
-/** The visitor's choice, or else the system's. */
-export const isDark = () => {
-  const { theme } = document.documentElement.dataset;
-  return theme ? theme === "dark" : night.matches;
-};
 
 class Ground {
   readonly #root = document.getElementById("ground") as HTMLElement;
@@ -38,6 +31,8 @@ class Ground {
   #timer = 0;
   #flows = false;
   #resting = false;
+  /** The light it was last sent to. */
+  #sent = "";
   #tell: ((order: Order, given?: Transferable[]) => void) | null = null;
 
   constructor() {
@@ -53,7 +48,7 @@ class Ground {
       this.#flows = true;
       canvas.dataset.shown = "";
     };
-    if (look === "page" || !canvas.transferControlToOffscreen) {
+    if (look === "page") {
       const { start } = await import("./flow.ts");
       const tell = start(canvas, columns, look !== null, shown, () =>
         this.#fail(),
@@ -89,7 +84,7 @@ class Ground {
       this.#tell?.({ seen: !document.hidden }),
     );
     night.addEventListener("change", () => this.theme());
-    this.pause("paused" in document.documentElement.dataset);
+    this.pause(paused());
     this.rest(this.#resting);
     await this.theme();
     this.#send(true);
@@ -104,6 +99,9 @@ class Ground {
   }
   #send(at = false) {
     const key = this.#here;
+    // Every order wakes it, also one that changes nothing.
+    if (!at && key === this.#sent) return;
+    this.#sent = key;
     this.#tell?.({
       to: {
         n: this.#keys.indexOf(key),
@@ -116,7 +114,7 @@ class Ground {
   }
 
   /** The lights as they are by day or by night. */
-  load(dark = isDark()) {
+  load(dark: boolean) {
     const { day = "", night = "" } = this.#root.dataset;
     const known = this.#sheets.get(dark);
     if (known) return known;
@@ -177,6 +175,7 @@ class Ground {
   /** Between two works, as far as the finger has gone. */
   mix(from: string, to: string, part: number) {
     if (!this.#flows) this.#lights.mix(from, to, part);
+    this.#sent = "";
     this.#tell?.({
       mix: { from: this.#keys.indexOf(from), to: this.#keys.indexOf(to), part },
     });
@@ -186,7 +185,7 @@ class Ground {
 
   measure(parts: { key: string; el: HTMLElement }[]) {
     this.#marks = parts.map(({ key, el }) => {
-      const top = origin(el)[1];
+      const top = topOf(el);
       return { key, top, bottom: top + el.offsetHeight };
     });
   }

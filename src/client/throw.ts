@@ -1,6 +1,9 @@
 /** What a finger's speed means when it lets go. */
 import type { Spring } from "./motion.ts";
 
+/** Zoomed in, a finger moves over the page and moves nothing on it. */
+export const zoomed = () => (visualViewport?.scale ?? 1) > 1.01;
+
 /** iOS slows a scroll by this rate every millisecond. */
 const DECELERATION = 0.998;
 /** How much further a scroll view would go if it were let go at this speed (px/s). */

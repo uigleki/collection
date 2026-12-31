@@ -14,9 +14,10 @@ import {
   placeOf,
   wordsOf,
 } from "./flight.ts";
-import { Motion, spring } from "./motion.ts";
+import { Motion, type Spring, spring } from "./motion.ts";
 import { createPager, reset } from "./pager.ts";
 import {
+  DONE,
   focusOn,
   homeBefore,
   leavePlace,
@@ -27,10 +28,14 @@ import {
 } from "./place.ts";
 import { createPull } from "./pull.ts";
 import {
+  asideAt,
+  bringIn,
   currentLayer,
-  origin,
+  isPlain,
   prepareCovers,
   reduced,
+  setAside,
+  topOf,
   whenIdle,
 } from "./screen.ts";
 
@@ -57,15 +62,57 @@ const slugOf = (path: string) => path.match(/^\/works\/([^/]+)$/)?.[1];
 /** Whether a cover's place is on the screen of a page scrolled to `y`, whatever moves the page at the moment. */
 const inSight = (cover: HTMLElement, y: number) => {
   const place = placeOf(cover);
-  const top = origin(place)[1] - y;
+  const top = topOf(place) - y;
   return top + place.offsetHeight > 0 && top < innerHeight;
 };
 const pathOf = (url: string) => new URL(url).pathname;
 
+const fades = new WeakMap<HTMLElement, Motion>();
+function fade(
+  layer: HTMLElement,
+  to: 0 | 1,
+  pace: Spring,
+  from?: number,
+  done?: () => void,
+) {
+  const before = fades.get(layer);
+  const speed = from === undefined ? (before?.now()[0]?.speed ?? 0) : 0;
+  const opacity = from ?? Number(getComputedStyle(layer).opacity);
+  before?.stop();
+  layer.style.opacity = "";
+  fades.set(
+    layer,
+    new Motion(
+      [{ left: opacity - to, speed, spring: pace, rest: 0.004 }],
+      [{ el: layer, look: ([x = 0]) => ({ opacity: to + x }) }],
+      () => {
+        fades.delete(layer);
+        done?.();
+      },
+    ),
+  );
+}
+
+/** Takes a page out of the document, and returns it to how it was. */
+function putAway(layer: HTMLElement) {
+  layer.remove();
+  fades.get(layer)?.stop();
+  fades.delete(layer);
+  reset(layer);
+  for (const cover of layer.querySelectorAll<HTMLElement>("[data-cover]")) {
+    land(cover);
+    cover.style.cssText = "";
+  }
+  for (const el of layer.querySelectorAll<HTMLElement>(
+    "[data-camera], [data-body], [data-words]",
+  ))
+    el.style.cssText = "";
+}
+
 export function start(hooks: Hooks) {
   /** The other pages, as they came with this one. */
   let others: Record<string, { title: string; html: string }> | undefined;
-  const titles = new Map<string, string>([[location.pathname, document.title]]);
+  const { title } = document;
   /** Pages already made, kept whole. */
   const layers = new Map<string, HTMLElement>();
   let here = location.pathname;
@@ -86,53 +133,10 @@ export function start(hooks: Hooks) {
     layer.dataset.layer = "";
     layer.innerHTML = page.html;
     layers.set(path, layer);
-    titles.set(path, page.title);
     return layer;
   }
 
   // ---- pages come and go ----------------------------------------------------------
-
-  const fades = new WeakMap<HTMLElement, Motion>();
-  function fade(
-    layer: HTMLElement,
-    to: 0 | 1,
-    pace = FADE,
-    from?: number,
-    done?: () => void,
-  ) {
-    const before = fades.get(layer);
-    const speed = from === undefined ? (before?.now()[0]?.speed ?? 0) : 0;
-    const opacity = from ?? Number(getComputedStyle(layer).opacity);
-    before?.stop();
-    layer.style.opacity = "";
-    fades.set(
-      layer,
-      new Motion(
-        [{ left: opacity - to, speed, spring: pace, rest: 0.004 }],
-        [{ el: layer, look: ([x = 0]) => ({ opacity: to + x }) }],
-        () => {
-          fades.delete(layer);
-          done?.();
-        },
-      ),
-    );
-  }
-
-  /** Takes a page out of the document, and returns it to how it was. */
-  function putAway(layer: HTMLElement) {
-    layer.remove();
-    fades.get(layer)?.stop();
-    fades.delete(layer);
-    reset(layer);
-    for (const cover of layer.querySelectorAll<HTMLElement>("[data-cover]")) {
-      land(cover);
-      cover.style.cssText = "";
-    }
-    for (const el of layer.querySelectorAll<HTMLElement>(
-      "[data-camera], [data-body], [data-words]",
-    ))
-      el.style.cssText = "";
-  }
 
   /** The page changes, here and now. The address follows. */
   function change(path: string, y: number, instant = false) {
@@ -152,25 +156,16 @@ export function start(hooks: Hooks) {
     here = path;
     hooks.leaving(old);
 
-    old.dataset.out = "";
+    setAside(old, scrollY);
     // Making it inert restyles all of it, so that waits until the new page is painted; the new page lies over it.
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         if (old.dataset.out === "") old.inert = true;
       }),
     );
-    Object.assign(old.style, {
-      position: "fixed",
-      zIndex: "0",
-      left: "0",
-      right: "0",
-      top: `${-scrollY}px`,
-    });
     const shown = next.style.opacity;
-    delete next.dataset.out;
     delete next.dataset.still;
-    if (next.inert) next.inert = false;
-    next.style.cssText = "position:relative;z-index:1";
+    bringIn(next);
     next.style.opacity = shown;
     if (!returning) {
       old.after(next);
@@ -219,7 +214,7 @@ export function start(hooks: Hooks) {
   }
   /** `from`: the link in the list the reader comes back from, where the keyboard goes on. */
   function finish(path: string, layer: HTMLElement, from?: HTMLElement | null) {
-    document.title = titles.get(path) ?? document.title;
+    document.title = others?.[path]?.title ?? title;
     hooks.arrived(layer);
     pull.arrived();
     focusOn(from ?? layer.querySelector("h1"));
@@ -245,8 +240,6 @@ export function start(hooks: Hooks) {
 
   // ---- the address ----------------------------------------------------------------
 
-  /** Marks a navigation whose page is already there. */
-  const DONE = "done";
   const pager = createPager({
     layerFor,
     arrived(layer, url) {
@@ -269,13 +262,12 @@ export function start(hooks: Hooks) {
       if (!home.isConnected) {
         const y = placeOn(homeBefore());
         const show = (top: number) => {
-          home.style.top = `${-top}px`;
+          setAside(home, top);
+          home.style.opacity = "0";
           hooks.shown(home, top);
         };
-        home.dataset.out = "";
         home.inert = true;
-        home.style.cssText =
-          "position:fixed;z-index:0;left:0;right:0;opacity:0";
+        setAside(home, 0);
         layer.before(home);
         prepareCovers(home);
         hooks.attached(home);
@@ -294,9 +286,7 @@ export function start(hooks: Hooks) {
     const home = homeBefore();
     // Under a pulled work the home page is on the screen already, and it may have moved to where the work belongs.
     const under = pull.home();
-    const y = under?.isConnected
-      ? -(Number.parseFloat(under.style.top) || 0)
-      : placeOn(home);
+    const y = under?.isConnected ? asideAt(under) : placeOn(home);
     if (!change("/", y)) location.href = "/";
     // To a home page that was loaded for itself the browser would go by loading it again, where it was then.
     else if (home?.sameDocument) navigation.back({ info: DONE });
@@ -311,8 +301,7 @@ export function start(hooks: Hooks) {
   }
 
   document.addEventListener("click", (e) => {
-    if (e.defaultPrevented || e.button !== 0) return;
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!isPlain(e)) return;
     const link = (e.target as Element).closest<HTMLAnchorElement>("a");
     if (!link || link.origin !== location.origin) return;
     const { step } = link.dataset;
@@ -338,7 +327,7 @@ export function start(hooks: Hooks) {
     const leaving = navigation.currentEntry?.key;
     const top = scrollY;
     take(event, () => {
-      if (event.info === DONE || path === here) return;
+      if (path === here) return;
       leavePlace(leaving, top);
       // A phone's edge swipe has already been animated by the browser.
       change(path, placeOn(event.destination), event.hasUAVisualTransition);
