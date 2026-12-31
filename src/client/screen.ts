@@ -66,12 +66,13 @@ export const onScreen = (r: DOMRect) =>
   r.right > 0 &&
   r.left < innerWidth;
 
-/** How far down the document an element stands, whatever moves it at the moment. */
+/** How far down its page an element stands, whatever moves it or the page at the moment. */
 export function topOf(el: HTMLElement) {
   let y = 0;
   for (
     let at: HTMLElement | null = el;
-    at;
+    // Where a page is that is set aside says only how far it was scrolled.
+    at && !("layer" in at.dataset);
     at = at.offsetParent as HTMLElement | null
   )
     y += at.offsetTop;
