@@ -121,8 +121,8 @@ function credits(): string {
     const meta = coverOf(work.slug);
     return meta ? [{ work, meta }] : [];
   });
-  return `<main id="main" class="text">${backLink()}${controls()}<article><header><h1 tabindex="-1">Colophon</h1></header>
-<section><h2>Cover art</h2><p>Shown in true color, unfiltered, at reduced size, linking to each source — the art belongs to its creators.</p><ul class="sources">${each(covered, ({ work, meta }) => `<li><span${lang(work.lang)}>${esc(work.title)}</span><a class="link" href="${meta.sourceUrl}" rel="noopener">${esc(meta.credit)}</a></li>`)}</ul></section>
+  return `<main id="main" class="text colophon">${backLink()}${controls()}<article><header><h1 tabindex="-1">Colophon</h1></header>
+<section><h2>Cover art</h2><p>Shown in true color, unfiltered, at reduced size, linking to each source — the art belongs to its creators.</p><ul class="sources">${each(covered, ({ work, meta }) => `<li><span${lang(work.lang)}>${phrases(work)}</span><a class="link" href="${meta.sourceUrl}" rel="noopener">${esc(meta.credit)}</a></li>`)}</ul></section>
 <section><h2>Letterforms</h2><p>Latin — Ubuntu, by Dalton Maag (Ubuntu Font Licence), self-hosted.</p><p>CJK — Noto Sans CJK (SIL OFL), subset to this site's glyphs in both Simplified-Chinese and Japanese forms, so every title keeps its own regional letterforms.</p></section>
 <section><h2>Machinery</h2><p>Plain HTML, CSS and TypeScript, built with Vite — the ground is WebGL, the scrolling is the browser's own. No trackers, no analytics, no cookies.</p></section>
 <section><h2>License</h2><p>Text and curation <a class="link" href="${contentLicense.url}" rel="license noopener">${contentLicense.name}</a>; code <a class="link" href="https://www.gnu.org/licenses/agpl-3.0.html" rel="license noopener">AGPL-3.0-only</a>, with <a class="link" href="https://github.com/uigleki/collection" rel="noopener">source on GitHub</a>. Cover art remains the property of its creators, shown reduced with credit — any rights holder's removal request will be honored immediately.</p></section></article></main>`;

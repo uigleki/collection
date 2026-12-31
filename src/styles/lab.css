@@ -48,6 +48,26 @@
   }
 }
 
+.lab-phones {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  gap: 1.5rem;
+  justify-content: center;
+  align-items: center;
+  background: light-dark(#fff, #000);
+}
+.lab-phones iframe {
+  width: 412px;
+  height: 892px;
+  border: 0;
+  border-radius: 1.5rem;
+  box-shadow: 0 0 0 1px rgb(128 128 128 / 0.4);
+}
+:root[data-framed] {
+  scrollbar-width: none;
+}
+
 /* ---- the songs ------------------------------------------------------------------ */
 [data-list] .songs {
   .dash {
@@ -411,4 +431,36 @@
 }
 #ground i[data-light^="why"] {
   transition-duration: 2.5s;
+}
+
+/* ---- the colophon, on the same lines as the essay --------------------------------- */
+[data-why] .colophon {
+  .sources :lang(ja) {
+    text-autospace: no-autospace;
+    text-wrap: balance;
+  }
+}
+@media (width >= 48rem) {
+  [data-why] .colophon {
+    article {
+      max-width: none;
+      margin: 0;
+      padding-inline: var(--left);
+    }
+    section {
+      display: grid;
+      grid-template-columns: var(--cover) minmax(0, 38rem);
+      column-gap: var(--between);
+      margin-top: 4.5rem;
+    }
+    h2 {
+      grid-row: 1 / span 9;
+      margin: 0;
+      font-size: 1.6rem;
+      line-height: 1.2;
+    }
+    section > :not(h2) {
+      grid-column: 2;
+    }
+  }
 }

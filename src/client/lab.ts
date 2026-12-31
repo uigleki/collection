@@ -24,6 +24,7 @@ function choose(name: Name, look: number) {
 
 if (asked.has("lab")) sessionStorage.setItem("lab", "on");
 const on = sessionStorage.getItem("lab") === "on";
+if (on && self !== top) root.dataset.framed = "";
 if (on)
   for (const name of Object.keys(LOOKS) as Name[])
     choose(
@@ -31,8 +32,37 @@ if (on)
       Number(asked.get(name) ?? sessionStorage.getItem(`lab-${name}`) ?? 0),
     );
 
+/** `&phones=list` (or moon, or why): every look of one thing on phones next to each other, all scrolled to `&at`. */
+function phones(name: Name) {
+  const row = document.createElement("div");
+  row.className = "lab-phones";
+  for (const n of LOOKS[name].keys()) {
+    const frame = document.createElement("iframe");
+    const to = new URLSearchParams(asked);
+    to.delete("phones");
+    to.set(name, String(n));
+    to.set("bare", "");
+    frame.src = `${location.pathname}?${to}`;
+    row.append(frame);
+  }
+  document.body.replaceChildren(row);
+}
+
 export function lab() {
   if (!on) return;
+  const several = asked.get("phones");
+  if (several) return phones(several as Name);
+  const at = asked.get("at");
+  if (at)
+    setTimeout(() => {
+      const el = /^\d+$/.test(at) ? null : document.querySelector(at);
+      scrollTo(
+        0,
+        el
+          ? el.getBoundingClientRect().top + scrollY - innerHeight * 0.16
+          : Number(at),
+      );
+    }, 1200);
   const sheet = new CSSStyleSheet();
   document.adoptedStyleSheets = [sheet];
   if (asked.has("bare")) {
