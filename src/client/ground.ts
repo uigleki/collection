@@ -56,6 +56,7 @@ class Ground {
       if (!tell) return this.#fail();
       this.#tell = tell;
     } else {
+      const off = canvas.transferControlToOffscreen();
       const worker = new Worker(new URL("./flow.worker.ts", import.meta.url), {
         type: "module",
       });
@@ -65,7 +66,6 @@ class Ground {
         worker.terminate();
         this.#fail();
       };
-      const off = canvas.transferControlToOffscreen();
       worker.postMessage({ canvas: off, columns, anyway: look !== null }, [
         off,
       ]);
