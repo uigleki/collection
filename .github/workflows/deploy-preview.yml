@@ -27,7 +27,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       actions: read # download the artifacts of the CI run
-      pull-requests: write # comment on the PR
+      pull-requests: read # check the PR number
+      statuses: write # show the preview among the checks of the PR
     env:
       GH_REPO: ${{ github.repository }}
       GH_TOKEN: ${{ github.token }}
@@ -54,18 +55,13 @@ jobs:
           echo "number=$number" >> "$GITHUB_OUTPUT"
           echo "url=https://pr-$number.spotless.pages.dev" >> "$GITHUB_OUTPUT"
 
-      - name: Comment deployment in progress
-        env:
-          PR_NUMBER: ${{ steps.pr.outputs.number }}
-          PREVIEW_URL: ${{ steps.pr.outputs.url }}
+      # This run belongs to main, so the PR shows only this status of it.
+      # A comment on the PR would send an email.
+      - name: Set status to pending
         run: |
-          gh pr comment "$PR_NUMBER" --edit-last --create-if-none --body "**Preview deployment**
-
-          🔄 Deployment in progress...
-
-          - **Latest commit:** $HEAD_SHA
-          - **Preview:** $PREVIEW_URL
-          - **Workflow run:** [View logs]($RUN_URL)"
+          gh api "repos/$GH_REPO/statuses/$HEAD_SHA" --silent \
+            -f context=Preview -f state=pending \
+            -f description="Deployment in progress" -f target_url="$RUN_URL"
 
       - name: Download build artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -83,27 +79,18 @@ jobs:
           command: pages deploy dist --project-name=collection --branch=pr-${{ steps.pr.outputs.number }}
           packageManager: npm
 
-      - name: Comment deployment complete
+      # Also when a newer commit cancels this run, or the status would stay pending.
+      - name: Set status to the result
+        if: always() && steps.pr.outputs.number
         env:
-          PR_NUMBER: ${{ steps.pr.outputs.number }}
           PREVIEW_URL: ${{ steps.pr.outputs.url }}
+          RESULT: ${{ job.status }}
         run: |
-          gh pr comment "$PR_NUMBER" --edit-last --create-if-none --body "**Preview deployment**
-
-          ✅ Deployment complete!
-
-          - **Latest commit:** $HEAD_SHA
-          - **Preview:** $PREVIEW_URL
-          - **Workflow run:** [View logs]($RUN_URL)"
-
-      - name: Comment deployment failed
-        if: failure() && steps.pr.outputs.number
-        env:
-          PR_NUMBER: ${{ steps.pr.outputs.number }}
-        run: |
-          gh pr comment "$PR_NUMBER" --edit-last --create-if-none --body "**Preview deployment**
-
-          ❌ Deployment failed!
-
-          - **Latest commit:** $HEAD_SHA
-          - **Workflow run:** [View logs]($RUN_URL)"
+          case "$RESULT" in
+            success) state=success description="Deployment complete" url=$PREVIEW_URL ;;
+            cancelled) state=error description="Deployment cancelled" url=$RUN_URL ;;
+            *) state=failure description="Deployment failed" url=$RUN_URL ;;
+          esac
+          gh api "repos/$GH_REPO/statuses/$HEAD_SHA" --silent \
+            -f context=Preview -f state="$state" \
+            -f description="$description" -f target_url="$url"
