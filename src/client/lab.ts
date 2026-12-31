@@ -1,0 +1,81 @@
+/** For comparing looks: `?lab` shows a bar to change them with. Not for the real site. */
+const LOOKS = {
+  list: ["now", "1", "2", "3"],
+  moon: ["now", "1", "2", "3"],
+  why: ["now", "1", "2"],
+};
+type Name = keyof typeof LOOKS;
+const NAMES: Record<Name, string> = {
+  list: "歌单",
+  moon: "月亮",
+  why: "Why",
+};
+const root = document.documentElement;
+const asked = new URLSearchParams(location.search);
+
+/** Which look is shown; 0 is how the site is now. */
+export const chosen = (name: Name) => Number(root.dataset[name] ?? 0);
+
+function choose(name: Name, look: number) {
+  if (look) root.dataset[name] = String(look);
+  else delete root.dataset[name];
+  sessionStorage.setItem(`lab-${name}`, String(look));
+}
+
+if (asked.has("lab")) sessionStorage.setItem("lab", "on");
+const on = sessionStorage.getItem("lab") === "on";
+if (on)
+  for (const name of Object.keys(LOOKS) as Name[])
+    choose(
+      name,
+      Number(asked.get(name) ?? sessionStorage.getItem(`lab-${name}`) ?? 0),
+    );
+
+export function lab() {
+  if (!on) return;
+  const sheet = new CSSStyleSheet();
+  document.adoptedStyleSheets = [sheet];
+  if (asked.has("bare")) {
+    // Pictures are taken without the bar, and nothing has to be read aloud.
+    for (const el of document.querySelectorAll("[data-layer]"))
+      el.setAttribute("aria-hidden", "true");
+  } else {
+    const bar = document.createElement("div");
+    bar.className = "lab";
+    for (const [name, looks] of Object.entries(LOOKS) as [Name, string[]][]) {
+      const group = document.createElement("span");
+      group.append(NAMES[name]);
+      for (const [n, look] of looks.entries()) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = look === "now" ? "现在" : look;
+        button.setAttribute("aria-pressed", String(chosen(name) === n));
+        button.addEventListener("click", () => {
+          choose(name, n);
+          location.reload();
+        });
+        group.append(button);
+      }
+      bar.append(group);
+    }
+    document.body.append(bar);
+  }
+  if (!asked.has("edit")) return;
+  const field = document.createElement("textarea");
+  field.className = "lab-edit";
+  field.setAttribute("aria-label", "Lab CSS");
+  field.addEventListener("input", () => {
+    // `@ 1200` scrolls there, `@#id` to an element; the rest is CSS.
+    const [, place] = field.value.match(/^@(\S+)/) ?? [];
+    sheet.replaceSync(field.value.replace(/^@\S+/, ""));
+    if (!place) return;
+    const el = /^\d+$/.test(place) ? null : document.querySelector(place);
+    scrollTo(
+      0,
+      el
+        ? el.getBoundingClientRect().top + scrollY - innerHeight * 0.2
+        : Number(place),
+    );
+  });
+  document.body.append(field);
+}

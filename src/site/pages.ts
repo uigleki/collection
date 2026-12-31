@@ -33,7 +33,7 @@ function label(t: Track, colored = false) {
   const color = own
     ? ` style="--own:light-dark(${own.light},${own.dark})"`
     : "";
-  return `<span class="artist"${lang(t.artistLang)}>${esc(t.artist)}</span> - <span class="title"${color}${lang(t.lang)}>${esc(t.title)}</span>`;
+  return `<span class="artist"${lang(t.artistLang)}>${esc(t.artist)}</span><span class="dash"> - </span><span class="title"${color}${lang(t.lang)}>${esc(t.title)}</span>`;
 }
 const textOf = (text: RichText) => text.map((span) => span.text).join("");
 
@@ -79,22 +79,41 @@ function workPage({ work }: Entry, n: number, asset: Asset): string {
 }
 
 /** The essay, word for word. */
-function essay(): string {
+function essay(asset: Asset): string {
   const { meta, data } = why;
+  /** What is said in a line or two stands large, and is only broken between two sentences where it can be. */
+  const isSaid = (text: RichText) => textOf(text).length < 80;
+  const said = (text: RichText) =>
+    `<p class="said">${textOf(text)
+      .split(/(?<=[.?!]) /)
+      .map((one) => `<span>${esc(one)}</span>`)
+      .join(" ")}</p>`;
   const p = (text: RichText) => `<p>${rich(text)}</p>`;
-  return `<main id="main" class="text">${backLink()}${controls()}<article><header><h1 tabindex="-1">${esc(meta.title)}</h1><p class="epigraph">${esc(meta.description)}</p></header><section>${each(data.opening, p)}</section>${each(
+  const line = (text: RichText) => (isSaid(text) ? said(text) : p(text));
+  const [first = [], ...opening] = data.opening;
+  const last = data.closing.at(-1) ?? [];
+  const these = each(
+    works,
+    ({ work }) =>
+      `<li><a href="${workPath(work.slug)}" ${named(esc(work.title))}${lang(work.lang)}><span class="box" style="--accent:${work.accent}"><span class="cover">${art(work, asset)}</span></span></a></li>`,
+  );
+  return `<main id="main" class="text essay">${backLink()}${controls()}<article><header data-light="all"><h1 tabindex="-1">${esc(meta.title)}</h1><p class="epigraph">${esc(meta.description)}</p></header><section class="opening" data-light="all">${line(first)}${each(opening, line)}<ul class="these">${these}</ul></section>${each(
     data.sections,
     (s) =>
-      `<section><h2>${esc(s.title)}</h2>${p(s.intro)}${each(
+      `<section class="part" data-light="why-${data.sections.indexOf(s) + 1}"><h2>${esc(s.title)}</h2><div class="body"><p class="intro">${rich(s.intro)}</p>${each(
         s.concepts,
-        (c) =>
-          `<h3>${esc(c.title)}</h3>${each(c.explanation, (e) =>
+        (c) => {
+          const pair = c.explanation.flatMap((e) =>
             "label" in e
-              ? `<p><b>${esc(e.label)}:</b> ${rich(e.text)}</p>`
-              : p(e),
-          )}`,
-      )}<p class="outro">${rich(s.outro)}</p></section>`,
-  )}<section class="closing">${each(data.closing, p)}</section><footer>${esc(meta.footer)}</footer></article></main>`;
+              ? `<p><b>${esc(e.label)}:</b> <span>${rich(e.text)}</span></p>`
+              : [],
+          );
+          return `<h3>${esc(c.title)}</h3>${each(c.explanation, (e) =>
+            "label" in e ? "" : p(e),
+          )}${pair.length ? `<div class="pair">${pair.join("")}</div>` : ""}`;
+        },
+      )}<div class="outro">${line(s.outro)}</div></div></section>`,
+  )}<section class="closing" data-light="why-3">${each(data.closing.slice(0, -1), line)}</section><section class="found" data-light="end">${line(last)}<footer>${esc(meta.footer)}</footer></section></article></main>`;
 }
 
 function credits(): string {
@@ -122,7 +141,7 @@ export function everyPage(asset: Asset): Page[] {
   });
   return [
     real("/", siteTitle, home(asset)),
-    real("/why", titled(why.meta.title), essay()),
+    real("/why", titled(why.meta.title), essay(asset)),
     ...works.map((entry, n) =>
       real(
         workPath(entry.work.slug),

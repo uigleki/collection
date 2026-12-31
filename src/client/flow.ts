@@ -112,6 +112,7 @@ export interface Order {
     up?: boolean;
     calm?: boolean;
     slow?: boolean;
+    pace?: number;
   };
   /** Between two pictures, as far as the finger has gone. */
   mix?: { from: number; to: number; part: number };
@@ -354,14 +355,14 @@ export function start(
     quiet = 0;
     if (to && (to.n !== want.a || want.part > 0 || to.at)) {
       if (to.at) fresh = true;
-      else push = to.slow ? 0.35 : 1;
+      else push = to.pace ? 0.12 : to.slow ? 0.35 : 1;
       since = 0;
       Object.assign(want, {
         a: to.n,
         part: 0,
         side: to.up ? -1 : 1,
         calm: to.calm ? 1 : 0,
-        pace: to.slow ? 2.4 : 3.2,
+        pace: to.pace ?? (to.slow ? 2.4 : 3.2),
       });
     }
     if (mix) {

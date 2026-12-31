@@ -12,7 +12,7 @@ import { everyPage } from "./pages.ts";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (path: string) => readFileSync(join(ROOT, path));
-const STYLES = ["base", "ground", "home", "work", "text"];
+const STYLES = ["base", "ground", "home", "work", "text", "lab"];
 
 /** The color of the page itself in each theme, for the browser's own bars. */
 function paper(css: string) {
@@ -50,7 +50,7 @@ export async function site(script: string, live = "") {
   const dark = emit("lights-night.webp", lights.dark);
   const own = STYLES.map((name) => read(`src/styles/${name}.css`)).join("");
   const night = `--sheet:url("${dark}")`;
-  const css = `${faces.css}${own}:root{--sheet:url("${light}");--seas:url("${asset("moon.webp")}")}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){${night}}}:root[data-theme=dark]{${night}}`;
+  const css = `${faces.css}${own}:root{--sheet:url("${light}");--seas:url("${asset("moon.webp")}");--soft:url("${asset("moon-soft.webp")}")}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){${night}}}:root[data-theme=dark]{${night}}`;
   const style = transform({
     filename: "site.css",
     minify: true,

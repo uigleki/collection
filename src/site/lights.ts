@@ -168,6 +168,31 @@ const hour = (dark: boolean): Light =>
       : [0.9 + 0.045 * low, -0.004 + 0.018 * low, -0.022 + 0.034 * low];
   });
 
+/** A sky from top to bottom, in the colors it goes through. */
+const sky = (...stops: [at: number, hex: string][]): Light =>
+  paint((_, y) => {
+    const n = Math.max(
+      1,
+      stops.findIndex(([at]) => at >= y),
+    );
+    const [from, to] = [stops[n - 1], stops[n]];
+    if (!from || !to) throw new Error("lights: a sky needs its ends");
+    const part = (y - from[0]) / (to[0] - from[0]);
+    return mix([
+      [fromHex(from[1]), 1 - part],
+      [fromHex(to[1]), part],
+    ]);
+  });
+/** One mood out of a few hues, for a page and not for a work. */
+const mood = (hues: [number, number, number, number], { middle, spread, color }: Tone): Light => {
+  const own = spots.map(({ l }, n): Color =>
+    polar(middle + (l - 0.575) * 7 * spread, color, hues[n] ?? 0),
+  );
+  return Array.from({ length: SIDE * SIDE }, (_, i) =>
+    mix(own.map((c, n) => [c, (spots[n]?.places[i] ?? 0) ** 1.4 + 1e-6])),
+  );
+};
+
 const tone = (middle: number, spread: number, color: number): Tone => ({
   middle,
   spread,
@@ -212,6 +237,62 @@ export async function sheets() {
         ),
     },
     { key: "end", draw: (theme) => hour(theme === "dark") },
+    {
+      key: "end-2",
+      draw: (theme) =>
+        theme === "dark"
+          ? hour(true)
+          : sky(
+              [0, "#b4c8e6"],
+              [0.4, "#ccd3e8"],
+              [0.7, "#e8dae2"],
+              [1, "#f8dfd2"],
+            ),
+    },
+    {
+      key: "end-3",
+      draw: (theme) =>
+        theme === "dark"
+          ? hour(true)
+          : sky(
+              [0, "#c0cce8"],
+              [0.35, "#d8d5e8"],
+              [0.65, "#f0d9d9"],
+              [1, "#fbe1c6"],
+            ),
+    },
+    {
+      key: "music",
+      draw: (theme) =>
+        mood(
+          [4.55, 5.2, 4.2, 0.2],
+          theme === "dark" ? tone(0.25, 0.022, 0.034) : tone(0.92, 0.014, 0.024),
+        ),
+    },
+    {
+      key: "why-1",
+      draw: (theme) =>
+        mood(
+          [1.2, 0.75, 1.45, 0.3],
+          theme === "dark" ? tone(0.29, 0.024, 0.034) : tone(0.93, 0.014, 0.03),
+        ),
+    },
+    {
+      key: "why-2",
+      draw: (theme) =>
+        mood(
+          [4.45, 4.7, 4.3, 5],
+          theme === "dark" ? tone(0.19, 0.016, 0.02) : tone(0.82, 0.02, 0.022),
+        ),
+    },
+    {
+      key: "why-3",
+      draw: (theme) =>
+        mood(
+          [4.6, 5.4, 0.4, 1.1],
+          theme === "dark" ? tone(0.27, 0.024, 0.03) : tone(0.94, 0.014, 0.026),
+        ),
+    },
     ...tracks.map((track, n) => ({
       key: songId(n),
       draw: (theme: Theme) =>

@@ -1,10 +1,11 @@
+import { chosen } from "./lab.ts";
 import type { Way } from "./travel.ts";
 
 /**
  * A line of text goes from one place to another, letter for letter. Where it has one row in the overview and more in the list, every row goes its own way.
  * Returns what flies, standing in the list, over `to`, whose own text is to be hidden meanwhile.
  */
-function letters(from: HTMLElement, to: HTMLElement) {
+function letters(from: HTMLElement, to: HTMLElement, line = to) {
   /** Every character with its place, in the order of reading. */
   const places = (el: HTMLElement) => {
     const range = document.createRange();
@@ -24,7 +25,10 @@ function letters(from: HTMLElement, to: HTMLElement) {
   };
   const there = places(from);
   const here = places(to);
-  const base = to.getBoundingClientRect();
+  const base = line.getBoundingClientRect();
+  const high = (el: HTMLElement) =>
+    Number.parseFloat(getComputedStyle(el).fontSize);
+  const size = high(from) / high(to);
   const rows: (typeof here)[] = [];
   for (const one of here) {
     const row = rows.at(-1);
@@ -47,7 +51,7 @@ function letters(from: HTMLElement, to: HTMLElement) {
     el.setAttribute("aria-hidden", "true");
     // A row that begins inside a span does not take that span along by itself.
     const wrap = first.node.parentElement;
-    if (wrap !== to && wrap === last.node.parentElement && wrap) {
+    if (wrap !== line && wrap === last.node.parentElement && wrap) {
       const copy = wrap.cloneNode() as HTMLElement;
       copy.append(range.cloneContents());
       el.append(copy);
@@ -55,13 +59,21 @@ function letters(from: HTMLElement, to: HTMLElement) {
     const y = Math.min(...row.map(({ box }) => box.top)) - base.top;
     el.style.left = `${first.box.left - base.left}px`;
     el.style.top = `${y}px`;
-    to.append(el);
+    line.append(el);
+    if (line !== to) {
+      // It stands where its letters are, whatever the height of its line.
+      const own = places(el)[0]?.box;
+      if (own) {
+        el.style.left = `${2 * first.box.left - base.left - own.left}px`;
+        el.style.top = `${y + first.box.top - own.top}px`;
+      }
+    }
     return [
       {
         el,
         x: start.box.left - first.box.left,
         y: start.box.top - first.box.top,
-        size: 1,
+        size,
       },
     ];
   });
@@ -73,7 +85,13 @@ export function songFlyers(
   line: HTMLElement,
   far: number,
 ): Pick<Way, "flyers" | "turned" | "done"> {
-  const all = letters(link, line);
+  const all = chosen("list")
+    ? [".artist", ".title"].flatMap((part) => {
+        const from = link.querySelector<HTMLElement>(part);
+        const to = line.querySelector<HTMLElement>(part);
+        return from && to ? letters(from, to, line) : [];
+      })
+    : letters(link, line);
   line.style.visibility = "hidden";
   // It may have the keyboard's focus, which nothing hidden can keep.
   link.style.opacity = "0";

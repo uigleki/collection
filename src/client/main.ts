@@ -1,7 +1,9 @@
 import { arrived, controls } from "./controls.ts";
+import { follow } from "./essay.ts";
 import { ground } from "./ground.ts";
 import { type Home, meet } from "./home.ts";
 import { idle } from "./idle.ts";
+import { lab } from "./lab.ts";
 import { start } from "./pages.ts";
 import { currentLayer, lessMotion, reduced } from "./screen.ts";
 
@@ -9,6 +11,7 @@ let home: Home | null = null;
 const workOf = (layer: HTMLElement | null) =>
   layer?.querySelector<HTMLElement>("[data-work]")?.dataset.work;
 
+lab();
 start({
   attached(layer) {
     if (!home && layer.querySelector("[data-home]")) home = meet(layer);
@@ -19,7 +22,7 @@ start({
   arrived(layer) {
     arrived(layer);
     if (home?.layer === layer) home.start();
-    else ground.to(workOf(layer));
+    else if (!follow(layer)) ground.to(workOf(layer));
   },
   leaving(layer) {
     if (home?.layer === layer) home.stop();

@@ -256,6 +256,18 @@ export function meet(layer: HTMLElement): Home {
     remember();
     wake();
   };
+  let reads: HTMLElement | undefined;
+  /** The song the reader is at. */
+  const read = () => {
+    const eye = view.y + view.height * 0.42;
+    const now = rows.findLast(
+      ({ el, y }) => el.parentElement === songs && y <= eye,
+    )?.el;
+    if (now === reads) return;
+    reads?.removeAttribute("data-read");
+    now?.setAttribute("data-read", "");
+    reads = now;
+  };
   const run = (now: number) => {
     frame = 0;
     if (!active) return;
@@ -269,6 +281,7 @@ export function meet(layer: HTMLElement): Home {
     }
     if (!view.rushing) ground.to(ground.look());
     remember();
+    read();
     if (view.speed !== 0 || travel.busy) frame = requestAnimationFrame(run);
   };
   const wake = () => {

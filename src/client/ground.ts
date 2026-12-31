@@ -4,6 +4,7 @@
  * It flows where the device can draw that (flow.ts). Where it cannot, before it does, and for a reader who wants no motion, the same lights stand still and fade over each other (lights.ts).
  */
 import type { Order } from "./flow.ts";
+import { chosen } from "./lab.ts";
 import { Lights } from "./lights.ts";
 import { isDark, night, paused, reduced, topOf, view } from "./screen.ts";
 
@@ -31,6 +32,7 @@ class Ground {
   #timer = 0;
   #flows = false;
   #resting = false;
+  #essay = false;
   /** The light it was last sent to. */
   #sent = "";
   #tell: ((order: Order, given?: Transferable[]) => void) | null = null;
@@ -107,8 +109,9 @@ class Ground {
         n: this.#keys.indexOf(key),
         at,
         up: view.up,
-        calm: key === "end",
+        calm: key.startsWith("end"),
         slow: isSong(key) || key === "all",
+        ...(this.#essay && { pace: 0.32 }),
       },
     });
   }
@@ -155,7 +158,10 @@ class Ground {
   }
 
   /** To this light. `fresh`: it was never anything else. */
-  to(key = "all", fresh = false) {
+  to(wanted = "all", fresh = false, essay = false) {
+    this.#essay = essay;
+    const moon = chosen("moon");
+    const key = wanted === "end" && moon > 1 ? `end-${moon}` : wanted;
     if (!this.#keys.includes(key)) return;
     this.#next = key;
     const wait = this.#since + HOLD - performance.now();
@@ -168,7 +174,10 @@ class Ground {
     }
     if (key !== this.#here) this.#since = performance.now();
     this.#here = key;
-    document.documentElement.toggleAttribute("data-end", key === "end");
+    document.documentElement.toggleAttribute(
+      "data-end",
+      key.startsWith("end"),
+    );
     if (!this.#flows) this.#lights.to(key, fresh);
     this.#send(fresh);
   }
@@ -200,7 +209,13 @@ class Ground {
       (a, b) => (a && far(a) <= far(b) ? a : b),
       undefined,
     );
-    return best?.key ?? "all";
+    const key = best?.key ?? "all";
+    const list = chosen("list");
+    if (!list || !isSong(key)) return key;
+    if (list !== 2) return "music";
+    // While the reader scrolls it stays as it is, and takes a song's color once they stop.
+    if (Math.abs(view.speed) < height * 0.12) return key;
+    return isSong(this.#next) ? this.#next : "music";
   }
 }
 export const ground = new Ground();
