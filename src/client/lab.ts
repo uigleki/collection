@@ -10,6 +10,8 @@ const NAMES: Record<Name, string> = {
   moon: "月亮",
   why: "Why",
 };
+/** What Ray has chosen already. */
+const CHOSEN: Partial<Record<Name, number>> = { moon: 2 };
 const root = document.documentElement;
 const asked = new URLSearchParams(location.search);
 
@@ -29,7 +31,12 @@ if (on)
   for (const name of Object.keys(LOOKS) as Name[])
     choose(
       name,
-      Number(asked.get(name) ?? sessionStorage.getItem(`lab-${name}`) ?? 0),
+      Number(
+        asked.get(name) ??
+          sessionStorage.getItem(`lab-${name}`) ??
+          CHOSEN[name] ??
+          0,
+      ),
     );
 
 /** `&phones=list` (or moon, or why): every look of one thing on phones next to each other, all scrolled to `&at`. */

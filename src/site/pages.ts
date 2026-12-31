@@ -79,7 +79,7 @@ function workPage({ work }: Entry, n: number, asset: Asset): string {
 }
 
 /** The essay, word for word. */
-function essay(asset: Asset): string {
+function essay(): string {
   const { meta, data } = why;
   /** What is said in a line or two stands large, and is only broken between two sentences where it can be. */
   const isSaid = (text: RichText) => textOf(text).length < 80;
@@ -92,12 +92,7 @@ function essay(asset: Asset): string {
   const line = (text: RichText) => (isSaid(text) ? said(text) : p(text));
   const [first = [], ...opening] = data.opening;
   const last = data.closing.at(-1) ?? [];
-  const these = each(
-    works,
-    ({ work }) =>
-      `<li><a href="${workPath(work.slug)}" ${named(esc(work.title))}${lang(work.lang)}><span class="box" style="--accent:${work.accent}"><span class="cover">${art(work, asset)}</span></span></a></li>`,
-  );
-  return `<main id="main" class="text essay">${backLink()}${controls()}<article><header data-light="all"><h1 tabindex="-1">${esc(meta.title)}</h1><p class="epigraph">${esc(meta.description)}</p></header><section class="opening" data-light="all">${line(first)}${each(opening, line)}<ul class="these">${these}</ul></section>${each(
+  return `<main id="main" class="text essay">${backLink()}${controls()}<article><header data-light="all"><h1 tabindex="-1">${esc(meta.title)}</h1><p class="epigraph">${esc(meta.description)}</p></header><section class="opening" data-light="all">${line(first)}${each(opening, line)}</section>${each(
     data.sections,
     (s) =>
       `<section class="part" data-light="why-${data.sections.indexOf(s) + 1}"><h2>${esc(s.title)}</h2><div class="body"><p class="intro">${rich(s.intro)}</p>${each(
@@ -141,7 +136,7 @@ export function everyPage(asset: Asset): Page[] {
   });
   return [
     real("/", siteTitle, home(asset)),
-    real("/why", titled(why.meta.title), essay(asset)),
+    real("/why", titled(why.meta.title), essay()),
     ...works.map((entry, n) =>
       real(
         workPath(entry.work.slug),

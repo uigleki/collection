@@ -254,9 +254,6 @@
 /* ---- the essay ------------------------------------------------------------------ */
 /* As it is now. */
 :root:not([data-why]) .essay {
-  .these {
-    display: none;
-  }
   .opening .said:first-child {
     font-weight: 500;
   }
@@ -267,94 +264,60 @@
     margin-top: 2.25rem;
   }
 }
-.these {
-  /* What the list has, as small as the covers are here. */
-  --scale: 0.2;
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 0.5rem;
-}
-.these a {
-  display: block;
-}
-.these .box {
-  --round: calc(var(--corner) * 0.32);
-  border-radius: var(--round);
-  box-shadow: 0 0.35rem 0.8rem -0.15rem rgb(0 0 0 / 0.36);
-  transition: scale 0.2s var(--ease);
-}
-.these a[data-pressed] .box {
-  scale: 0.95;
-}
+/* One column at every width: it is read from the first word to the last. */
 [data-why] .essay {
   article {
-    max-width: none;
-    margin: 0;
-    padding: 6.5rem var(--left) 0;
+    padding-bottom: 0;
   }
   header + section {
     margin-top: 4.5rem;
   }
-  .epigraph {
-    font-size: 1.15rem;
-  }
+  /* What is said in a line or two is the largest thing between two headings. */
   .said {
-    font-size: clamp(1.75rem, 7.6vw, 3.1rem);
+    font-size: clamp(1.7rem, 7vw, 2.2rem);
     font-weight: 300;
-    line-height: 1.16;
-    letter-spacing: -0.025em;
+    line-height: 1.2;
+    letter-spacing: -0.022em;
     text-wrap: balance;
   }
   .said span {
     display: inline-block;
   }
   .said + p {
-    margin-top: 2rem;
+    margin-top: 1.75rem;
   }
   p + .said {
-    margin-top: 4rem;
-  }
-  .these {
-    margin-top: 2.25rem;
+    margin-top: 3.25rem;
   }
   .part {
-    margin-top: 8.5rem;
+    margin-top: 8rem;
   }
   h2 {
-    margin: 0;
-    font-size: clamp(1.9rem, 7.6vw, 2.5rem);
+    margin-top: 0;
   }
   .intro {
-    margin-top: 1.25rem;
-    font-size: 1.25rem;
+    font-size: 1.2em;
     font-weight: 300;
     line-height: 1.5;
   }
   h3 {
     margin: 3.25rem 0 0.6rem;
-    font-size: 1.35rem;
-    font-weight: 400;
-    letter-spacing: -0.01em;
+    font-size: 1.3rem;
   }
-  /* What is false steps back, and what is true stands beside it. */
+  /* What is false steps back, and what is true has a line beside it. */
   .pair {
     display: grid;
-    gap: 1.5rem;
-    margin-top: 1.5rem;
+    gap: 1.6rem;
+    margin-top: 1.6rem;
   }
   .pair p {
     margin: 0;
-  }
-  .pair b {
-    display: block;
-    margin-bottom: 0.3rem;
-    font-size: 0.95rem;
   }
   .pair p:first-child {
     color: var(--quiet);
   }
   .pair p + p {
-    padding-left: 1.1rem;
+    padding-left: 1.25rem;
     border-left: 2px solid currentColor;
   }
   .outro {
@@ -364,69 +327,30 @@
     margin-top: 9rem;
   }
   .closing .said + p {
-    margin-top: 4rem;
+    margin-top: 3.25rem;
   }
   .found {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    min-height: 100svh;
-    margin-top: 2rem;
-    padding-bottom: max(4.5rem, 9svh);
+    margin-top: 7rem;
+    padding-bottom: max(7rem, 14svh);
   }
   .found footer {
     margin-top: 1.4rem;
   }
 }
 @media (width >= 48rem) {
-  .these {
-    grid-template-columns: repeat(14, 1fr);
-    gap: 0.75rem;
+  [data-why] .essay article {
+    padding-top: 13svh;
+    font-size: 1.12rem;
   }
-  [data-why] .essay {
-    article {
-      padding: 13svh var(--left) 0;
-      font-size: 1.12rem;
-    }
-    h1 {
-      font-size: clamp(4rem, 7vw, 6.5rem);
-    }
-    /* The covers' column of the list holds the headings here, and the words stand where they stand there. */
-    :is(.opening, .closing) > p:not(.said) {
-      max-width: 38rem;
-      margin-left: calc(var(--cover) + var(--between));
-    }
-    .part {
-      display: grid;
-      grid-template-columns: var(--cover) minmax(0, 1fr);
-      column-gap: var(--between);
-      margin-top: 11rem;
-    }
-    .part h2 {
-      position: sticky;
-      top: 16svh;
-      align-self: start;
-      font-size: clamp(1.7rem, 2.6vw, 2.3rem);
-    }
-    .body {
-      max-width: 44rem;
-    }
-    .body > p,
-    .outro p:not(.said) {
-      max-width: 38rem;
-    }
-    .intro {
-      margin-top: 0;
-      font-size: 1.45rem;
-    }
-    .pair {
-      grid-template-columns: 1fr 1fr;
-      gap: 2.5rem;
-    }
-    .closing {
-      margin-top: 13rem;
-    }
-  }
+}
+/* 2: the last line has the dawn to itself. */
+[data-why="2"] .essay .found {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100svh;
+  margin-top: 2rem;
+  padding-bottom: max(4.5rem, 9svh);
 }
 /* 2: two lines come in, once. */
 @media (prefers-reduced-motion: no-preference) {
@@ -446,34 +370,8 @@
   transition-duration: 2.5s;
 }
 
-/* ---- the colophon, on the same lines as the essay --------------------------------- */
-[data-why] .colophon {
-  .sources :lang(ja) {
-    text-autospace: no-autospace;
-    text-wrap: balance;
-  }
-}
-@media (width >= 48rem) {
-  [data-why] .colophon {
-    article {
-      max-width: none;
-      margin: 0;
-      padding-inline: var(--left);
-    }
-    section {
-      display: grid;
-      grid-template-columns: var(--cover) minmax(0, 38rem);
-      column-gap: var(--between);
-      margin-top: 4.5rem;
-    }
-    h2 {
-      grid-row: 1 / span 9;
-      margin: 0;
-      font-size: 1.6rem;
-      line-height: 1.2;
-    }
-    section > :not(h2) {
-      grid-column: 2;
-    }
-  }
+/* ---- the colophon ----------------------------------------------------------------- */
+[data-why] .colophon .sources :lang(ja) {
+  text-autospace: no-autospace;
+  text-wrap: balance;
 }
