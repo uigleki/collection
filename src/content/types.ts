@@ -71,12 +71,6 @@ export interface Track extends Titled {
   artistLang?: TitleLang;
 }
 
-/** song-colors.json: by "artist - title", the color a song's cover art is known by, and what scripts/song-colors.ts makes of it for each theme. Null where the cover has no color. */
-export type SongColors = Record<
-  string,
-  { seed: string; light: string; dark: string } | null
->;
-
 /** A run of the essay's text, and whether the essay sets it in bold. */
 export interface Span {
   text: string;

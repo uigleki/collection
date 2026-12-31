@@ -18,7 +18,7 @@ import {
 } from "./color.ts";
 import { coverOf } from "./covers.ts";
 import { leading, type Patch, patches, SIDE } from "./palette.ts";
-import { colorsOf, songId, tracks, works } from "./shelf.ts";
+import { works } from "./shelf.ts";
 
 /** Pictures in a row of the sheet. */
 export const COLUMNS = 8;
@@ -78,8 +78,8 @@ function amber(h: number, l: number) {
   return h - (h - 1.18) * 0.85 * dark * Math.min(1, (to - h) / 0.5);
 }
 
-/** A cover's light. Covers differ far more in lightness and in color than grounds may, so both are brought to one measure. `accent` is its work's own color; a light without one, a song's, keeps its hue even where that looks green in the dark. */
-function toned(of: readonly Patch[], tone: Tone, accent?: Color): Light {
+/** A cover's light. Covers differ far more in lightness and in color than grounds may, so both are brought to one measure. `accent` is its work's own color. */
+function toned(of: readonly Patch[], tone: Tone, accent: Color): Light {
   const mean = (f: (c: Color) => number) =>
     of.reduce((p, { color, share }) => p + f(color) * share, 0) /
     of.reduce((p, { share }) => p + share, 0);
@@ -90,7 +90,6 @@ function toned(of: readonly Patch[], tone: Tone, accent?: Color): Light {
   const hues = leading(of);
   // A cover in black and white borrows a little of its work's own color.
   const lack = clamp(1 - (mean(chroma) * depth) / tone.color, 0, 1);
-  const turned = accent ? amber : (h: number) => h;
   const own = of.map(({ color }): Color => {
     const l =
       tone.middle +
@@ -110,11 +109,11 @@ function toned(of: readonly Patch[], tone: Tone, accent?: Color): Light {
     const least = 0.4 * tone.color;
     const plain =
       c < least && hues[0] !== undefined
-        ? polar(l, least, turned(hues[0], l))
-        : polar(l, c, turned(h, l));
-    if (!accent || lack < 0.15) return plain;
+        ? polar(l, least, amber(hues[0], l))
+        : polar(l, c, amber(h, l));
+    if (lack < 0.15) return plain;
     const lent = tone.color * lack * (l < tone.middle ? 0.45 : 0.3);
-    const with_ = polar(l, lent, turned(hue(accent), l));
+    const with_ = polar(l, lent, amber(hue(accent), l));
     return [l, plain[1] + with_[1], plain[2] + with_[2]];
   });
   return Array.from({ length: SIDE * SIDE }, (_, i) =>
@@ -155,6 +154,18 @@ function together(all: readonly Patch[][], tone: Tone): Light {
   });
 }
 
+/** All the songs stand on one light, blue and violet with a little rose: there are many of them, and they follow each other quickly. */
+const MUSIC = [4.55, 5.2, 4.2, 0.2];
+const calm = ({ middle, spread, color }: Tone): Light => {
+  const own = spots.map(
+    ({ l }, n): Color =>
+      polar(middle + (l - 0.575) * 7 * spread, color, MUSIC[n] ?? 0),
+  );
+  return Array.from({ length: SIDE * SIDE }, (_, i) =>
+    mix(own.map((c, n) => [c, (spots[n]?.places[i] ?? 0) ** 1.4 + 1e-6])),
+  );
+};
+
 /** The hour before the sun, from top to bottom: at night hardly a color, by day a blue deep enough for a pale moon to show, and rose near the ground. */
 const NIGHT: Light = paint((x, y) => {
   const low = y ** 1.6;
@@ -190,12 +201,12 @@ const TONES = {
   light: {
     work: tone(0.85, 0.042, 0.06),
     all: tone(0.94, 0.012, 0.02),
-    song: tone(0.92, 0.02, 0.042),
+    music: tone(0.92, 0.014, 0.024),
   },
   dark: {
     work: tone(0.32, 0.05, 0.058),
     all: tone(0.23, 0.022, 0.022),
-    song: tone(0.29, 0.04, 0.052),
+    music: tone(0.25, 0.022, 0.034),
   },
 };
 
@@ -224,16 +235,8 @@ export async function sheets() {
           TONES[theme].all,
         ),
     },
+    { key: "music", draw: (theme) => calm(TONES[theme].music) },
     { key: "end", draw: (theme) => (theme === "dark" ? NIGHT : DAY) },
-    ...tracks.map((track, n) => ({
-      key: songId(n),
-      draw: (theme: Theme) =>
-        toned(
-          // Without a color of its own a song gets a grey light.
-          single(fromHex(colorsOf(track)?.[theme] ?? "#808080")),
-          TONES[theme].song,
-        ),
-    })),
   ];
   const rows = Math.ceil(pictures.length / COLUMNS);
   const draw = (theme: Theme) =>

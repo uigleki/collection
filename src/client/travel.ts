@@ -25,8 +25,6 @@ export interface Way {
   flyers: Flyer[];
   /** The one the reader goes to. */
   row: HTMLElement | null;
-  /** It has set out for the list (1) or the overview (0), or turned round to it. */
-  turned?(goal: 0 | 1): void;
   /** Puts everything back that was only there for the flight. */
   done?(): void;
 }
@@ -114,7 +112,6 @@ export class Travel {
     const way = this.#way;
     if (!way) return;
     this.#goal = goal;
-    way.turned?.(goal);
     const { up, down, flyers } = way;
     const shift = this.#shift;
     const at = goal ? down : up;

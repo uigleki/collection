@@ -3,7 +3,7 @@ import type { ReviewPoint, RichText, Track } from "../content/types.ts";
 import { contentLicense, siteTitle, workPath } from "./address.ts";
 import { art, cover, coverOf } from "./covers.ts";
 import { each, esc, lang, phrases, rich } from "./html.ts";
-import { colorsOf, type Entry, songId, tracks, why, works } from "./shelf.ts";
+import { type Entry, songId, tracks, why, works } from "./shelf.ts";
 
 export interface Page {
   path: string;
@@ -27,14 +27,10 @@ const upButton = `<button type="button" class="round up" ${named("Back to the st
 const controls = (moves = "the background") =>
   `<div class="controls"><button type="button" class="round" data-motion ${named(`Pause ${moves}`)}>${icon('<path class="pause" d="M9 6.5v11M15 6.5v11"/><path class="play" d="M9 6.5v11l8.5-5.5z"/>')}</button><button type="button" class="round" data-theme-toggle ${named("Switch between light and dark")}>${icon('<circle cx="12" cy="12" r="7.2"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/>')}</button></div>`;
 
-/** Said the same way in the overview and in the list: it is the same line that goes from one to the other. In the list the title has its song's own color. */
-function label(t: Track, colored = false) {
-  const own = colored && colorsOf(t);
-  const color = own
-    ? ` style="--own:light-dark(${own.light},${own.dark})"`
-    : "";
-  return `<span class="artist"${lang(t.artistLang)}>${esc(t.artist)}</span> - <span class="title"${color}${lang(t.lang)}>${esc(t.title)}</span>`;
-}
+const artist = (t: Track) =>
+  `<span class="artist"${lang(t.artistLang)}>${esc(t.artist)}</span>`;
+const title = (t: Track) =>
+  `<span class="title"${lang(t.lang)}>${esc(t.title)}</span>`;
 const textOf = (text: RichText) => text.map((span) => span.text).join("");
 
 function home(asset: Asset): string {
@@ -54,12 +50,12 @@ function home(asset: Asset): string {
     const own = songs.filter(
       (_, n) => Math.floor((n * ROWS) / tracks.length) === r,
     );
-    return `<ul>${each(own, ({ track, id }) => `<li><a href="#${id}">${label(track)}</a></li>`)}</ul>`;
+    return `<ul>${each(own, ({ track, id }) => `<li><a href="#${id}">${artist(track)} - ${title(track)}</a></li>`)}</ul>`;
   }).join("");
   const music = each(
     songs,
     ({ track, id }) =>
-      `<li id="${id}" tabindex="-1"><p class="song">${label(track, true)}</p><em>${esc(track.subtitle)}</em></li>`,
+      `<li id="${id}" tabindex="-1"><p class="song">${title(track)} ${artist(track)}</p><em>${esc(track.subtitle)}</em></li>`,
   );
   return `<main id="main" class="home" data-home><div data-camera><div class="overview">${controls("the background and the rows of songs")}<header class="first"><h1 tabindex="-1">${siteTitle}</h1><p>${esc(textOf(why.data.opening[0] ?? []))}</p></header><nav aria-label="Everything here"><ul class="covers">${covers}</ul><div class="titles">${rows}</div></nav></div><div class="list"><ol class="works">${list}</ol><section class="music" aria-label="Music"><h2>Music</h2><ol class="songs">${music}</ol></section><section class="end"><p>${esc(why.meta.description)}</p><nav aria-label="About"><a class="link" href="/why">${esc(why.meta.title)}</a><a class="link" href="/credits">Colophon</a></nav></section></div></div>${upButton}</main>`;
 }
