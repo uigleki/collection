@@ -8,34 +8,50 @@ import { Trail } from "./throw.ts";
 /** How fast a throw fades: a scroll view on iOS loses this share of its speed, e^-2 a second. */
 const FADE = 2;
 const FASTEST = 2800;
+/** No throw carries it further than this, its own pace on the way included. */
+const FAR = FASTEST / FADE + 100;
+
+/** How often something so long has to stand in its track. Wherever it is, it must be able to go once round, or as far as a throw, without either end coming into sight. */
+export const timesFor = (length: number, width: number) =>
+  1 + Math.ceil((width + Math.max(length, FAR)) / length);
 
 export class Drift {
   readonly #track: HTMLElement;
   readonly #pace: number;
+  /** Its content once, all of the track, and where on the screen the track begins. */
   #length = 0;
+  #whole = 0;
+  #start = 0;
   #paused = false;
   #resting = false;
   #animation: Animation | null = null;
   /** Where it is and how fast, `t` seconds into what it does now. */
   #at: (t: number) => [x: number, v: number] = () => [0, 0];
 
-  /** `track` holds its content three times over. `pace` is in px/s, below 0 to the left. */
+  /** `track` holds its content several times over. `pace` is in px/s, below 0 to the left. */
   constructor(track: HTMLElement, pace: number) {
     this.#track = track;
     this.#pace = pace;
   }
-  measure() {
+  measure(length: number, times: number, start: number) {
     const [x] = this.now();
-    this.#length = this.#track.scrollWidth / 3;
-    this.#stop(x);
+    this.#length = length;
+    this.#whole = length * times;
+    this.#start = start;
+    this.place(x);
   }
   now(): [x: number, v: number] {
     return this.#at(Number(this.#animation?.currentTime ?? 0) / 1000);
   }
-  /** The same picture, moved by whole lengths so that there is as much of it on either side. */
-  #middle(x: number, from: number) {
+  /** The same picture, moved by whole lengths where it has to be, so that the track fills the screen from here until it has gone `way`. */
+  #fit(x: number, way = 0) {
     const l = this.#length || 1;
-    return from + ((((x - from) % l) + l) % l);
+    const most = -this.#start;
+    const least = innerWidth - this.#whole - this.#start;
+    const [low, high] = [Math.min(x, x + way), Math.max(x, x + way)];
+    if (high > most) return x - Math.ceil((high - most) / l) * l;
+    if (low < least) return x + Math.ceil((least - low) / l) * l;
+    return x;
   }
   #stop(x: number) {
     this.#animation?.cancel();
@@ -44,7 +60,7 @@ export class Drift {
     this.#track.style.transform = `translate3d(${x}px, 0, 0)`;
   }
   place(x: number) {
-    this.#stop(this.#middle(x, -1.5 * this.#length));
+    this.#stop(this.#fit(x));
   }
   /** Goes on from here at speed `v`, and fades to `goal`. */
   coast(
@@ -53,17 +69,18 @@ export class Drift {
     // It takes its time to stand, as the ground does.
     fade = this.#resting ? 1 : FADE,
   ) {
-    const [now] = this.now();
-    const x0 = this.#middle(now, -1.5 * this.#length);
     const over = Math.max(-FASTEST, Math.min(FASTEST, v)) - goal;
-    const at = (t: number): [number, number] => {
-      const e = Math.exp(-fade * t);
-      return [x0 + goal * t + (over / fade) * (1 - e), goal + over * e];
-    };
     const seconds = Math.max(
       0.2,
       Math.log(Math.max(2, Math.abs(over)) / 0.5) / fade,
     );
+    const gone = (t: number) =>
+      goal * t + (over / fade) * (1 - Math.exp(-fade * t));
+    const x0 = this.#fit(this.now()[0], gone(seconds));
+    const at = (t: number): [number, number] => [
+      x0 + gone(t),
+      goal + over * Math.exp(-fade * t),
+    ];
     const frames = Math.ceil(seconds * 40);
     this.#stop(x0);
     this.#at = at;
@@ -78,15 +95,15 @@ export class Drift {
   /** Its own pace, for ever. */
   #keep(x: number, pace: number) {
     if (!pace) return this.place(x);
-    const from = this.#middle(x, pace < 0 ? -this.#length : -2 * this.#length);
+    const round = Math.sign(pace) * this.#length;
+    const from = this.#fit(x, round);
     this.#stop(from);
-    const to = from + Math.sign(pace) * this.#length;
     const seconds = this.#length / Math.abs(pace);
     this.#at = (t) => [from + pace * (t % seconds), pace];
     this.#animation = this.#track.animate(
       [
         { transform: `translate3d(${from}px, 0, 0)` },
-        { transform: `translate3d(${to}px, 0, 0)` },
+        { transform: `translate3d(${from + round}px, 0, 0)` },
       ],
       { duration: seconds * 1000, iterations: Number.POSITIVE_INFINITY },
     );

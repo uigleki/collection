@@ -93,7 +93,7 @@
   display: flex;
   width: max-content;
   /* At first every row begins where everything else on the page does. */
-  translate: calc(var(--left) - 1.1rem);
+  margin-left: calc(var(--left) - 1.1rem);
   touch-action: pan-y pinch-zoom;
   user-select: none;
 }
@@ -142,6 +142,7 @@
   .titles ul,
   .titles li {
     display: inline;
+    margin: 0;
   }
   .titles a {
     display: inline-block;
