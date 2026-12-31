@@ -486,6 +486,62 @@ test.describe("under a finger", () => {
     await expect(page).toHaveURL("/");
   });
 
+  test("pulled down, it goes home to where the reader left the list", async ({
+    page,
+  }) => {
+    const work = row(page, "bakemonogatari");
+    await backLink(page).click();
+    await atRest(page);
+    await page.evaluate(() => scrollBy(0, 90));
+    await settled(page);
+    const y = await scrolled(page);
+    await work.click();
+    await expect(heading(page, "化物語")).toBeFocused();
+    await atRest(page);
+    await drag(page, down(200, 215, 240, 290, 350, 420, 500), COVER);
+    await expect(work).toBeFocused();
+    await atRest(page);
+    await settled(page);
+    expect(Math.abs((await scrolled(page)) - y)).toBeLessThan(2);
+  });
+
+  test("behind a pulled work the list is there, also around one the reader went on to", async ({
+    page,
+  }) => {
+    for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+    await expect(heading(page, /^打ち上げ花火/)).toBeFocused();
+    await atRest(page);
+    await page.evaluate(() => {
+      const seen = new Set<string>();
+      Object.assign(window, { seen });
+      const look = () => {
+        for (const li of document.querySelectorAll(
+          "[data-out] .works li[data-seen]",
+        ))
+          seen.add(li.id);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await drag(page, down(200, 215, 225, 235, 236, 236), COVER);
+    await atRest(page);
+    expect(
+      await page.evaluate(() => [
+        ...(window as unknown as { seen: Set<string> }).seen,
+      ]),
+    ).toContain("girls-last-tour");
+  });
+
+  test("caught on its way to the next work, it is not pulled down", async ({
+    page,
+  }) => {
+    await drag(page, across(350, 320, 270, 200, 130, 60), "[data-slide]");
+    await drag(page, down(200, 215, 240, 290, 350, 420, 500), "[data-slide]");
+    await expect(heading(page, "偽物語")).toBeFocused();
+    await atRest(page);
+    await expect(page).toHaveURL(/nisemonogatari$/);
+  });
+
   test("pulled down and then aside, it is only pulled", async ({ page }) => {
     await drag(
       page,

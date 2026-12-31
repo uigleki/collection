@@ -94,7 +94,7 @@ export function meet(layer: HTMLElement): Home {
     const cover = row.querySelector<HTMLElement>("[data-mover]");
     const y = topOf(cover ?? row);
     const high = cover?.offsetHeight ?? row.offsetHeight;
-    const end = document.documentElement.scrollHeight - innerHeight;
+    const end = layer.offsetHeight - innerHeight;
     const room = cover ? 3.2 : 2.6;
     return Math.max(0, Math.min(end, y - (innerHeight - high) / room));
   };
