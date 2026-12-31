@@ -57,7 +57,7 @@ export function meet(layer: HTMLElement): Home {
 
   /** A row of the list. */
   const rowOf = (id: string) => list.querySelector<HTMLElement>(`[id="${id}"]`);
-  /** The one that can be seen: a title stands three times in its row. */
+  /** The one that can be seen: a title stands several times in its row. */
   const linkTo = (row: HTMLElement) =>
     [
       ...overview.querySelectorAll<HTMLAnchorElement>(`a[href="#${row.id}"]`),
