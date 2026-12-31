@@ -3,7 +3,7 @@
  *
  * It flows where the device can draw that (flow.ts). Where it cannot, before it does, and for a reader who wants no motion, the same lights stand still and fade over each other (lights.ts).
  */
-import type { Order } from "./flow.ts";
+import type { Order, Pace } from "./flow.ts";
 import { Lights } from "./lights.ts";
 import { isDark, night, paused, reduced, topOf, view } from "./screen.ts";
 
@@ -89,7 +89,7 @@ class Ground {
     this.#root.querySelector("canvas")?.remove();
     this.#lights.to(this.#here, true);
   }
-  #send(at = false) {
+  #send(at = false, pace?: Pace) {
     const key = this.#here;
     // Every order wakes it, also one that changes nothing.
     if (!at && key === this.#sent) return;
@@ -100,7 +100,7 @@ class Ground {
         at,
         up: view.up,
         calm: key === "end",
-        slow: key === "all",
+        pace: pace ?? (key === "all" ? "slow" : "usual"),
       },
     });
   }
@@ -150,9 +150,21 @@ class Ground {
   to(key = "all", fresh = false) {
     if (!this.#keys.includes(key)) return;
     this.#here = key;
-    document.documentElement.toggleAttribute("data-end", key === "end");
+    this.moon(key === "end");
+    delete this.#root.dataset.slow;
     if (!this.#flows) this.#lights.to(key, fresh);
     this.#send(fresh);
+  }
+  /** To this light under somebody who reads: so slowly that they notice it only afterwards. */
+  follow(key = "all") {
+    if (!this.#keys.includes(key)) return;
+    this.#here = key;
+    this.#root.dataset.slow = "";
+    if (!this.#flows) this.#lights.to(key);
+    this.#send(false, "reading");
+  }
+  moon(on: boolean) {
+    document.documentElement.toggleAttribute("data-moon", on);
   }
   /** Between two works, as far as the finger has gone. */
   mix(from: string, to: string, part: number) {

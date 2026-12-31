@@ -22,6 +22,14 @@ The site should meet the three criteria the collection applies to works (docs/wh
 - The page ends on one line and a full moon that stands still.
   By day it is pale, and where its seas are the sky shows through, so it belongs to the sky it stands in.
 
+## The essay
+
+- It is read from the first word to the last, so it is one column at every width.
+  What it says in a line or two stands large, the trick steps back, and the truth has a line beside it.
+- The ground follows what it speaks of: warm for what is true, grey and cold for the shortcuts, and at the end the same dawn and the same moon as on the home page.
+  It changes over several seconds, so the reader notices it only afterwards.
+- The last line has the sky to itself, and the moon is out only once the text before it has left its place.
+
 ## The ground
 
 - The page stands on the light of whatever the visitor looks at: a work's cover, all the covers at once in the overview, one calm light for all the songs, the hour before sunrise at the end.

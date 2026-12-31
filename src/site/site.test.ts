@@ -111,6 +111,17 @@ describe("what the pages say", () => {
       expect(plain).toContain(esc(text.map((run) => run.text).join("")));
   });
 
+  it("reads each part of the essay on a light of its own", () => {
+    const html = own(page("why.html"));
+    const all = (name: string) =>
+      [...html.matchAll(new RegExp(`data-${name}="([^"]+)"`, "g"))].map(
+        ([, light]) => light,
+      );
+    const parts = all("ground");
+    expect(new Set(parts).size).toBe(why.data.sections.length + 2);
+    expect(all("light")).toEqual(expect.arrayContaining(parts));
+  });
+
   it("shows every song, in the overview and in the list", () => {
     const html = own(page("index.html")).replace(/<[^>]+>/g, "");
     for (const track of tracks) {

@@ -103,6 +103,15 @@ void main() {
   color = vec4(s + (grain - 0.5) / 160.0, 1);
 }`;
 
+/** How soon another light is there, and how much it stirs the one before. */
+const PACES = {
+  usual: { pace: 3.2, push: 1 },
+  slow: { pace: 2.4, push: 0.35 },
+  /** Over several seconds: somebody is reading on it. */
+  reading: { pace: 0.32, push: 0.12 },
+};
+export type Pace = keyof typeof PACES;
+
 /** What it can be told. */
 export interface Order {
   /** A picture of the sheet; at once, or taking its time. */
@@ -111,7 +120,7 @@ export interface Order {
     at?: boolean;
     up?: boolean;
     calm?: boolean;
-    slow?: boolean;
+    pace: Pace;
   };
   /** Between two pictures, as far as the finger has gone. */
   mix?: { from: number; to: number; part: number };
@@ -353,15 +362,16 @@ export function start(
     const { to, mix, size: next, sheet: image } = order;
     quiet = 0;
     if (to && (to.n !== want.a || want.part > 0 || to.at)) {
+      const own = PACES[to.pace];
       if (to.at) fresh = true;
-      else push = to.slow ? 0.35 : 1;
+      else push = own.push;
       since = 0;
       Object.assign(want, {
         a: to.n,
         part: 0,
         side: to.up ? -1 : 1,
         calm: to.calm ? 1 : 0,
-        pace: to.slow ? 2.4 : 3.2,
+        pace: own.pace,
       });
     }
     if (mix) {

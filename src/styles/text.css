@@ -45,30 +45,11 @@
   letter-spacing: -0.022em;
   text-wrap: balance;
 }
-.text h3 {
-  margin: 2.5rem 0 0.5rem;
-  font-size: 1.2rem;
-  font-weight: 500;
-  line-height: 1.35;
-}
 .text p + p {
   margin-top: 1rem;
 }
-.text :is(b, strong) {
-  font-weight: 500;
-}
 .text header + section {
   margin-top: 2.75rem;
-}
-.text .outro {
-  margin-top: 2.25rem;
-}
-.text section + .closing {
-  margin-top: 4.75rem;
-}
-.text footer {
-  margin-top: 3.5rem;
-  color: var(--quiet);
 }
 .sources {
   margin-top: 1.75rem;
@@ -82,9 +63,103 @@
   line-height: 1.4;
   border-top: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
 }
+.sources [lang="ja"] {
+  /* As in a work's title (work.css): 7年 is one word. */
+  text-autospace: no-autospace;
+  text-wrap: balance;
+}
 @media (width >= 48rem) {
   .text article {
     padding: 13svh 1.5rem 9rem;
     font-size: 1.12rem;
+  }
+}
+
+/* The essay is read from the first word to the last, so it is one column at every width. */
+.essay :is(b, strong) {
+  font-weight: 500;
+}
+.essay header + section {
+  margin-top: 4.5rem;
+}
+/* What is false steps back, and what is true has a line beside it. */
+.pair {
+  margin-top: 1.6rem;
+  color: var(--quiet);
+}
+.pair p + p {
+  margin-top: 1.6rem;
+  padding-left: 1.25rem;
+  border-left: 2px solid currentColor;
+  color: var(--ink);
+}
+/* What is said in a line or two is the largest thing between two headings. */
+.said {
+  font-size: clamp(1.7rem, 7vw, 2.2rem);
+  font-weight: 300;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.said span {
+  display: inline-block;
+}
+.essay .said + p {
+  margin-top: 1.75rem;
+}
+.essay p + .said {
+  margin-top: 3.25rem;
+}
+.part {
+  margin-top: 8rem;
+}
+.part h2 {
+  margin-top: 0;
+}
+.intro {
+  font-size: 1.2em;
+  font-weight: 300;
+  line-height: 1.5;
+}
+.part h3 {
+  margin: 3.25rem 0 0.6rem;
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.outro {
+  margin-top: 4.5rem;
+}
+.closing {
+  margin-top: 9rem;
+}
+.closing .said + p {
+  margin-top: 3.25rem;
+}
+/* The last line has the sky to itself, also when a phone's bars are gone: only then has the text before it left the moon's place. */
+.found {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100lvh;
+  margin-top: 2rem;
+  padding-bottom: max(4.5rem, 9svh);
+}
+.found footer {
+  margin-top: 1.4rem;
+  color: var(--quiet);
+}
+.essay article {
+  padding-bottom: 0;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-line="here"] {
+    transition:
+      opacity 0.9s var(--ease),
+      transform 0.9s var(--ease);
+  }
+  [data-line="waits"] {
+    opacity: 0;
+    transform: translateY(14px);
   }
 }

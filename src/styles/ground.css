@@ -34,6 +34,9 @@
   opacity: 0;
   transition: opacity 0.6s cubic-bezier(0.3, 0, 0.3, 1);
 }
+#ground[data-slow] i {
+  transition-duration: 2.5s;
+}
 #ground:has(canvas[data-shown]) i {
   visibility: hidden;
   transition: visibility 0s 0.7s;
@@ -63,7 +66,7 @@
   background: light-dark(#fffaf0, #f6f0e0);
   mask: var(--moon) center / 100% 100%;
 }
-[data-end] .moon {
+[data-moon] .moon {
   opacity: 1;
   transition: opacity 1.6s 0.25s;
 }
