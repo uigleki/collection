@@ -179,7 +179,6 @@ const ESSAY = [
     dark: tone(0.27, 0.024, 0.03),
   },
 ];
-/** The name of the light of one part of the essay. */
 export const essayLight = (part: number) => `essay-${part + 1}`;
 /** A light that is no cover's, out of a few hues. */
 const mood = (

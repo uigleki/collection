@@ -11,14 +11,14 @@ let essay: HTMLElement | null = null;
 let parts: HTMLElement[] = [];
 let lines: HTMLElement[] = [];
 
-function look() {
+function look(way: "to" | "follow") {
   if (!essay || currentLayer() !== essay) return;
   view.look(performance.now());
   const above = (part: HTMLElement, line: number) =>
     part.getBoundingClientRect().top <= innerHeight * line;
   const part = parts.findLast((one) => above(one, EYE));
   const light = part?.dataset.ground;
-  ground.follow(light);
+  ground[way](light);
   ground.moon(light === "end" && !!part && above(part, CLEAR));
   lines = lines.filter((line) => {
     const waits = line.getBoundingClientRect().bottom > innerHeight;
@@ -26,17 +26,19 @@ function look() {
     return waits;
   });
 }
-addEventListener("scroll", look, { passive: true });
+for (const change of ["scroll", "resize"])
+  addEventListener(change, () => look("follow"), { passive: true });
 
-/** The page has become the current one. It may not be the essay. */
+/** The page has become the current one. False if it is not the essay. */
 export function openEssay(layer: HTMLElement) {
   essay = layer.querySelector(".essay") && layer;
-  if (!essay) return;
+  if (!essay) return false;
   parts = [...essay.querySelectorAll<HTMLElement>("[data-ground]")];
   if (!reduced())
     lines = [...essay.querySelectorAll<HTMLElement>("[data-line]")].filter(
       (line) => line.dataset.line !== "here",
     );
   for (const line of lines) line.dataset.line = "waits";
-  look();
+  look("to");
+  return true;
 }

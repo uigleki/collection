@@ -20,10 +20,7 @@ start({
   arrived(layer) {
     arrived(layer);
     if (home?.layer === layer) home.start();
-    else {
-      ground.to(workOf(layer));
-      openEssay(layer);
-    }
+    else if (!openEssay(layer)) ground.to(workOf(layer));
   },
   leaving(layer) {
     if (home?.layer === layer) home.stop();

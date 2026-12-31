@@ -80,7 +80,7 @@ function workPage({ work }: Entry, n: number, asset: Asset): string {
   return `<main id="main" class="work" data-work="${work.slug}"><div data-body>${backLink(work.slug)}${controls()}</div><div data-slide class="sheet" data-with><div class="stand" data-sticky><i class="shade" data-body></i>${cover(work, asset, `Cover art of ${work.title}`)}</div><div class="place"><div class="words" data-words><h1 tabindex="-1"${lang(work.lang)}>${phrases(work)}</h1><p class="line">${esc(work.subtitle)}</p></div></div><article data-body><div class="review enter">${points(work.review)}${less ? `<aside><h2>${esc(less.heading)}</h2>${points(less.points)}</aside>` : ""}</div><nav class="steps enter" style="--i:1" aria-label="Other works">${step(works[n - 1], -1)}${step(works[n + 1], 1)}</nav></article></div></main>`;
 }
 
-/** What is said in a line or two stands large, and there each sentence keeps to its own line where it can. */
+/** What is said in a line or two stands large, also where the text has it in bold, and there each sentence keeps to its own line where it can. */
 const SHORT = 80;
 function passage(text: RichText, more = "") {
   const plain = textOf(text);
@@ -110,7 +110,7 @@ function essay(): string {
     )
     .join(
       "",
-    )}<section class="closing">${paragraphs(data.closing.slice(0, -1), comes)}</section><section class="found" data-ground="end">${paragraphs(data.closing.slice(-1), comes)}<footer>${esc(meta.footer)}</footer></section></article></main>`;
+    )}<section class="closing" data-ground="${essayLight(data.sections.length)}">${paragraphs(data.closing.slice(0, -1), comes)}</section><section class="found" data-ground="end">${paragraphs(data.closing.slice(-1), comes)}<footer>${esc(meta.footer)}</footer></section></article></main>`;
 }
 
 function credits(): string {

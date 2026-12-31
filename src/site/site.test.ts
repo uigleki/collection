@@ -118,7 +118,7 @@ describe("what the pages say", () => {
         ([, light]) => light,
       );
     const parts = all("ground");
-    expect(new Set(parts).size).toBe(why.data.sections.length + 1);
+    expect(new Set(parts).size).toBe(why.data.sections.length + 2);
     expect(all("light")).toEqual(expect.arrayContaining(parts));
   });
 

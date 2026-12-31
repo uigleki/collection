@@ -136,12 +136,12 @@
 .closing .said + p {
   margin-top: 3.25rem;
 }
-/* The last line has the sky to itself. */
+/* The last line has the sky to itself, also when a phone's bars are gone: only then has the text before it left the moon's place. */
 .found {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  min-height: 100svh;
+  min-height: 100lvh;
   margin-top: 2rem;
   padding-bottom: max(4.5rem, 9svh);
 }
