@@ -283,8 +283,7 @@ const drifting = (page: Page) =>
   expect
     .poll(() =>
       page.evaluate(
-        () =>
-          document.querySelector(".titles ul")?.getAnimations().length ?? 0,
+        () => document.querySelector(".titles ul")?.getAnimations().length ?? 0,
       ),
     )
     .toBe(1);
