@@ -50,7 +50,7 @@ export async function site(script: string, live = "") {
   const dark = emit("lights-night.webp", lights.dark);
   const own = STYLES.map((name) => read(`src/styles/${name}.css`)).join("");
   const night = `--sheet:url("${dark}")`;
-  const css = `${faces.css}${own}:root{--sheet:url("${light}");--seas:url("${asset("moon.webp")}")}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){${night}}}:root[data-theme=dark]{${night}}`;
+  const css = `${faces.css}${own}:root{--sheet:url("${light}");--moon:url("${asset("moon.webp")}")}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){${night}}}:root[data-theme=dark]{${night}}`;
   const style = transform({
     filename: "site.css",
     minify: true,

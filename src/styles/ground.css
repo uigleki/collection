@@ -43,28 +43,25 @@
 }
 /* It does not move with the page, however far the reader goes. */
 .moon {
-  --moon: light-dark(#fffefb, #fbf6e8);
-  --sea: light-dark(rgb(126 140 178 / 0.62), rgb(78 80 104 / 0.66));
   position: absolute;
   top: 17svh;
   right: 12vw;
   width: min(34vw, 30svh);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--moon);
-  box-shadow: 0 0 9rem 1rem
-    light-dark(rgb(255 255 255 / 0.75), rgb(236 228 200 / 0.16));
+  box-shadow: 0 0 7rem 0.6rem
+    light-dark(rgb(255 255 255 / 0.42), rgb(236 228 200 / 0.14));
   opacity: 0;
   transition: opacity 0.5s;
 }
-/* The picture has only the dark parts, and only how dark they are. */
+/* The picture has only what is lit of it: in its seas the sky shows through, as by day. */
 .moon::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: var(--sea);
-  mask: var(--seas) center / 100% 100%;
+  background: light-dark(#fffaf0, #f6f0e0);
+  mask: var(--moon) center / 100% 100%;
 }
 [data-end] .moon {
   opacity: 1;
