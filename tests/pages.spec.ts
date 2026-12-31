@@ -505,6 +505,33 @@ test.describe("under a finger", () => {
     expect(Math.abs((await scrolled(page)) - y)).toBeLessThan(2);
   });
 
+  test("behind a pulled work the list is there, also around one the reader went on to", async ({
+    page,
+  }) => {
+    for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+    await expect(heading(page, /^打ち上げ花火/)).toBeFocused();
+    await atRest(page);
+    await page.evaluate(() => {
+      const seen = new Set<string>();
+      Object.assign(window, { seen });
+      const look = () => {
+        for (const li of document.querySelectorAll(
+          "[data-out] .works li[data-seen]",
+        ))
+          seen.add(li.id);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await drag(page, down(200, 215, 225, 235, 236, 236), COVER);
+    await atRest(page);
+    expect(
+      await page.evaluate(() => [
+        ...(window as unknown as { seen: Set<string> }).seen,
+      ]),
+    ).toContain("girls-last-tour");
+  });
+
   test("caught on its way to the next work, it is not pulled down", async ({
     page,
   }) => {
