@@ -3,7 +3,6 @@
  *
  * Only while the finger moves does a script place it. Let go, its whole way back to its own pace is known at once (a speed that fades like a scroll view's), so the compositor runs it.
  */
-import { reduced } from "./screen.ts";
 import { Trail } from "./throw.ts";
 
 /** How fast a throw fades: a scroll view on iOS loses this share of its speed, e^-2 a second. */
@@ -16,10 +15,9 @@ export class Drift {
   #length = 0;
   #paused = false;
   #resting = false;
-  #x = 0;
   #animation: Animation | null = null;
   /** Where it is and how fast, `t` seconds into what it does now. */
-  #at: (t: number) => [x: number, v: number] = () => [this.#x, 0];
+  #at: (t: number) => [x: number, v: number] = () => [0, 0];
 
   /** `track` holds its content three times over. `pace` is in px/s, below 0 to the left. */
   constructor(track: HTMLElement, pace: number) {
@@ -42,7 +40,6 @@ export class Drift {
   #stop(x: number) {
     this.#animation?.cancel();
     this.#animation = null;
-    this.#x = x;
     this.#at = () => [x, 0];
     this.#track.style.transform = `translate3d(${x}px, 0, 0)`;
   }
@@ -53,11 +50,11 @@ export class Drift {
   coast(
     v = this.now()[1],
     goal = this.#paused || this.#resting ? 0 : this.#pace,
-    fade = FADE,
+    // It takes its time to stand, as the ground does.
+    fade = this.#resting ? 1 : FADE,
   ) {
     const [now] = this.now();
     const x0 = this.#middle(now, -1.5 * this.#length);
-    if (reduced()) return this.#stop(x0);
     const over = Math.max(-FASTEST, Math.min(FASTEST, v)) - goal;
     const at = (t: number): [number, number] => {
       const e = Math.exp(-fade * t);
@@ -107,7 +104,7 @@ export class Drift {
     this.place(this.now()[0]);
   }
   hold() {
-    this.coast(this.now()[1], 0, 12);
+    this.coast(undefined, 0, 12);
   }
 }
 

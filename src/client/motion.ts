@@ -20,7 +20,7 @@ export const DOWN = spring(0.36);
 export const ACROSS = spring(0.44);
 
 /** One value's offset from its target after `t` seconds, and its velocity. */
-export function offsetAt(
+function offsetAt(
   { stiffness: k, damping: c }: Spring,
   x0: number,
   v0: number,
@@ -53,7 +53,7 @@ export interface Value {
   rest: number;
 }
 export interface Part {
-  el: Element;
+  el: HTMLElement;
   /** How it looks while the values are this far from their targets. */
   look(left: number[]): Keyframe;
 }
@@ -68,7 +68,7 @@ export class Motion {
   constructor(
     values: readonly Value[],
     parts: readonly Part[],
-    done?: () => void,
+    done: () => void,
   ) {
     this.#values = values;
     const frames = [values.map(({ left }) => left)];
@@ -92,7 +92,7 @@ export class Motion {
     if (first)
       first.onfinish = () => {
         this.stop();
-        done?.();
+        done();
       };
   }
   #at(t: number) {

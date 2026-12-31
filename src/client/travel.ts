@@ -18,25 +18,25 @@ interface Flyer {
   y: number;
   size: number;
 }
-interface Way {
+export interface Way {
   /** Where the page is scrolled to at either end. */
   up: number;
   down: number;
   flyers: Flyer[];
-  /** All that stands in the list, one below the other. */
-  blocks: HTMLElement[];
   /** The one the reader goes to. */
   row: HTMLElement | null;
   /** It has set out for the list (1) or the overview (0), or turned round to it. */
-  turned(goal: 0 | 1): void;
+  turned?(goal: 0 | 1): void;
   /** Puts everything back that was only there for the flight. */
-  done(): void;
+  done?(): void;
 }
 
 export class Travel {
   readonly #overview: HTMLElement;
   readonly #list: HTMLElement;
   readonly #titles: HTMLElement;
+  /** All that stands in the list, one below the other. */
+  readonly #blocks: HTMLElement[];
   #way: Way | null = null;
   #motion: Motion | null = null;
   /** 1 for the list. */
@@ -50,6 +50,11 @@ export class Travel {
     this.#titles = titles;
     this.#overview = overview;
     this.#list = list;
+    this.#blocks = [
+      ...list.querySelectorAll<HTMLElement>(
+        ".works > li, .music h2, .songs > li",
+      ),
+    ];
   }
   get busy() {
     return this.#motion !== null;
@@ -84,17 +89,19 @@ export class Travel {
   stop() {
     this.#motion?.stop();
     this.#motion = null;
-    this.#way?.done();
+    this.#way?.done?.();
     for (const { style } of this.#cut) style.visibility = style.clipPath = "";
     this.#cut = [];
     this.#way = null;
   }
   /** The overview ends where the screen begins that the reader is going to. What comes before that in the list is left out on the way. */
-  #join({ down, blocks, row }: Way, far: boolean) {
+  #join({ down, row }: Way, far: boolean) {
     const above = down - scrollY;
     this.#around = [];
-    for (const el of blocks) {
-      const { top, bottom } = el.getBoundingClientRect();
+    // All are measured before any is changed, or the browser would lay the page out again for each.
+    const places = this.#blocks.map((el) => el.getBoundingClientRect());
+    for (const [n, el] of this.#blocks.entries()) {
+      const { top, bottom } = places[n] as DOMRect;
       if (top > above + innerHeight) break;
       if (bottom > above && el !== row) this.#around.push(el);
       if (!far || top >= above) continue;
@@ -107,7 +114,7 @@ export class Travel {
     const way = this.#way;
     if (!way) return;
     this.#goal = goal;
-    way.turned(goal);
+    way.turned?.(goal);
     const { up, down, flyers } = way;
     const shift = this.#shift;
     const at = goal ? down : up;
@@ -158,9 +165,6 @@ export class Travel {
         }),
       ),
     ];
-    this.#motion = new Motion(values, parts, () => {
-      this.#motion = null;
-      this.stop();
-    });
+    this.#motion = new Motion(values, parts, () => this.stop());
   }
 }

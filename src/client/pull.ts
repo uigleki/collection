@@ -14,7 +14,7 @@ import {
 } from "./flight.ts";
 import { Motion, type Part } from "./motion.ts";
 import { currentLayer, reduced } from "./screen.ts";
-import { project, Trail, throwSpring } from "./throw.ts";
+import { project, Trail, throwSpring, zoomed } from "./throw.ts";
 
 interface Host {
   /** The work that is shown, if one is. */
@@ -58,44 +58,33 @@ export function createPull({ slug, under, away, busy, back }: Host) {
     const along = ([x = 0, y = 0]: number[]) => ({
       transform: `translate3d(${x}px, ${y}px, 0)`,
     });
-    return [
-      { el: cover, look: along },
-      ...(words ? [{ el: words, look: along }] : []),
-      ...bodies.map((el) => ({
-        el,
-        look: ([, y = 0]: number[]) => ({ opacity: wordsAt(far(y)) }),
-      })),
-      ...(home
-        ? [
-            {
-              el: home,
-              look: ([, y = 0]: number[]) => ({ opacity: homeAt(far(y)) }),
-            },
-          ]
-        : []),
-      ...(camera
-        ? [
-            {
-              el: camera.el,
-              look: ([x = 0, y = 0]: number[]) => ({
-                transform: camera.look(base.left + x, base.top + y, base.width),
-              }),
-            },
-          ]
-        : []),
-    ];
+    const all: Part[] = [{ el: cover, look: along }];
+    if (words) all.push({ el: words, look: along });
+    for (const el of bodies)
+      all.push({ el, look: ([, y = 0]) => ({ opacity: wordsAt(far(y)) }) });
+    if (home)
+      all.push({
+        el: home,
+        look: ([, y = 0]) => ({ opacity: homeAt(far(y)) }),
+      });
+    if (camera)
+      all.push({
+        el: camera.el,
+        look: ([x = 0, y = 0]) => ({
+          transform: camera.look(base.left + x, base.top + y, base.width),
+        }),
+      });
+    return all;
   }
   function show() {
     if (!pull) return;
     for (const { el, look } of parts(pull))
-      Object.assign((el as HTMLElement).style, look(pull.at));
+      Object.assign(el.style, look(pull.at));
   }
   function begin(): boolean {
     const layer = currentLayer();
     const of = slug();
-    const cover = layer?.querySelector<HTMLElement>(
-      "[data-slide] [data-cover]",
-    );
+    const cover = coverIn(layer, of);
     if (!layer || !cover || !of) return false;
     land(cover);
     const base = cover.getBoundingClientRect();
@@ -120,7 +109,7 @@ export function createPull({ slug, under, away, busy, back }: Host) {
     };
     // What a finger moves must not be painted again for every frame.
     for (const { el, look } of parts(pull))
-      (el as HTMLElement).style.willChange = Object.keys(look([0, 0])).join();
+      el.style.willChange = Object.keys(look([0, 0])).join();
     return true;
   }
   /** The page is no longer held; what it showed stays until the change that follows takes it over. */
@@ -186,7 +175,7 @@ export function createPull({ slug, under, away, busy, back }: Host) {
       finger = null;
       return;
     }
-    if (!slug() || (visualViewport?.scale ?? 1) > 1.01) return;
+    if (!slug() || zoomed()) return;
     finger = {
       id: e.pointerId,
       x: e.clientX,
