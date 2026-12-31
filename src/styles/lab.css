@@ -20,6 +20,10 @@
   align-items: center;
   gap: 0.1rem;
 }
+.lab a {
+  padding: 0.35rem 0.4rem;
+  text-decoration: underline;
+}
 .lab button {
   min-width: 1.9rem;
   height: 1.9rem;

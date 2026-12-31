@@ -50,6 +50,12 @@ function phones(name: Name) {
 
 export function lab() {
   if (!on) return;
+  if (asked.has("bare")) {
+    root.style.visibility = "hidden";
+    setTimeout(() => {
+      root.style.visibility = "";
+    }, 2500);
+  }
   const several = asked.get("phones");
   if (several) return phones(several as Name);
   const at = asked.get("at");
@@ -81,13 +87,27 @@ export function lab() {
         button.textContent = look === "now" ? "现在" : look;
         button.setAttribute("aria-pressed", String(chosen(name) === n));
         button.addEventListener("click", () => {
-          choose(name, n);
-          location.reload();
+          const to = new URLSearchParams(location.search);
+          to.set("lab", "");
+          to.set(name, String(n));
+          location.search = String(to);
         });
         group.append(button);
       }
       bar.append(group);
     }
+    const pages = document.createElement("span");
+    for (const [name, path] of [
+      ["首页", "/"],
+      ["Why", "/why"],
+      ["Colophon", "/credits"],
+    ] as const) {
+      const link = document.createElement("a");
+      link.href = path;
+      link.textContent = name;
+      pages.append(link);
+    }
+    bar.prepend(pages);
     document.body.append(bar);
   }
   if (!asked.has("edit")) return;
@@ -95,9 +115,17 @@ export function lab() {
   field.className = "lab-edit";
   field.setAttribute("aria-label", "Lab CSS");
   field.addEventListener("input", () => {
-    // `@ 1200` scrolls there, `@#id` to an element; the rest is CSS.
-    const [, place] = field.value.match(/^@(\S+)/) ?? [];
-    sheet.replaceSync(field.value.replace(/^@\S+/, ""));
+    // `!list=1&theme=dark` changes looks, `@1200` scrolls there, `@#id` to an element; the rest is CSS.
+    const text = field.value.replace(/^!(\S+)\s*/, (_, looks) => {
+      for (const [name, look] of new URLSearchParams(looks))
+        if (look === "0") delete root.dataset[name];
+        else root.dataset[name] = look;
+      dispatchEvent(new Event("lab"));
+      scrollBy(0, 1);
+      return "";
+    });
+    const [, place] = text.match(/^@(\S+)/) ?? [];
+    sheet.replaceSync(text.replace(/^@\S+/, ""));
     if (!place) return;
     const el = /^\d+$/.test(place) ? null : document.querySelector(place);
     scrollTo(
