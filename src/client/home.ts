@@ -103,7 +103,7 @@ export function meet(layer: HTMLElement): Home {
     row: HTMLElement,
     link: HTMLAnchorElement,
     far: number,
-  ): Pick<Way, "flyers" | "done"> | null => {
+  ): Pick<Way, "flyers" | "beside" | "done"> | null => {
     const cover = row.querySelector<HTMLElement>("[data-mover]");
     if (!cover) {
       const line = row.querySelector<HTMLElement>(".song");

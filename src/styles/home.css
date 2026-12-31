@@ -243,7 +243,6 @@
 .list[data-live] li:not([data-seen]) {
   opacity: 0;
 }
-/* The name first; what stands beside and under it is small and quiet. */
 .song {
   position: relative;
   display: flex;

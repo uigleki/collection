@@ -68,26 +68,25 @@ function letters(from: HTMLElement, to: HTMLElement, line: HTMLElement) {
   });
 }
 
-/** What flies of a song's line, between its link in the overview and its place in the list, which is `far` further down the screen. */
+/** A song's name flies between its link in the overview and its place in the list, which is `far` further down the screen. */
 export function songFlyers(
   link: HTMLElement,
   line: HTMLElement,
   far: number,
-): Pick<Way, "flyers" | "done"> {
-  const all = [".title", ".artist"].flatMap((part) => {
-    const from = link.querySelector<HTMLElement>(part);
-    const to = line.querySelector<HTMLElement>(part);
-    return from && to ? letters(from, to, line) : [];
-  });
-  line.style.visibility = "hidden";
-  // It may have the keyboard's focus, which nothing hidden can keep.
-  link.style.opacity = "0";
+): Pick<Way, "flyers" | "beside" | "done"> | null {
+  const from = link.querySelector<HTMLElement>(".title");
+  const to = line.querySelector<HTMLElement>(".title");
+  const artist = line.querySelector<HTMLElement>(".artist");
+  if (!from || !to || !artist) return null;
+  const all = letters(from, to, line);
+  from.style.visibility = to.style.visibility = "hidden";
   return {
     flyers: all.map((one) => ({ ...one, y: one.y + far })),
+    // The artist stands before the name in the overview and behind it in the list.
+    beside: [link, artist],
     done() {
       for (const { el } of all) el.remove();
-      line.style.visibility = "";
-      link.style.opacity = "";
+      from.style.visibility = to.style.visibility = "";
     },
   };
 }

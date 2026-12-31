@@ -1,5 +1,5 @@
 /**
- * What the ground is made of: for every work, every song, the opening and the end one small picture without any detail left, all of them on one sheet.
+ * What the ground is made of: for every work, the opening, all the songs together and the end one small picture without any detail left, all of them on one sheet.
  *
  * Each is brought to the same lightness here, so what is written on the page can be read on all of them, however the ground mixes them.
  */
