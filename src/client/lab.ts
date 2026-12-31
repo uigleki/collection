@@ -124,6 +124,21 @@ export function lab() {
       scrollBy(0, 1);
       return "";
     });
+    // `^3000 #song-14` presses a link to it and holds every animation that many milliseconds later.
+    const [, held, link] = text.match(/^\^(\d+) (\S+) /) ?? [];
+    if (held && link) {
+      const pressed = [
+        ...document.querySelectorAll<HTMLElement>(`a[href="${link}"]`),
+      ].find((el) => {
+        const { left, right } = el.getBoundingClientRect();
+        return left >= 0 && right <= innerWidth;
+      });
+      pressed?.click();
+      setTimeout(() => {
+        for (const animation of document.getAnimations()) animation.pause();
+      }, Number(held));
+      return;
+    }
     const [, place] = text.match(/^@(\S+)/) ?? [];
     sheet.replaceSync(text.replace(/^@\S+/, ""));
     if (!place) return;
