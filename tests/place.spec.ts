@@ -9,11 +9,10 @@ import {
   PHONE,
   ready,
   row,
+  scrolled,
   settled,
   test,
 } from "./helpers.ts";
-
-const scrolled = (page: Page) => page.evaluate(() => scrollY);
 
 /** The page with this title is there, scrolled to `y`, and the keyboard goes on from `focus`, or from the top. */
 async function isAt(
@@ -142,7 +141,7 @@ test.describe("between the overview and the list", () => {
       const y = await scrolled(page);
       expect(y).toBeGreaterThan(1000);
       await go(page);
-      await expect(page).toHaveURL(/:\d+\/$/);
+      await expect(page).toHaveURL("/");
       await isAt(page, COLLECTION, 0, link);
       await page.goForward();
       await expect(page).toHaveURL(/#edith-finch$/);

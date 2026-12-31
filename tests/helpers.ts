@@ -41,6 +41,16 @@ const underway = (page: Page) =>
 export const settled = (page: Page) =>
   expect.poll(() => underway(page)).toEqual([]);
 
+export const scrolled = (page: Page) => page.evaluate(() => scrollY);
+/** Ten steps, one a frame, as a reader goes on or turns back. */
+export const scroll = (page: Page, by: number) =>
+  page.evaluate(async (by) => {
+    for (let i = 0; i < 10; i++) {
+      scrollBy(0, by);
+      await new Promise(requestAnimationFrame);
+    }
+  }, by);
+
 /** Opens the home page with the first work in sight and everything standing still: Playwright only clicks what does not move. */
 export async function atTheList(page: Page) {
   await page.goto("/");

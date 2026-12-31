@@ -5,14 +5,19 @@
   --gap: 0.55rem;
   /* A cover here, by a cover in the list. */
   --small: 0.28;
-  --thumb: calc((86vw - 4 * var(--gap)) / 5);
+  /* So wide that a row of them goes from the one edge to the other. */
+  --fit: calc(
+    (100vw - 2 * var(--left) - (var(--across) - 1) * var(--gap)) /
+    var(--across)
+  );
+  --thumb: var(--fit);
 }
 @media (width >= 48rem) {
   :root {
     --across: 7;
     --gap: 1.1vw;
     --small: 0.42;
-    --thumb: min((100vw - 2 * var(--left) - 6 * var(--gap)) / 7, 14.5svh);
+    --thumb: min(var(--fit), 14.5svh);
     --step: calc(var(--cover) / var(--shape) + clamp(5rem, 12.5svh, 9rem));
   }
 }
@@ -56,6 +61,9 @@
   min-height: 0;
 }
 .covers {
+  /* What the list has, as small as the covers are here: so nothing about one changes on its way. */
+  --scale: var(--small);
+  --round: calc(var(--corner) * var(--small));
   display: grid;
   grid-template-columns: repeat(var(--across), var(--thumb));
   gap: var(--gap);
@@ -65,14 +73,10 @@
   display: block;
 }
 .covers .box,
-.covers .cover {
-  /* What the list has, as small as the covers are here: so nothing about one changes on its way. */
-  --round: calc(0.625rem * var(--small));
-}
-.covers .box {
+.mover .box {
   border-radius: var(--round);
-  box-shadow: 0 calc(1.1rem * var(--small)) calc(2.6rem * var(--small))
-    calc(-0.6rem * var(--small)) rgb(0 0 0 / 0.36);
+  box-shadow: 0 calc(1.1rem * var(--scale, 1)) calc(2.6rem * var(--scale, 1))
+    calc(-0.6rem * var(--scale, 1)) rgb(0 0 0 / 0.36);
   transition:
     scale 0.2s var(--ease),
     box-shadow 0.2s;
@@ -137,7 +141,6 @@
   }
   .titles ul,
   .titles li {
-    translate: none;
     display: inline;
   }
   .titles a {
@@ -185,13 +188,6 @@
   position: relative;
   display: block;
   width: var(--cover);
-}
-.mover .box {
-  border-radius: var(--round);
-  box-shadow: 0 1.1rem 2.6rem -0.6rem rgb(0 0 0 / 0.36);
-  transition:
-    scale 0.2s var(--ease),
-    box-shadow 0.2s;
 }
 /* What the pointer is on comes a little closer. */
 @media (hover: hover) {
@@ -344,9 +340,6 @@
     column-gap: var(--between);
     align-items: center;
     width: max-content;
-  }
-  .works .place {
-    width: 100%;
   }
 }
 /* A phone on its side. */

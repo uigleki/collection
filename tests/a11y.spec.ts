@@ -4,6 +4,7 @@ import {
   expect,
   heading,
   ready,
+  scrolled,
   settled,
   test,
 } from "./helpers.ts";
@@ -56,7 +57,7 @@ test("the keyboard reaches everything, and what it is on stands still", async ({
   await settled(page);
   await page.keyboard.press("Escape");
   await expect(title).toHaveAttribute("href", "#song-1");
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect.poll(() => scrolled(page)).toBe(0);
   await settled(page);
   const moves = () =>
     title.evaluate((el) => el.closest("ul")?.getAnimations().length);
@@ -70,6 +71,6 @@ test("the keyboard reaches everything, and what it is on stands still", async ({
   await settled(page);
   await page.keyboard.press("Enter");
   await page.keyboard.press("Escape");
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect.poll(() => scrolled(page)).toBe(0);
   await expect(title).toHaveAttribute("href", "#song-1");
 });

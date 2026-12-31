@@ -61,7 +61,7 @@ function home(asset: Asset): string {
     ({ track, id }) =>
       `<li id="${id}" tabindex="-1"><p class="song">${label(track, true)}</p><em>${esc(track.subtitle)}</em></li>`,
   );
-  return `<main id="main" class="home" data-home><div data-camera><div class="overview">${controls("the background and the rows of songs")}<header class="first"><h1 tabindex="-1">${siteTitle}</h1><p>${esc(textOf(why.data.opening[0] ?? []))}</p></header><nav aria-label="Everything here"><ul class="covers">${covers}</ul><div class="titles">${rows}</div></nav></div><div class="list"><ol class="works">${list}</ol><section class="music" aria-label="Music"><h2>Music</h2><ol class="songs">${music}</ol></section><section class="end" data-end><p>${esc(why.meta.description)}</p><nav aria-label="About"><a class="link" href="/why">${esc(why.meta.title)}</a><a class="link" href="/credits">Colophon</a></nav></section></div></div>${upButton}</main>`;
+  return `<main id="main" class="home" data-home><div data-camera><div class="overview">${controls("the background and the rows of songs")}<header class="first"><h1 tabindex="-1">${siteTitle}</h1><p>${esc(textOf(why.data.opening[0] ?? []))}</p></header><nav aria-label="Everything here"><ul class="covers">${covers}</ul><div class="titles">${rows}</div></nav></div><div class="list"><ol class="works">${list}</ol><section class="music" aria-label="Music"><h2>Music</h2><ol class="songs">${music}</ol></section><section class="end"><p>${esc(why.meta.description)}</p><nav aria-label="About"><a class="link" href="/why">${esc(why.meta.title)}</a><a class="link" href="/credits">Colophon</a></nav></section></div></div>${upButton}</main>`;
 }
 
 const points = (list: readonly ReviewPoint[]) =>

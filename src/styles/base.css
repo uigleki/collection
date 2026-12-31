@@ -7,7 +7,8 @@
   /* The script's springs, for what the style sheet moves. */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* A cover's corners and its shape: a book's. */
-  --round: 0.625rem;
+  --corner: 0.625rem;
+  --round: var(--corner);
   --shape: 0.7;
   /* The left edge everything stands on. */
   --left: 7vw;
@@ -291,7 +292,6 @@ dd {
   overflow: hidden;
   border: 0;
   border-radius: var(--round);
-  padding: 0;
   background: none;
   color: inherit;
 }
