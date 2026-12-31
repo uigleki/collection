@@ -280,7 +280,9 @@ export async function sheets() {
       draw: (theme) =>
         mood(
           [1.2, 0.75, 1.45, 0.3],
-          theme === "dark" ? tone(0.29, 0.024, 0.034) : tone(0.93, 0.014, 0.022),
+          theme === "dark"
+            ? tone(0.29, 0.024, 0.034)
+            : tone(0.93, 0.014, 0.022),
         ),
     },
     {
