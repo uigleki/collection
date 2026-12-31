@@ -155,6 +155,15 @@
     font-size: 1.05rem;
     transition: color 0.35s;
   }
+  /* The others step back: 3.3:1 for their large names, 4.8:1 for the small text. */
+  li:not([data-read]) {
+    .title {
+      color: light-dark(#6f747f, #8d909b);
+    }
+    :is(em, .artist) {
+      color: light-dark(#4c505a, #a9acb6);
+    }
+  }
   [data-read] .title {
     color: var(--own, var(--ink));
   }
