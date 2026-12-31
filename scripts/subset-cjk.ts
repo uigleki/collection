@@ -10,6 +10,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import subsetFont from "subset-font";
+import { CJK_FEATURES } from "../src/content/cjk.ts";
 import { siteCharacters } from "./cjk-characters.ts";
 import { download } from "./download.ts";
 
@@ -36,10 +37,6 @@ const FACES = [
   },
 ] as const;
 
-// text-spacing-trim needs halt; kern is on by default.
-// Each kept feature adds its alternate glyphs to the files, so only these are kept; a feature the style sheets start using has to be added here and in src/site/fonts.ts.
-const FEATURES = ["halt", "kern", "palt"];
-
 async function collectGlyphs(): Promise<string> {
   const set = await siteCharacters();
   // Always keep the full kana blocks so any Japanese title stays consistent even if a specific kana isn't currently on the site.
@@ -54,7 +51,7 @@ async function build(glyphs: string, face: (typeof FACES)[number]) {
 
   const woff2 = await subsetFont(src, glyphs, {
     targetFormat: "woff2",
-    keepFeatures: FEATURES,
+    keepFeatures: CJK_FEATURES,
   });
   const out = resolve(OUT_DIR, face.out);
   await writeFile(out, woff2);

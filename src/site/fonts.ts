@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import subsetFont from "subset-font";
+import { CJK_FEATURES, CJK_RANGE, isCjk } from "../content/cjk.ts";
+import { unesc } from "./html.ts";
 
 const FONTS = join(import.meta.dirname, "../assets/fonts");
 const require = createRequire(import.meta.url);
@@ -47,22 +49,11 @@ const FACES = [
     first: false,
   },
 ];
-const CJK =
-  /[\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]/u;
-const CJK_RANGE =
-  "unicode-range:U+3000-30FF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF,U+FF00-FFEF";
-
-const ENTITIES: Record<string, string> = {
-  "&amp;": "&",
-  "&lt;": "<",
-  "&gt;": ">",
-  "&quot;": '"',
-};
 /** A tag, with whatever its attributes hold, or the text up to the next one. */
 const TOKENS = /<(\/?)(\w+)((?:"[^"]*"|[^">])*)>|([^<]+)/g;
 
 /** The characters of some HTML, by the font that draws them. */
-export function charactersOf(html: string) {
+function charactersOf(html: string) {
   const found = { latin: "", ja: "", titles: "", zh: "" };
   const open: { name: string; ja: boolean; title: boolean }[] = [];
   for (const [tag, end, name = "", attributes = "", text] of html.matchAll(
@@ -70,8 +61,8 @@ export function charactersOf(html: string) {
   )) {
     const inside = open.at(-1);
     if (text !== undefined) {
-      for (const c of text.replace(/&\w+;/g, (e) => ENTITIES[e] ?? e))
-        if (!CJK.test(c)) found.latin += c;
+      for (const c of unesc(text))
+        if (!isCjk(c)) found.latin += c;
         else if (inside?.ja) {
           found.ja += c;
           if (inside.title) found.titles += c;
@@ -103,7 +94,7 @@ export async function fonts(
         `${face.name}.woff2`,
         await subsetFont(await readFile(face.file), text[face.text], {
           targetFormat: "woff2",
-          keepFeatures: ["halt", "kern", "palt", "liga"],
+          keepFeatures: [...CJK_FEATURES, "liga"],
           // Instructions for coarse screens: two thirds of each file, and phones and Macs ignore them.
           noHinting: true,
         }),

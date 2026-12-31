@@ -7,7 +7,7 @@ import { pageFile } from "./address.ts";
 import { render } from "./document.ts";
 import { headers, manifest, robots, sitemap } from "./files.ts";
 import { fonts } from "./fonts.ts";
-import { COLUMNS, keys, sheets } from "./lights.ts";
+import { COLUMNS, sheets } from "./lights.ts";
 import { everyPage } from "./pages.ts";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -24,7 +24,7 @@ function paper(css: string) {
 }
 
 /** `script` is the address of the client's code; `live` is what a development server adds to a page. */
-export async function site(script: string, live?: string) {
+export async function site(script: string, live = "") {
   const files = new Map<string, string | Buffer>();
   const emit = (name: string, data: Buffer) => {
     const mark = createHash("sha256").update(data).digest("base64url");
@@ -42,12 +42,12 @@ export async function site(script: string, live?: string) {
   };
 
   const pages = everyPage(asset);
-  const [faces, sheet] = await Promise.all([
+  const [faces, lights] = await Promise.all([
     fonts(pages.map(({ html }) => html).join(""), emit),
     sheets(),
   ]);
-  const light = emit("lights-day.webp", sheet.light);
-  const dark = emit("lights-night.webp", sheet.dark);
+  const light = emit("lights-day.webp", lights.light);
+  const dark = emit("lights-night.webp", lights.dark);
   const own = STYLES.map((name) => read(`src/styles/${name}.css`)).join("");
   const night = `--sheet:url("${dark}")`;
   const css = `${faces.css}${own}:root{--sheet:url("${light}");--seas:url("${asset("moon.webp")}")}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){${night}}}:root[data-theme=dark]{${night}}`;
@@ -60,7 +60,7 @@ export async function site(script: string, live?: string) {
   }).code.toString();
   const theme = paper(own);
 
-  const ground = `<div id="ground" aria-hidden="true" data-columns="${COLUMNS}" data-day="${light}" data-night="${dark}" style="--columns:${COLUMNS};--rows:${Math.ceil(keys.length / COLUMNS)}">${keys.map((key, n) => `<i data-light="${key}" style="--x:${n % COLUMNS};--y:${Math.floor(n / COLUMNS)}" hidden></i>`).join("")}<b class="moon"></b></div>`;
+  const ground = `<div id="ground" aria-hidden="true" data-columns="${COLUMNS}" data-day="${light}" data-night="${dark}" style="--columns:${COLUMNS};--rows:${lights.rows}">${lights.keys.map((key, n) => `<i data-light="${key}" style="--x:${n % COLUMNS};--y:${Math.floor(n / COLUMNS)}" hidden></i>`).join("")}<b class="moon"></b></div>`;
   const shell = {
     style,
     head: `{${read("src/client/head.js")
@@ -72,7 +72,7 @@ export async function site(script: string, live?: string) {
     fonts: faces.first,
     theme,
     ground,
-    ...(live && { live }),
+    live,
   };
   for (const page of pages)
     files.set(pageFile(page.path), render(page, pages, shell));
