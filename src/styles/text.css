@@ -63,7 +63,7 @@
   line-height: 1.4;
   border-top: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
 }
-.sources :lang(ja) {
+.sources [lang="ja"] {
   /* As in a work's title (work.css): 7年 is one word. */
   text-autospace: no-autospace;
   text-wrap: balance;
