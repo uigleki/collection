@@ -29,6 +29,8 @@ Perfect Collection — works that enrich rather than diminish.
 - When the unit tests report a CJK character missing from the fonts, regenerate the font subsets: `pnpm run fonts:cjk`.
 - `src/site/plugin.ts` serves the pages in development and emits them in a build; there is no `index.html`.
 - `?gl` in a page's address draws the ground without a GPU, and `?gl=page` draws it outside its worker, so that a test can read it.
+- The preview of a PR is the `Preview` commit status on its latest commit, with the address as its target URL.
+  It appears once CI passes, and `check-runs` doesn't list it.
 
 ## Git
 
