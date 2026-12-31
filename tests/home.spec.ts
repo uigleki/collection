@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import {
   atRest,
   backLink,
+  drag,
   expect,
   LAPTOP,
   PHONE,
@@ -250,6 +251,71 @@ test("the rows of songs drift until they are paused, and stay paused", async ({
   await atRest(page);
 });
 
+/** How much of the screen is empty beside a row of songs, at worst, in all that the rows do from now on until they only go round. */
+const emptyBesideTheRows = (page: Page) =>
+  page.evaluate(async () => {
+    let worst = 0;
+    for (const row of document.querySelectorAll(".titles ul")) {
+      const look = () => {
+        const left = row.firstElementChild?.getBoundingClientRect().left ?? 0;
+        const right = row.lastElementChild?.getBoundingClientRect().right ?? 0;
+        worst = Math.max(worst, left, innerWidth - right);
+      };
+      look();
+      for (let n = 0; n < 4; n++) {
+        const [motion] = row.getAnimations();
+        const timing = motion?.effect?.getComputedTiming();
+        if (!motion || !timing) break;
+        for (const part of [0, 0.25, 0.5, 0.75, 0.999]) {
+          motion.currentTime = Number(timing.duration) * part;
+          look();
+        }
+        if (timing.iterations === Number.POSITIVE_INFINITY) break;
+        motion.finish();
+        // What it does next begins a frame later.
+        for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+        look();
+      }
+    }
+    return worst;
+  });
+const drifting = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.querySelector(".titles ul")?.getAnimations().length ?? 0,
+      ),
+    )
+    .toBe(1);
+
+for (const [name, size] of Object.entries({
+  "a phone": PHONE,
+  "a laptop": LAPTOP,
+  "a very wide window": { width: 3840, height: 1400 },
+}))
+  test(`the rows of songs go from edge to edge whatever they do, on ${name}`, async ({
+    page,
+  }) => {
+    // The rows are measured again after it, and drift from where they were.
+    await page.setViewportSize(size);
+    await settled(page);
+    await drifting(page);
+    expect(await emptyBesideTheRows(page)).toBeLessThanOrEqual(0);
+    const box = await page.locator(".titles ul").nth(2).boundingBox();
+    const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+    for (const way of [-1, 1, 1, -1, -1]) {
+      const path = [0, 1, 2, 3].map((i): [number, number] => [
+        size.width / 2 + way * (i - 1.5) * size.width * 0.25,
+        y,
+      ]);
+      await drag(page, path, ".titles ul");
+      expect(await emptyBesideTheRows(page)).toBeLessThanOrEqual(0);
+    }
+    await page.getByRole("button", { name: /^Pause/ }).click();
+    expect(await emptyBesideTheRows(page)).toBeLessThanOrEqual(0);
+  });
+
 test("the rows of songs slow down and stand while nobody does anything, and go on from there", async ({
   page,
 }) => {
@@ -259,8 +325,11 @@ test("the rows of songs slow down and stand while nobody does anything, and go o
     page.evaluate(async (seconds) => {
       const row = document.querySelector<HTMLElement>(".titles ul");
       if (!row) throw new Error("no row");
-      // It goes round unseen by a third of its length.
-      const round = row.scrollWidth / 3;
+      // It goes round unseen by what it holds once.
+      const own = [...row.querySelectorAll("li:not([aria-hidden])")];
+      const round =
+        (own.at(-1)?.getBoundingClientRect().right ?? 0) -
+        (own[0]?.getBoundingClientRect().left ?? 0);
       const speeds: number[] = [];
       let x = row.getBoundingClientRect().left;
       for (let i = 0; i < seconds * 4; i++) {
