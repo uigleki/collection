@@ -3,7 +3,7 @@
  * The three sources must agree on every name: a work that is listed but not reviewed, reviewed but not listed, or missing from the catalog fails the build.
  */
 
-import type { Readme, Review } from "./parse.ts";
+import { type Readme, type Review, songName } from "./parse.ts";
 import type { TitleLang, Track, Work, WorkCategory } from "./types.ts";
 
 /** Where a work's cover art is fetched from (scripts/fetch-covers.ts). */
@@ -18,6 +18,10 @@ export interface WorkMeta {
   /** Absent without a licensed source: the work gets a typographic panel. */
   art?: CoverSource;
 }
+
+/** The file of a work's cover at one of its widths (covers.ts). */
+export const coverFile = (slug: string, width: number) =>
+  `${slug}-${width}.avif`;
 
 export interface SongMeta {
   lang?: TitleLang;
@@ -88,8 +92,9 @@ export function assemble(
     }),
   }));
 
-  const music = readme.songs.map(({ artist, title }): Track => {
-    const name = `${artist} - ${title}`;
+  const music = readme.songs.map((song): Track => {
+    const { artist, title } = song;
+    const name = songName(song);
     const { subtitle } = take(unusedReviews, name, "review");
     const meta = unusedSongs.get(name) ?? {};
     unusedSongs.delete(name);

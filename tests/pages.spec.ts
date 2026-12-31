@@ -10,6 +10,8 @@ import {
   PHONE,
   ready,
   row,
+  scroll,
+  scrolled,
   settled,
   test,
 } from "./helpers.ts";
@@ -35,11 +37,11 @@ test.describe("one page becomes another", () => {
     await expect(page).toHaveTitle("偽物語 — Perfect Collection");
     await expect(page).toHaveURL(/\/works\/nisemonogatari$/);
     await atRest(page);
-    expect(await page.evaluate(() => scrollY)).toBe(0);
+    expect(await scrolled(page)).toBe(0);
     await backLink(page).click();
     await expect(row(page, "nisemonogatari")).toBeFocused();
     await atRest(page);
-    await expect(page).toHaveURL(/:\d+\/$/);
+    await expect(page).toHaveURL("/");
     expect(Math.abs((await where()) - before)).toBeLessThan(2);
     // The browser's own Back and Forward do the same.
     await page.goForward();
@@ -130,25 +132,18 @@ test.describe("one page becomes another", () => {
     await ready(page);
     const shown = () =>
       backLink(page).evaluate((el) => Number(getComputedStyle(el).opacity));
-    const scroll = (by: number) =>
-      page.evaluate(async (by) => {
-        for (let i = 0; i < 10; i++) {
-          scrollBy(0, by);
-          await new Promise(requestAnimationFrame);
-        }
-      }, by);
     expect(await shown()).toBe(1);
-    await scroll(60);
+    await scroll(page, 60);
     await expect.poll(shown).toBe(0);
-    await scroll(-20);
+    await scroll(page, -20);
     await expect.poll(shown).toBe(1);
-    await scroll(60);
+    await scroll(page, 60);
     await expect.poll(shown).toBe(0);
     // At the end there is text under it too.
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
     await settled(page);
     expect(await shown()).toBe(0);
-    await scroll(-20);
+    await scroll(page, -20);
     await expect.poll(shown).toBe(1);
     // A whole screen at once is read like any other way down.
     await page.setViewportSize({ width: 500, height: 900 });
@@ -163,7 +158,7 @@ test.describe("one page becomes another", () => {
     await page.getByRole("link", { name: "Why These Works" }).click();
     await expect(heading(page, "Why These Works")).toBeFocused();
     await atRest(page);
-    await scroll(60);
+    await scroll(page, 60);
     await expect.poll(shown).toBe(0);
     await page.goBack();
     await expect(heading(page, COLLECTION)).toBeFocused();
@@ -171,7 +166,7 @@ test.describe("one page becomes another", () => {
     await page.goForward();
     await expect(heading(page, "Why These Works")).toBeFocused();
     await atRest(page);
-    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(400);
+    expect(await scrolled(page)).toBeGreaterThan(400);
     expect(await shown()).toBe(1);
   });
 
@@ -227,7 +222,7 @@ test.describe("one page becomes another", () => {
     await page.keyboard.press("Escape");
     await expect(heading(page, COLLECTION)).toBeVisible();
     await atRest(page);
-    await expect(page).toHaveURL(/:\d+\/$/);
+    await expect(page).toHaveURL("/");
   });
 
   test("a page opened by its address goes home too", async ({ page }) => {
@@ -488,7 +483,7 @@ test.describe("under a finger", () => {
       expect(Math.abs(y - before - ((ys[i + 1] ?? 0) - 215))).toBeLessThan(1.5);
     await expect(heading(page, COLLECTION)).toBeVisible();
     await atRest(page);
-    await expect(page).toHaveURL(/:\d+\/$/);
+    await expect(page).toHaveURL("/");
   });
 
   test("pulled down and then aside, it is only pulled", async ({ page }) => {

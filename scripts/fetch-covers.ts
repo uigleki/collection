@@ -15,13 +15,13 @@ import { resolve } from "node:path";
 import sharp from "sharp";
 import { rgbaToThumbHash } from "thumbhash";
 import { catalog } from "../src/content/catalog.ts";
-import type { WorkMeta } from "../src/content/collection.ts";
+import { coverFile, type WorkMeta } from "../src/content/collection.ts";
 import type { CoverMeta } from "../src/content/types.ts";
 import { download } from "./download.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const ASSETS = resolve(ROOT, "src/assets/works");
-const GEN = resolve(ROOT, "src/content");
+const GEN = resolve(ROOT, "src/content/covers.ts");
 
 /** A cover, encoded but not yet written. */
 interface Encoded {
@@ -79,9 +79,7 @@ const WIDTHS = [320, 640];
 async function encode(slug: string, meta: Fetched): Promise<Encoded> {
   const image = sharp(await download(meta.url));
   const source = await image.metadata();
-  const widths = [
-    ...new Set(WIDTHS.map((w) => Math.min(w, source.width ?? w))),
-  ];
+  const widths = [...new Set(WIDTHS.map((w) => Math.min(w, source.width)))];
   // The blurred placeholder is stored as its thumbhash; the build decodes it (src/site/covers.ts).
   const [small, ...images] = await Promise.all([
     image
@@ -114,8 +112,8 @@ async function encode(slug: string, meta: Fetched): Promise<Encoded> {
       credit: meta.credit,
       sourceUrl: meta.sourceUrl,
     },
-    files: images.map(({ data }, i) => ({
-      name: `${slug}-${widths[i]}.avif`,
+    files: images.map(({ data, info }) => ({
+      name: coverFile(slug, info.width),
       data,
     })),
   };
@@ -128,9 +126,8 @@ import type { CoverMeta } from "./types.ts";
 
 export const covers = ${JSON.stringify(covers, null, 2)} as const satisfies readonly CoverMeta[];
 `;
-  const file = resolve(GEN, "covers.ts");
-  await writeFile(file, body);
-  execFileSync("pnpm", ["exec", "biome", "format", "--write", file], {
+  await writeFile(GEN, body);
+  execFileSync("pnpm", ["exec", "biome", "format", "--write", GEN], {
     cwd: ROOT,
     stdio: "ignore",
   });
@@ -158,7 +155,6 @@ async function main() {
   }
 
   await mkdir(ASSETS, { recursive: true });
-  await mkdir(GEN, { recursive: true });
   for (const { name, data } of encoded.flatMap(({ files }) => files))
     await writeFile(resolve(ASSETS, name), data);
   await emit(encoded.map(({ cover }) => cover));

@@ -127,9 +127,7 @@ test("no text is ever painted in another font first", async ({ page }) => {
   await page.goto("/");
   const faces = await page.evaluate(async () => {
     await document.fonts.ready;
-    const preloaded = [
-      ...document.querySelectorAll<HTMLLinkElement>('link[as="font"]'),
-    ].length;
+    const preloaded = document.querySelectorAll('link[as="font"]').length;
     const own = [...document.fonts].filter(
       (f) => !f.family.includes("fallback"),
     );

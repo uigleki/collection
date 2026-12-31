@@ -33,7 +33,6 @@
   display: block;
   margin-top: 0.4rem;
   font-size: 1.05rem;
-  font-weight: 400;
   line-height: 1.42;
   color: var(--quiet);
   text-wrap: pretty;
@@ -164,14 +163,9 @@ html:has([data-slide]) {
     position: sticky;
     top: 13svh;
     align-self: start;
-    margin: 0;
   }
-  .work .words {
-    width: auto;
-    margin: 0;
-  }
+  .work .words,
   .work article {
     width: auto;
-    margin: 0;
   }
 }
