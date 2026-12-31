@@ -33,6 +33,8 @@ test("no error, and nothing the security policy forbids", async ({ page }) => {
     if (/content.security.policy/i.test(m.text())) problems.push(m.text());
   });
   await atTheList(page);
+  // The headers are the live site's: without them these tests would miss what they break.
+  expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
   await row(page, "bakemonogatari").click();
   await expect(heading(page, "化物語")).toBeVisible();
   for (const path of ["/why", "/credits", "/works/kantoku"]) {

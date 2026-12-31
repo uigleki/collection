@@ -20,6 +20,22 @@ const fileFor = (url = "/") => {
   return /\.\w+$/.test(pathname) ? pathname.slice(1) : pageFile(pathname);
 };
 
+/** The headers that `_headers` gives an address. Only what the file uses of the host's syntax is read: rules with an empty line between them, each for the addresses that begin with what is before its `*`. */
+const headersFor = (rules: string, url = "/") =>
+  new Headers(
+    rules
+      .trim()
+      .split("\n\n")
+      .map((rule) => rule.split(/\n\s+/))
+      .filter(([path = ""]) => url.startsWith(path.replace("*", "")))
+      .flatMap(([, ...lines]) =>
+        lines.map((line): [string, string] => {
+          const colon = line.indexOf(": ");
+          return [line.slice(0, colon), line.slice(colon + 2)];
+        }),
+      ),
+  );
+
 /** Makes the site's files from the Markdown, the pages' templates and the styles: all at once for a build, and again after every change while developing. */
 export function site(): Plugin {
   return {
@@ -86,11 +102,13 @@ export function site(): Plugin {
         }
       });
     },
-    // An address without a file is answered as the host answers it.
+    // Answers as the host does: with the headers in `_headers`, and with the 404 page for an address without a file.
     configurePreviewServer(server) {
       const { root, build } = server.config;
       const dir = resolve(root, build.outDir);
       server.middlewares.use((req, res, next) => {
+        const rules = readFileSync(join(dir, "_headers"), "utf8");
+        res.setHeaders(headersFor(rules, req.url));
         const name = decodeURIComponent(fileFor(req.url));
         if (existsSync(join(dir, name))) {
           if (name.endsWith(".html")) req.url = `/${name}`;
