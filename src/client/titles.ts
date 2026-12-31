@@ -9,7 +9,10 @@ const copies = (own: readonly HTMLElement[]) =>
   own.map((li) => {
     const copy = li.cloneNode(true) as HTMLElement;
     copy.setAttribute("aria-hidden", "true");
-    copy.querySelector("a")?.setAttribute("tabindex", "-1");
+    const link = copy.querySelector("a");
+    link?.setAttribute("tabindex", "-1");
+    // It may be pressed at the moment, and only the one that is pressed is let go.
+    link?.removeAttribute("data-pressed");
     return copy;
   });
 const ownOf = (row: HTMLElement) => [
@@ -27,7 +30,7 @@ export class Titles {
   constructor(area: HTMLElement, busy: () => boolean) {
     this.#area = area;
     for (const row of area.querySelectorAll<HTMLElement>("ul")) {
-      // One copy goes before it, and as many after it as the screen needs (measure).
+      // It begins a little away from the edge of the screen, so something has to stand before it.
       row.prepend(...copies(ownOf(row)));
       this.#rows.set(row, new Drift(row, this.#rows.size % 2 ? -11 : -15));
     }
@@ -113,5 +116,7 @@ export class Titles {
   single() {
     for (const copy of this.#area.querySelectorAll("[aria-hidden]"))
       copy.remove();
+    // Without motion they stand below each other, and nothing may be measured by them any more.
+    this.#rows.clear();
   }
 }
