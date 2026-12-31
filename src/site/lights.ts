@@ -184,9 +184,13 @@ const sky = (...stops: [at: number, hex: string][]): Light =>
     ]);
   });
 /** One mood out of a few hues, for a page and not for a work. */
-const mood = (hues: [number, number, number, number], { middle, spread, color }: Tone): Light => {
-  const own = spots.map(({ l }, n): Color =>
-    polar(middle + (l - 0.575) * 7 * spread, color, hues[n] ?? 0),
+const mood = (
+  hues: [number, number, number, number],
+  { middle, spread, color }: Tone,
+): Light => {
+  const own = spots.map(
+    ({ l }, n): Color =>
+      polar(middle + (l - 0.575) * 7 * spread, color, hues[n] ?? 0),
   );
   return Array.from({ length: SIDE * SIDE }, (_, i) =>
     mix(own.map((c, n) => [c, (spots[n]?.places[i] ?? 0) ** 1.4 + 1e-6])),
@@ -266,7 +270,9 @@ export async function sheets() {
       draw: (theme) =>
         mood(
           [4.55, 5.2, 4.2, 0.2],
-          theme === "dark" ? tone(0.25, 0.022, 0.034) : tone(0.92, 0.014, 0.024),
+          theme === "dark"
+            ? tone(0.25, 0.022, 0.034)
+            : tone(0.92, 0.014, 0.024),
         ),
     },
     {

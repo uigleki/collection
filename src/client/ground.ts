@@ -174,10 +174,7 @@ class Ground {
     }
     if (key !== this.#here) this.#since = performance.now();
     this.#here = key;
-    document.documentElement.toggleAttribute(
-      "data-end",
-      key.startsWith("end"),
-    );
+    document.documentElement.toggleAttribute("data-end", key.startsWith("end"));
     if (!this.#flows) this.#lights.to(key, fresh);
     this.#send(fresh);
   }
