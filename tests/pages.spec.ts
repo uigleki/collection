@@ -486,6 +486,35 @@ test.describe("under a finger", () => {
     await expect(page).toHaveURL("/");
   });
 
+  test("pulled down, it goes home to where the reader left the list", async ({
+    page,
+  }) => {
+    const work = row(page, "bakemonogatari");
+    await backLink(page).click();
+    await atRest(page);
+    await page.evaluate(() => scrollBy(0, 90));
+    await settled(page);
+    const y = await scrolled(page);
+    await work.click();
+    await expect(heading(page, "化物語")).toBeFocused();
+    await atRest(page);
+    await drag(page, down(200, 215, 240, 290, 350, 420, 500), COVER);
+    await expect(work).toBeFocused();
+    await atRest(page);
+    await settled(page);
+    expect(Math.abs((await scrolled(page)) - y)).toBeLessThan(2);
+  });
+
+  test("caught on its way to the next work, it is not pulled down", async ({
+    page,
+  }) => {
+    await drag(page, across(350, 320, 270, 200, 130, 60), "[data-slide]");
+    await drag(page, down(200, 215, 240, 290, 350, 420, 500), "[data-slide]");
+    await expect(heading(page, "偽物語")).toBeFocused();
+    await atRest(page);
+    await expect(page).toHaveURL(/nisemonogatari$/);
+  });
+
   test("pulled down and then aside, it is only pulled", async ({ page }) => {
     await drag(
       page,
