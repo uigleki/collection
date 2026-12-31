@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 import { fontCharacters } from "../../scripts/cjk-characters.ts";
 import { catalog } from "../content/catalog.ts";
 import type { WorkMeta } from "../content/collection.ts";
+import { songName } from "../content/parse.ts";
 import colors from "../content/song-colors.json" with { type: "json" };
 import { coverOf } from "./covers.ts";
 import { esc } from "./html.ts";
-import { songName, tracks, why, works } from "./shelf.ts";
+import { tracks, why, works } from "./shelf.ts";
 import { site } from "./site.ts";
 
 const files = await site("/assets/main.js");
@@ -143,6 +144,10 @@ describe("song-colors.json", () => {
 });
 
 describe("the fonts", () => {
+  const font = (name: string) => {
+    const file = [...files.keys()].find((f) => f.startsWith(`assets/${name}-`));
+    return fontCharacters(files.get(file ?? "") as Buffer);
+  };
   it("hold the Latin text of the pages and nothing else", () => {
     const text = pages
       .map(({ html }) => /<main[\s\S]*<\/main>/.exec(own(html))?.[0] ?? "")
@@ -154,34 +159,24 @@ describe("the fonts", () => {
       .replaceAll("&amp;", "&");
     const latin = (all: Iterable<string>) =>
       [...new Set(all)].filter((c) => /[!-\u2fff]/.test(c)).sort();
-    for (const weight of [300, 400, 500]) {
-      const file = [...files.keys()].find((f) =>
-        f.startsWith(`assets/ubuntu-${weight}-`),
-      );
-      const font = fontCharacters(files.get(file ?? "") as Buffer);
-      expect(latin(font)).toEqual(latin(text));
-    }
+    for (const weight of [300, 400, 500])
+      expect(latin(font(`ubuntu-${weight}`))).toEqual(latin(text));
     expect(text).toContain('"');
   });
   it("draw every Chinese and Japanese character on the pages", () => {
-    const font = (name: string) => {
-      const file = [...files.keys()].find((f) =>
-        f.startsWith(`assets/${name}-`),
-      );
-      return fontCharacters(files.get(file ?? "") as Buffer);
-    };
+    const cjk = (text: string) => [...text].filter((c) => c > "\u2fff");
     const [chinese, japanese] = [font("cjk-sc-400"), font("cjk-jp-400")];
     const light = font("cjk-jp-300");
     for (const { work } of works)
       if (work.lang === "ja")
-        for (const c of work.title.match(/[\u3000-\u9fff\uff00-\uffef]/g) ?? [])
+        for (const c of cjk(work.title))
           expect(light, `${c} in ${work.title}`).toContain(c);
     for (const track of tracks)
       for (const [text, lang] of [
         [track.title, track.lang],
         [track.artist, track.artistLang],
       ] as const)
-        for (const c of text.match(/[\u3000-\u9fff\uff00-\uffef]/g) ?? [])
+        for (const c of cjk(text))
           expect(
             lang === "ja" ? japanese : chinese,
             `${c} in ${text}`,

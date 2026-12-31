@@ -3,7 +3,7 @@ import type { ReviewPoint, RichText, Track } from "../content/types.ts";
 import { contentLicense, siteTitle, workPath } from "./address.ts";
 import { art, cover, coverOf } from "./covers.ts";
 import { each, esc, lang, phrases, rich } from "./html.ts";
-import { colorsOf, type Entry, tracks, why, works } from "./shelf.ts";
+import { colorsOf, type Entry, songId, tracks, why, works } from "./shelf.ts";
 
 export interface Page {
   path: string;
@@ -48,20 +48,20 @@ function home(asset: Asset): string {
     ({ work, kind }) =>
       `<li id="${work.slug}">${kind ? `<h2>${esc(kind)}</h2>` : ""}<a data-with href="${workPath(work.slug)}"><span class="mover" data-mover>${cover(work, asset)}</span><span class="place"><span class="words" data-words><strong${lang(work.lang)}>${phrases(work)}</strong><span class="line">${esc(work.subtitle)}</span></span></span></a></li>`,
   );
-  const numbered = tracks.map((track, n) => ({ track, n: n + 1 }));
+  const songs = tracks.map((track, n) => ({ track, id: songId(n) }));
   const rows = Array.from({ length: ROWS }, (_, r) => {
     // One after the other along a row, so that the rows begin with different artists.
-    const own = numbered.filter(
+    const own = songs.filter(
       (_, n) => Math.floor((n * ROWS) / tracks.length) === r,
     );
-    return `<ul>${each(own, ({ track, n }) => `<li><a href="#song-${n}">${label(track)}</a></li>`)}</ul>`;
+    return `<ul>${each(own, ({ track, id }) => `<li><a href="#${id}">${label(track)}</a></li>`)}</ul>`;
   }).join("");
-  const songs = each(
-    numbered,
-    ({ track, n }) =>
-      `<li id="song-${n}" tabindex="-1"><p class="song">${label(track, true)}</p><em>${esc(track.subtitle)}</em></li>`,
+  const music = each(
+    songs,
+    ({ track, id }) =>
+      `<li id="${id}" tabindex="-1"><p class="song">${label(track, true)}</p><em>${esc(track.subtitle)}</em></li>`,
   );
-  return `<main id="main" class="home" data-home><div data-camera><div class="overview">${controls("the background and the rows of songs")}<header class="first"><h1 tabindex="-1">${siteTitle}</h1><p>${esc(textOf(why.data.opening[0] ?? []))}</p></header><nav aria-label="Everything here"><ul class="covers">${covers}</ul><div class="titles">${rows}</div></nav></div><div class="list"><ol class="works">${list}</ol><section class="music" aria-label="Music"><h2>Music</h2><ol class="songs">${songs}</ol></section><section class="end" data-end><p>${esc(why.meta.description)}</p><nav aria-label="About"><a class="link" href="/why">${esc(why.meta.title)}</a><a class="link" href="/credits">Colophon</a></nav></section></div></div>${upButton}</main>`;
+  return `<main id="main" class="home" data-home><div data-camera><div class="overview">${controls("the background and the rows of songs")}<header class="first"><h1 tabindex="-1">${siteTitle}</h1><p>${esc(textOf(why.data.opening[0] ?? []))}</p></header><nav aria-label="Everything here"><ul class="covers">${covers}</ul><div class="titles">${rows}</div></nav></div><div class="list"><ol class="works">${list}</ol><section class="music" aria-label="Music"><h2>Music</h2><ol class="songs">${music}</ol></section><section class="end" data-end><p>${esc(why.meta.description)}</p><nav aria-label="About"><a class="link" href="/why">${esc(why.meta.title)}</a><a class="link" href="/credits">Colophon</a></nav></section></div></div>${upButton}</main>`;
 }
 
 const points = (list: readonly ReviewPoint[]) =>

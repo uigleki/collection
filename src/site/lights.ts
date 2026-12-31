@@ -3,10 +3,9 @@
  *
  * Each is brought to the same lightness here, so what is written on the page can be read on all of them, however the ground mixes them.
  */
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
-import { covers } from "../content/covers.ts";
+import { coverFile } from "../content/collection.ts";
 import {
   between,
   type Color,
@@ -17,14 +16,16 @@ import {
   polar,
   toRgb,
 } from "./color.ts";
+import { coverOf } from "./covers.ts";
 import { leading, type Patch, patches, SIDE } from "./palette.ts";
-import { colorsOf, tracks, works } from "./shelf.ts";
+import { colorsOf, songId, tracks, works } from "./shelf.ts";
 
 /** Pictures in a row of the sheet. */
 export const COLUMNS = 8;
 const SHELF = join(import.meta.dirname, "../assets/works");
 
 type Light = Color[];
+type Theme = "light" | "dark";
 
 interface Tone {
   /** How light it is, and how far it goes from there. */
@@ -34,7 +35,8 @@ interface Tone {
   color: number;
 }
 
-const paint = (at: (x: number, y: number) => Color): Light =>
+/** One value for each point, by where it is, 0 to 1. */
+const paint = <T>(at: (x: number, y: number) => T): T[] =>
   Array.from({ length: SIDE * SIDE }, (_, i) =>
     at(((i % SIDE) + 0.5) / SIDE, (Math.floor(i / SIDE) + 0.5) / SIDE),
   );
@@ -42,34 +44,31 @@ const paint = (at: (x: number, y: number) => Color): Light =>
 const clamp = (v: number, low: number, high: number) =>
   Math.max(low, Math.min(high, v));
 
+const SPOTS = [
+  { x: 0.2, y: 0.12, l: 0.78, turn: 0 },
+  { x: 0.88, y: 0.34, l: 0.6, turn: 0.22 },
+  { x: 0.16, y: 0.76, l: 0.52, turn: -0.22 },
+  { x: 0.82, y: 0.94, l: 0.4, turn: 0.08 },
+];
+/** How much of each spot there is at each point. */
+const shares = paint((x, y) => {
+  const all = SPOTS.map(
+    (s) => 1 / ((s.x - x) ** 2 + (s.y - y) ** 2 + 0.03) ** 1.5,
+  );
+  const sum = all.reduce((p, q) => p + q);
+  return all.map((v) => v / sum);
+});
+const spots = SPOTS.map((spot, n) => ({
+  ...spot,
+  places: Float32Array.from(shares, (all) => all[n] ?? 0),
+}));
 /** Where there is only one color, lighter and darker of it has to do, with a little of the hues beside it. */
-function single(color: Color): Patch[] {
-  const [h, c] = [hue(color), chroma(color)];
-  const spots = [
-    { x: 0.2, y: 0.12, l: 0.78, turn: 0 },
-    { x: 0.88, y: 0.34, l: 0.6, turn: 0.22 },
-    { x: 0.16, y: 0.76, l: 0.52, turn: -0.22 },
-    { x: 0.82, y: 0.94, l: 0.4, turn: 0.08 },
-  ];
-  const near = (x: number, y: number) => {
-    const all = spots.map(
-      (s) => 1 / ((s.x - x) ** 2 + (s.y - y) ** 2 + 0.03) ** 1.5,
-    );
-    const sum = all.reduce((p, q) => p + q);
-    return all.map((v) => v / sum);
-  };
-  return spots.map(({ l, turn }, n) => ({
-    color: polar(l, c, h + turn),
+const single = (color: Color): Patch[] =>
+  spots.map(({ l, turn, places }) => ({
+    color: polar(l, chroma(color), hue(color) + turn),
     share: 1 / spots.length,
-    places: Float32Array.from(
-      { length: SIDE * SIDE },
-      (_, i) =>
-        near(((i % SIDE) + 0.5) / SIDE, (Math.floor(i / SIDE) + 0.5) / SIDE)[
-          n
-        ] ?? 0,
-    ),
+    places,
   }));
-}
 
 /** A yellow that is made dark looks green. To the eye its dark form is amber. */
 function amber(h: number, l: number) {
@@ -79,13 +78,8 @@ function amber(h: number, l: number) {
   return h - (h - 1.18) * 0.85 * dark * Math.min(1, (to - h) / 0.5);
 }
 
-/** A cover's light. Covers differ far more in lightness and in color than grounds may, so both are brought to one measure. An `exact` light keeps its hue even where that looks green in the dark. */
-function toned(
-  of: readonly Patch[],
-  tone: Tone,
-  exact: boolean,
-  accent?: Color,
-): Light {
+/** A cover's light. Covers differ far more in lightness and in color than grounds may, so both are brought to one measure. `accent` is its work's own color; a light without one, a song's, keeps its hue even where that looks green in the dark. */
+function toned(of: readonly Patch[], tone: Tone, accent?: Color): Light {
   const mean = (f: (c: Color) => number) =>
     of.reduce((p, { color, share }) => p + f(color) * share, 0) /
     of.reduce((p, { share }) => p + share, 0);
@@ -96,7 +90,7 @@ function toned(
   const hues = leading(of);
   // A cover in black and white borrows a little of its work's own color.
   const lack = clamp(1 - (mean(chroma) * depth) / tone.color, 0, 1);
-  const turned = exact ? (h: number) => h : amber;
+  const turned = accent ? amber : (h: number) => h;
   const own = of.map(({ color }): Color => {
     const l =
       tone.middle +
@@ -123,15 +117,12 @@ function toned(
     const with_ = polar(l, lent, turned(hue(accent), l));
     return [l, plain[1] + with_[1], plain[2] + with_[2]];
   });
-  return paint((x, y) => {
-    const i = Math.floor(y * SIDE) * SIDE + Math.floor(x * SIDE);
-    return mix(
-      own.map((color, n) => [color, (of[n]?.places[i] ?? 0) ** 1.4 + 1e-6]),
-    );
-  });
+  return Array.from({ length: SIDE * SIDE }, (_, i) =>
+    mix(own.map((color, n) => [color, (of[n]?.places[i] ?? 0) ** 1.4 + 1e-6])),
+  );
 }
 
-/** All the works at once, each where its cover is in the overview: the cool ones as the blue of an evening, the warm ones as its rose. */
+/** All the works at once, each where its cover is in a phone's overview: the cool ones as the blue of an evening, the warm ones as its rose. */
 function together(all: readonly Patch[][], tone: Tone): Light {
   const [across, down] = [5, 3];
   const [ROSE, BLUE] = [0.35, 4.65];
@@ -165,7 +156,7 @@ function together(all: readonly Patch[][], tone: Tone): Light {
 }
 
 /** The hour before the sun: hardly a color, and lighter towards the ground. */
-const hour = (dark: boolean) =>
+const hour = (dark: boolean): Light =>
   paint((x, y) => {
     const low = y ** 1.6;
     return dark
@@ -176,14 +167,6 @@ const hour = (dark: boolean) =>
         ]
       : [0.9 + 0.045 * low, -0.004 + 0.018 * low, -0.022 + 0.034 * low];
   });
-
-/** In this order they lie on the sheet. */
-export const keys = [
-  ...works.map(({ work }) => work.slug),
-  "all",
-  "end",
-  ...tracks.map((_, n) => `song-${n + 1}`),
-];
 
 const tone = (middle: number, spread: number, color: number): Tone => ({
   middle,
@@ -203,45 +186,53 @@ const TONES = {
   },
 };
 
-/** The sheet for each theme, as WebP. */
-export async function sheets(): Promise<{ light: Buffer; dark: Buffer }> {
-  const files = readdirSync(SHELF);
-  const covered = new Set<string>(covers.map(({ slug }) => slug));
+/** The sheet for each theme, as WebP, and what lies on it: `keys` in the order of the pictures, in so many `rows`. */
+export async function sheets() {
   const shelf = await Promise.all(
     works.map(async ({ work }) => {
       const accent = fromHex(work.accent);
-      const small = files
-        .filter((f) => covered.has(work.slug) && f.startsWith(`${work.slug}-`))
-        .sort()[0];
-      const of = small ? await patches(join(SHELF, small)) : single(accent);
-      return { of, accent };
+      const width = coverOf(work.slug)?.widths[0];
+      const of = width
+        ? await patches(join(SHELF, coverFile(work.slug, width)))
+        : single(accent);
+      return { key: work.slug, of, accent };
     }),
   );
-  const draw = (theme: "light" | "dark") => {
-    const { work, all, song } = TONES[theme];
-    return sheet([
-      ...shelf.map(({ of, accent }) => toned(of, work, false, accent)),
-      together(
-        shelf.map(({ of }) => of),
-        all,
-      ),
-      hour(theme === "dark"),
-      ...tracks.map((track) =>
-        // Without a color of its own a song gets a grey light.
-        toned(
-          single(fromHex(colorsOf(track)?.[theme] ?? "#808080")),
-          song,
-          true,
+  const pictures: { key: string; draw(theme: Theme): Light }[] = [
+    ...shelf.map(({ key, of, accent }) => ({
+      key,
+      draw: (theme: Theme) => toned(of, TONES[theme].work, accent),
+    })),
+    {
+      key: "all",
+      draw: (theme) =>
+        together(
+          shelf.map(({ of }) => of),
+          TONES[theme].all,
         ),
-      ),
-    ]);
-  };
+    },
+    { key: "end", draw: (theme) => hour(theme === "dark") },
+    ...tracks.map((track, n) => ({
+      key: songId(n),
+      draw: (theme: Theme) =>
+        toned(
+          // Without a color of its own a song gets a grey light.
+          single(fromHex(colorsOf(track)?.[theme] ?? "#808080")),
+          TONES[theme].song,
+        ),
+    })),
+  ];
+  const rows = Math.ceil(pictures.length / COLUMNS);
+  const draw = (theme: Theme) =>
+    sheet(
+      pictures.map((one) => one.draw(theme)),
+      rows,
+    );
   const [light, dark] = await Promise.all([draw("light"), draw("dark")]);
-  return { light, dark };
+  return { light, dark, keys: pictures.map(({ key }) => key), rows };
 }
 
-function sheet(all: readonly Light[]) {
-  const rows = Math.ceil(all.length / COLUMNS);
+function sheet(all: readonly Light[], rows: number) {
   const width = COLUMNS * SIDE;
   const pixels = new Uint8Array(width * rows * SIDE * 3);
   for (const [n, light] of all.entries())

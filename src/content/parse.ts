@@ -64,10 +64,10 @@ const flat = (value: string) => value.replace(/\s*\n\s*/g, " ");
  */
 function rich(nodes: readonly PhrasingContent[], strong = false): Span[] {
   const spans: Span[] = [];
-  const add = ({ text, strong }: Span) => {
+  const add = (span: Span) => {
     const last = spans.at(-1);
-    if (last && last.strong === strong) last.text += text;
-    else spans.push(strong ? { text, strong } : { text });
+    if (last && last.strong === span.strong) last.text += span.text;
+    else spans.push(span);
   };
   const own = (text: string) => add(strong ? { text, strong } : { text });
   for (const node of nodes) {
@@ -111,10 +111,14 @@ function itemText(item: ListItem): string {
   return plain(first.children);
 }
 
+const DASH = " - ";
+/** As the README writes it. */
+export const songName = ({ artist, title }: SongName) =>
+  `${artist}${DASH}${title}`;
 function splitSong(name: string): SongName {
-  const at = name.indexOf(" - ");
+  const at = name.indexOf(DASH);
   if (at < 0) throw new Error(`content: "${name}" is not "artist - title"`);
-  return { artist: name.slice(0, at), title: name.slice(at + 3) };
+  return { artist: name.slice(0, at), title: name.slice(at + DASH.length) };
 }
 
 export function parseReadme(md: string): Readme {

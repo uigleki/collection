@@ -8,7 +8,6 @@ const ENTRY = "src/client/main.ts";
 const TYPES: Record<string, string> = {
   avif: "image/avif",
   html: "text/html",
-  txt: "text/plain",
   webmanifest: "application/manifest+json",
   webp: "image/webp",
   woff2: "font/woff2",

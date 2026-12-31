@@ -6,7 +6,7 @@
 import sharp from "sharp";
 import { between, type Color, chroma, fromRgb, hue, mix } from "./color.ts";
 
-/** The side of a light, in points. */
+/** The side of a light, in points. The shader that draws them (src/client/flow.ts) has the same number. */
 export const SIDE = 32;
 
 export interface Patch {
@@ -17,8 +17,9 @@ export interface Patch {
   places: Float32Array;
 }
 
+/** Squared: it is only compared. */
 const distance = (p: Color, q: Color) =>
-  Math.hypot((p[0] - q[0]) * 0.6, p[1] - q[1], p[2] - q[2]);
+  ((p[0] - q[0]) * 0.6) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
 
 /** k-means, started from the points that are furthest from each other, so the same cover always gives the same colors. */
 function cluster(points: readonly Color[], count: number) {
@@ -29,13 +30,17 @@ function cluster(points: readonly Color[], count: number) {
       const d = Math.min(...centers.map((c) => distance(p, c)));
       if (d > far) [best, far] = [p, d];
     }
-    centers.push([...best]);
+    centers.push(best);
   }
   let own: number[] = [];
   for (let round = 0; round < 24; round++) {
     own = points.map((p) => {
-      const all = centers.map((c) => distance(p, c));
-      return all.indexOf(Math.min(...all));
+      let [nearest, least] = [0, Number.POSITIVE_INFINITY];
+      for (let n = 0; n < centers.length; n++) {
+        const d = distance(p, centers[n] as Color);
+        if (d < least) [nearest, least] = [n, d];
+      }
+      return nearest;
     });
     for (const [n] of centers.entries()) {
       const mine = points.filter((_, i) => own[i] === n);
@@ -47,11 +52,11 @@ function cluster(points: readonly Color[], count: number) {
 
 export async function patches(file: string): Promise<Patch[]> {
   const side = SIDE * 2;
-  const { data } = await sharp(file)
+  const data = await sharp(file)
     .removeAlpha()
     .resize(side, side, { fit: "fill" })
     .raw()
-    .toBuffer({ resolveWithObject: true });
+    .toBuffer();
   const at = (i: number) => (data[i] ?? 0) / 255;
   const points = Array.from({ length: side * side }, (_, i) =>
     fromRgb(at(i * 3), at(i * 3 + 1), at(i * 3 + 2)),
@@ -75,7 +80,8 @@ function soft(own: readonly number[], side: number, n: number) {
     Float32Array.from(from, (_, i) => {
       const [x, y] = [i % side, Math.floor(i / side)];
       let [sum, weight] = [0, 0];
-      for (const [k, w] of kernel.entries()) {
+      for (let k = 0; k < kernel.length; k++) {
+        const w = kernel[k] ?? 0;
         const px = x + (k - REACH) * dx;
         const py = y + (k - REACH) * dy;
         if (px < 0 || py < 0 || px >= side || py >= side) continue;
