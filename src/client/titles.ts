@@ -1,8 +1,20 @@
 /**
  * The overview's rows of songs. Each drifts by itself and goes round unseen, and stands while the mouse or the keyboard is on it.
  */
-import { Drift, handle } from "./drift.ts";
+import { Drift, handle, timesFor } from "./drift.ts";
 import { paused } from "./screen.ts";
+
+/** What a row holds, once more, for the eye only: the keyboard gets to the one in the page. */
+const copies = (own: readonly HTMLElement[]) =>
+  own.map((li) => {
+    const copy = li.cloneNode(true) as HTMLElement;
+    copy.setAttribute("aria-hidden", "true");
+    copy.querySelector("a")?.setAttribute("tabindex", "-1");
+    return copy;
+  });
+const ownOf = (row: HTMLElement) => [
+  ...row.querySelectorAll<HTMLElement>("li:not([aria-hidden])"),
+];
 
 export class Titles {
   readonly #area: HTMLElement;
@@ -15,17 +27,8 @@ export class Titles {
   constructor(area: HTMLElement, busy: () => boolean) {
     this.#area = area;
     for (const row of area.querySelectorAll<HTMLElement>("ul")) {
-      // Three times over, and so it can go round unseen. The one in the middle is what the keyboard gets to.
-      const copies = () =>
-        [...row.children].map((li) => {
-          const copy = li.cloneNode(true) as HTMLElement;
-          copy.setAttribute("aria-hidden", "true");
-          copy.querySelector("a")?.setAttribute("tabindex", "-1");
-          return copy;
-        });
-      const [before, after] = [copies(), copies()];
-      row.prepend(...before);
-      row.append(...after);
+      // One copy goes before it, and as many after it as the screen needs (measure).
+      row.prepend(...copies(ownOf(row)));
       this.#rows.set(row, new Drift(row, this.#rows.size % 2 ? -11 : -15));
     }
     this.pause(paused());
@@ -80,7 +83,19 @@ export class Titles {
   /** They stand until they are told to drift again. */
   measure() {
     this.#drifts = false;
-    for (const one of this.#rows.values()) one.measure();
+    const sizes = [...this.#rows].map(([row, drift]) => {
+      const own = ownOf(row);
+      const left = own[0]?.getBoundingClientRect().left ?? 0;
+      const right = own.at(-1)?.getBoundingClientRect().right ?? 0;
+      return { row, drift, own, length: right - left, start: row.offsetLeft };
+    });
+    for (const { row, drift, own, length, start } of sizes) {
+      if (!length) continue;
+      const times = timesFor(length, innerWidth);
+      while (row.childElementCount < times * own.length)
+        row.append(...copies(own));
+      drift.measure(length, row.childElementCount / own.length, start);
+    }
   }
   pause(on: boolean) {
     for (const one of this.#rows.values()) {
