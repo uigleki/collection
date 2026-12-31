@@ -12,9 +12,6 @@ interface Mark {
   top: number;
   bottom: number;
 }
-const isSong = (key: string) => key.startsWith("song-");
-/** Songs follow each other quickly. Each new light is seen for this long, in ms, or they would all run together into grey. */
-const HOLD = 620;
 
 class Ground {
   readonly #root = document.getElementById("ground") as HTMLElement;
@@ -24,11 +21,8 @@ class Ground {
   readonly #lights = new Lights(this.#root);
   readonly #sheets = new Map<boolean, Promise<Blob>>();
   #marks: Mark[] = [];
-  /** The light that is shown, since when, and the one that is to be. */
+  /** The light that is shown. */
   #here = "all";
-  #since = 0;
-  #next = "all";
-  #timer = 0;
   #flows = false;
   #resting = false;
   /** The light it was last sent to. */
@@ -90,8 +84,6 @@ class Ground {
     this.#send(true);
   }
   #fail() {
-    if (this.#timer) clearTimeout(this.#timer);
-    this.#timer = 0;
     this.#tell = null;
     this.#flows = false;
     this.#root.querySelector("canvas")?.remove();
@@ -108,7 +100,7 @@ class Ground {
         at,
         up: view.up,
         calm: key === "end",
-        slow: isSong(key) || key === "all",
+        slow: key === "all",
       },
     });
   }
@@ -157,16 +149,6 @@ class Ground {
   /** To this light. `fresh`: it was never anything else. */
   to(key = "all", fresh = false) {
     if (!this.#keys.includes(key)) return;
-    this.#next = key;
-    const wait = this.#since + HOLD - performance.now();
-    if (!fresh && isSong(key) && key !== this.#here && wait > 0) {
-      this.#timer ||= window.setTimeout(() => {
-        this.#timer = 0;
-        this.to(this.#next);
-      }, wait);
-      return;
-    }
-    if (key !== this.#here) this.#since = performance.now();
     this.#here = key;
     document.documentElement.toggleAttribute("data-end", key === "end");
     if (!this.#flows) this.#lights.to(key, fresh);
@@ -195,7 +177,7 @@ class Ground {
     const eye = y + height * 0.46;
     const far = ({ top, bottom, key }: Mark) =>
       Math.max(0, top - eye, eye - bottom) -
-      (key === this.#next ? height * 0.04 : 0);
+      (key === this.#here ? height * 0.04 : 0);
     const best = this.#marks.reduce<Mark | undefined>(
       (a, b) => (a && far(a) <= far(b) ? a : b),
       undefined,

@@ -25,8 +25,8 @@ export interface Way {
   flyers: Flyer[];
   /** The one the reader goes to. */
   row: HTMLElement | null;
-  /** It has set out for the list (1) or the overview (0), or turned round to it. */
-  turned?(goal: 0 | 1): void;
+  /** What stands right beside it in the overview and in the list. It would be run through, so it leaves at once and comes only as the flight ends. */
+  beside?: [HTMLElement, HTMLElement];
   /** Puts everything back that was only there for the flight. */
   done?(): void;
 }
@@ -114,8 +114,7 @@ export class Travel {
     const way = this.#way;
     if (!way) return;
     this.#goal = goal;
-    way.turned?.(goal);
-    const { up, down, flyers } = way;
+    const { up, down, flyers, beside = [] } = way;
     const shift = this.#shift;
     const at = goal ? down : up;
     scrollToPlace(at);
@@ -156,6 +155,14 @@ export class Travel {
           look: ([y]) => ({ opacity: clamp(1 - far(y) * late) }),
         };
       }),
+      ...beside.map(
+        (el, n): Part => ({
+          el,
+          look: ([, x]) => ({
+            opacity: clamp(1 - (n ? far(x) : 1 - far(x)) * 25),
+          }),
+        }),
+      ),
       ...flyers.map(
         (f): Part => ({
           el: f.el,

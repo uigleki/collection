@@ -103,7 +103,7 @@ export function meet(layer: HTMLElement): Home {
     row: HTMLElement,
     link: HTMLAnchorElement,
     far: number,
-  ): Pick<Way, "flyers" | "turned" | "done"> | null => {
+  ): Pick<Way, "flyers" | "beside" | "done"> | null => {
     const cover = row.querySelector<HTMLElement>("[data-mover]");
     if (!cover) {
       const line = row.querySelector<HTMLElement>(".song");
@@ -237,10 +237,11 @@ export function meet(layer: HTMLElement): Home {
     [tall, width] = [height(), innerWidth];
     ground.measure([
       { key: "all", el: overview },
-      ...all.map((el) => ({
+      ...([...works.children] as HTMLElement[]).map((el) => ({
         key: el.id,
         el: el.querySelector<HTMLElement>("[data-mover]") ?? el,
       })),
+      { key: "music", el: songs },
       { key: "end", el: end },
     ]);
     if (still) return;

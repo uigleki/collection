@@ -4,7 +4,6 @@ import { fontCharacters } from "../../scripts/cjk-characters.ts";
 import { catalog } from "../content/catalog.ts";
 import type { WorkMeta } from "../content/collection.ts";
 import { songName } from "../content/parse.ts";
-import colors from "../content/song-colors.json" with { type: "json" };
 import { coverOf } from "./covers.ts";
 import { esc } from "./html.ts";
 import { tracks, why, works } from "./shelf.ts";
@@ -114,11 +113,10 @@ describe("what the pages say", () => {
 
   it("shows every song, in the overview and in the list", () => {
     const html = own(page("index.html")).replace(/<[^>]+>/g, "");
-    for (const track of tracks)
-      expect(
-        html.split(esc(songName(track))).length - 1,
-        songName(track),
-      ).toBeGreaterThanOrEqual(2);
+    for (const track of tracks) {
+      expect(html).toContain(esc(songName(track)));
+      expect(html).toContain(esc(`${track.title} ${track.artist}`));
+    }
   });
 
   it("credits the source of every cover", () => {
@@ -128,18 +126,6 @@ describe("what the pages say", () => {
       expect(Boolean(cover), slug).toBe(Boolean(art));
       if (cover) expect(html).toContain(cover.sourceUrl);
     }
-  });
-});
-
-describe("song-colors.json", () => {
-  it("has every song of the README and no other", () => {
-    expect(Object.keys(colors)).toEqual(tracks.map(songName));
-  });
-  it("has a color for each theme wherever there is a seed", () => {
-    for (const [name, own] of Object.entries(colors))
-      if (own)
-        for (const color of [own.seed, own.light, own.dark])
-          expect(color, name).toMatch(/^#[0-9a-f]{6}$/);
   });
 });
 

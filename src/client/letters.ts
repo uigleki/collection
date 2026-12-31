@@ -1,10 +1,10 @@
 import type { Way } from "./travel.ts";
 
 /**
- * A line of text goes from one place to another, letter for letter. Where it has one row in the overview and more in the list, every row goes its own way.
- * Returns what flies, standing in the list, over `to`, whose own text is to be hidden meanwhile.
+ * A name goes from one place to another, letter for letter, and takes on the size it has there. Where it has one row in the overview and more in the list, every row goes its own way.
+ * Returns what flies, standing in the list, over `to`, a part of `line`, whose own text is to be hidden meanwhile.
  */
-function letters(from: HTMLElement, to: HTMLElement) {
+function letters(from: HTMLElement, to: HTMLElement, line: HTMLElement) {
   /** Every character with its place, in the order of reading. */
   const places = (el: HTMLElement) => {
     const range = document.createRange();
@@ -24,7 +24,10 @@ function letters(from: HTMLElement, to: HTMLElement) {
   };
   const there = places(from);
   const here = places(to);
-  const base = to.getBoundingClientRect();
+  const base = line.getBoundingClientRect();
+  const high = (el: HTMLElement) =>
+    Number.parseFloat(getComputedStyle(el).fontSize);
+  const size = high(from) / high(to);
   const rows: (typeof here)[] = [];
   for (const one of here) {
     const row = rows.at(-1);
@@ -45,53 +48,45 @@ function letters(from: HTMLElement, to: HTMLElement) {
     const el = document.createElement("span");
     el.className = "flying";
     el.setAttribute("aria-hidden", "true");
-    // A row that begins inside a span does not take that span along by itself.
-    const wrap = first.node.parentElement;
-    if (wrap !== to && wrap === last.node.parentElement && wrap) {
-      const copy = wrap.cloneNode() as HTMLElement;
-      copy.append(range.cloneContents());
-      el.append(copy);
-    } else el.append(range.cloneContents());
-    const y = Math.min(...row.map(({ box }) => box.top)) - base.top;
+    const copy = to.cloneNode() as HTMLElement;
+    copy.append(range.cloneContents());
+    el.append(copy);
     el.style.left = `${first.box.left - base.left}px`;
-    el.style.top = `${y}px`;
-    to.append(el);
+    el.style.top = `${first.box.top - base.top}px`;
+    line.append(el);
+    // Its letters stand lower in it than its edge, as much as its line is higher than they are.
+    const own = places(copy)[0]?.box.top ?? first.box.top;
+    el.style.top = `${2 * first.box.top - own - base.top}px`;
     return [
       {
         el,
         x: start.box.left - first.box.left,
         y: start.box.top - first.box.top,
-        size: 1,
+        size,
       },
     ];
   });
 }
 
-/** What flies of a song's line, between its link in the overview and its place in the list, which is `far` further down the screen. */
+/** A song's name flies between its link in the overview and its place in the list, which is `far` further down the screen. */
 export function songFlyers(
   link: HTMLElement,
   line: HTMLElement,
   far: number,
-): Pick<Way, "flyers" | "turned" | "done"> {
-  const all = letters(link, line);
-  line.style.visibility = "hidden";
-  // It may have the keyboard's focus, which nothing hidden can keep.
-  link.style.opacity = "0";
-  const colored = (on: boolean) => {
-    for (const { el } of all) el.toggleAttribute("data-colored", on);
-    // Without this the browser would see only where it ends, and nothing would change on the way.
-    void all[0]?.el.offsetWidth;
-  };
+): Pick<Way, "flyers" | "beside" | "done"> | null {
+  const from = link.querySelector<HTMLElement>(".title");
+  const to = line.querySelector<HTMLElement>(".title");
+  const artist = line.querySelector<HTMLElement>(".artist");
+  if (!from || !to || !artist) return null;
+  const all = letters(from, to, line);
+  from.style.visibility = to.style.visibility = "hidden";
   return {
     flyers: all.map((one) => ({ ...one, y: one.y + far })),
-    turned(goal) {
-      colored(!goal);
-      colored(goal === 1);
-    },
+    // The artist stands before the name in the overview and behind it in the list.
+    beside: [link, artist],
     done() {
       for (const { el } of all) el.remove();
-      line.style.visibility = "";
-      link.style.opacity = "";
+      from.style.visibility = to.style.visibility = "";
     },
   };
 }

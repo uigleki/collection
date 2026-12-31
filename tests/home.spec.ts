@@ -51,13 +51,13 @@ const follow = (page: Page, hash: string, frames: number, turn = -1) =>
         return { x: r?.left ?? 0, y: r?.top ?? 0 };
       };
       const text = !row?.querySelector("[data-mover]");
-      const from = at(link?.querySelector(text ? "span" : ".box"));
+      const from = at(link?.querySelector(text ? ".title" : ".box"));
       link?.click();
       const thing = () =>
         at(
           text
-            ? (row?.querySelector(".flying span") ??
-                row?.querySelector(".song span"))
+            ? (row?.querySelector(".flying .title") ??
+                row?.querySelector(".song .title"))
             : row?.querySelector("[data-mover]"),
         );
       // Where it sets out, however late the browser is with its first frame.

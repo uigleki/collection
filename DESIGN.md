@@ -14,6 +14,8 @@ The site should meet the three criteria the collection applies to works (docs/wh
   However far away the place is, the way is at most one screen long.
 - A work the visitor scrolls to comes in from the side, once.
   What has been seen, and what flies past too fast to be looked at, is simply there.
+- In the list a song's name leads: it is the largest, its artist stands small beside it, and the sentence about it small and quiet below.
+  There are many songs, so none has a color of its own, neither its name nor the ground.
 - A song in the list is only read: nothing about it says it could be pressed, and nothing happens when it is.
 - Wherever the visitor turns back up in the list, the way to the start is there, in the lower right corner: a thumb reaches it, and no line begins there.
   What stands on the screen flies home with it, and Back does not lead down again.
@@ -22,19 +24,13 @@ The site should meet the three criteria the collection applies to works (docs/wh
 
 ## The ground
 
-- The page stands on the light of whatever the visitor looks at: a work's cover, a song's color, all the covers at once in the overview, the hour before sunrise at the end.
+- The page stands on the light of whatever the visitor looks at: a work's cover, all the covers at once in the overview, one calm light for all the songs, the hour before sunrise at the end.
 - It moves the way Apple moves an album's cover behind the lyrics: the picture is enlarged until no detail is left, in three copies that turn over each other.
   A new light comes in from the side the visitor moves towards and is stirred into the old one, not faded over it: two colors half mixed all over the screen would be a third one that belongs to neither.
 - A light has only colors its cover has.
   Blurring a cover would mix yellow and blue into a green that is not on it, so its colors are found first and only their places are blurred.
 - Every light is brought to the same lightness for its theme, so all text on it meets WCAG AA wherever it stands.
 - Where it cannot be drawn, and with reduced motion, the same lights stand still and fade over each other.
-
-## Song colors
-
-- `src/content/song-colors.json` holds, for each song, the color its cover art is known by (the seed) and the two colors made from it: the `primary` of Flutter's `ColorScheme.fromSeed`, light and dark.
-- A title has its color in the list only; the overview stays in one ink.
-- A cover without a color gives its song none: the title keeps the text color and the light is grey.
 
 ## Motion
 

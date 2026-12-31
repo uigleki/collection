@@ -105,12 +105,9 @@
   display: block;
   padding: 0.3rem 1.1rem;
 }
-.titles a,
-.song {
+.titles a {
   font-size: 1rem;
   line-height: 1.45;
-}
-.titles a {
   white-space: nowrap;
 }
 .artist {
@@ -206,11 +203,11 @@
   padding: 5rem var(--left) 0;
 }
 .songs {
-  padding-top: 1.6rem;
+  padding-top: 2rem;
 }
 .songs li {
   position: relative;
-  padding-bottom: 2.1rem;
+  padding-bottom: 2.15rem;
 }
 /* The names of the kinds. */
 .list h2 {
@@ -237,7 +234,7 @@
 .songs li:focus-visible::after {
   content: "";
   position: absolute;
-  inset: 0 0 2.1rem;
+  inset: 0 0 2.15rem;
   outline: 2px solid;
   outline-offset: 4px;
   border-radius: 4px;
@@ -248,30 +245,36 @@
 }
 .song {
   position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.9rem;
+  align-items: baseline;
 }
 .song .title {
-  color: var(--own, inherit);
+  font-size: 1.45rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
-/* A row of it on its way (letters.ts). Its color comes and goes with it. */
+.song .title[lang] {
+  letter-spacing: 0;
+}
+.song .artist {
+  line-height: 1.4;
+}
+/* A row of it on its way (letters.ts). */
 .flying {
   position: absolute;
   visibility: visible;
+  transform-origin: 0 0;
   white-space: pre;
-}
-.flying .title {
-  transition: color 0.3s;
-}
-.flying:not([data-colored]) .title {
-  color: var(--ink);
 }
 .songs em {
   display: block;
-  margin-top: 0.15rem;
-  font-size: clamp(1.4rem, 5.9vw, 2rem);
-  font-weight: 300;
+  margin-top: 0.2rem;
   font-style: normal;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
+  line-height: 1.45;
+  color: var(--quiet);
   text-wrap: balance;
 }
 /* The last screen has one thing on it, and one line about it. */
@@ -323,9 +326,14 @@
   .covers {
     justify-content: space-between;
   }
-  .titles a,
-  .song {
+  .titles a {
     font-size: 1.1rem;
+  }
+  .song .title {
+    font-size: 1.7rem;
+  }
+  .songs em {
+    font-size: 1.08rem;
   }
   /* Smaller than a work's title beside it. */
   .list h2 {

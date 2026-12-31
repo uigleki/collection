@@ -15,7 +15,6 @@ Perfect Collection — works that enrich rather than diminish.
 - Unit tests: `pnpm run test [file]`
 - E2E tests: `pnpm run test:e2e [spec] [--project chromium]`
 - After changing any `art` in `src/content/catalog.ts`: `pnpm node scripts/fetch-covers.ts`
-- After adding a song or changing a seed in `src/content/song-colors.json`: `pnpm node scripts/song-colors.ts`
 
 ## Structure
 
