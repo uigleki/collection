@@ -188,8 +188,8 @@ const MOODS = [
   {
     key: essayLight(1),
     hues: [4.45, 4.7, 4.3, 5],
-    light: tone(0.82, 0.02, 0.022),
-    dark: tone(0.19, 0.016, 0.02),
+    light: tone(0.885, 0.014, 0.022),
+    dark: tone(0.235, 0.02, 0.02),
   },
   {
     key: essayLight(2),

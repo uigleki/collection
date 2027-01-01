@@ -28,6 +28,7 @@ The site should meet the three criteria the collection applies to works (docs/wh
   What it says in a line or two stands large, the trick steps back, and the truth has a line beside it.
 - The ground follows what it speaks of: warm for what is true, grey and cold for the shortcuts, and at the end the same dawn and the same moon as on the home page.
   It changes over several seconds, so the reader notices it only afterwards.
+  The shortcuts are cold by their hue and only a little darker than the rest: the trick is written in the quiet color, and it must read as easily there as elsewhere.
 - The last line has the sky to itself, and the moon is out only once the text before it has left its place.
 
 ## The ground
