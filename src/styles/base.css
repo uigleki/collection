@@ -12,6 +12,8 @@
   --shape: 0.7;
   /* The left edge everything stands on. */
   --left: 7vw;
+  /* How far from the bottom the last line of a page stands. */
+  --foot: max(4.5rem, 9svh);
   --cover: 56vw;
   --text: 78vw;
   background: var(--paper);
