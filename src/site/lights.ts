@@ -197,6 +197,25 @@ const MOODS = [
     light: tone(0.94, 0.014, 0.026),
     dark: tone(0.27, 0.024, 0.03),
   },
+  // TEMPORARY, never to be merged (client/compare.ts).
+  {
+    key: "essay-2-now",
+    hues: [4.45, 4.7, 4.3, 5],
+    light: tone(0.82, 0.02, 0.022),
+    dark: tone(0.19, 0.016, 0.02),
+  },
+  {
+    key: "essay-2-a",
+    hues: [4.45, 4.7, 4.3, 5],
+    light: tone(0.855, 0.016, 0.022),
+    dark: tone(0.213, 0.018, 0.02),
+  },
+  {
+    key: "essay-2-c",
+    hues: [4.45, 4.7, 4.3, 5],
+    light: tone(0.91, 0.014, 0.022),
+    dark: tone(0.255, 0.022, 0.02),
+  },
 ];
 const mood = (hues: readonly number[], { middle, spread, color }: Tone) =>
   blend(

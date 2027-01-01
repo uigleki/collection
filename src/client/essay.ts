@@ -1,4 +1,5 @@
 /** The essay: while it is read, the ground follows what it speaks of, and its last two lines come in, once. */
+import { compare } from "./compare.ts";
 import type { Pace } from "./flow.ts";
 import { ground } from "./ground.ts";
 import { currentLayer, view } from "./screen.ts";
@@ -30,6 +31,7 @@ for (const change of ["scroll", "resize"])
 export function openEssay(layer: HTMLElement) {
   essay = layer.querySelector(".essay") && layer;
   if (!essay) return false;
+  compare(essay);
   parts = [...essay.querySelectorAll<HTMLElement>("[data-ground]")];
   for (const line of essay.querySelectorAll<HTMLElement>(
     ":is(.closing, .found) .said",
