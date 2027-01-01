@@ -10,18 +10,16 @@ const CLEAR = 0.15;
 
 let essay: HTMLElement | null = null;
 let parts: HTMLElement[] = [];
-let lines: HTMLElement[] = [];
 
 function look(pace?: Pace) {
   if (!essay || currentLayer() !== essay) return;
   view.look(performance.now());
-  /** The light of the last part that has come so far up the screen. */
   const lightAt = (line: number) =>
     parts.findLast(
       (part) => part.getBoundingClientRect().top <= innerHeight * line,
     )?.dataset.ground;
   ground.to(lightAt(EYE), { pace, moon: lightAt(CLEAR) === "end" });
-  for (const line of lines)
+  for (const line of essay.querySelectorAll<HTMLElement>('[data-line="waits"]'))
     if (line.getBoundingClientRect().bottom <= innerHeight)
       line.dataset.line = "here";
 }
@@ -33,10 +31,10 @@ export function openEssay(layer: HTMLElement) {
   essay = layer.querySelector(".essay") && layer;
   if (!essay) return false;
   parts = [...essay.querySelectorAll<HTMLElement>("[data-ground]")];
-  lines = [
-    ...essay.querySelectorAll<HTMLElement>(":is(.closing, .found) .said"),
-  ];
-  for (const line of lines) line.dataset.line ??= "waits";
+  for (const line of essay.querySelectorAll<HTMLElement>(
+    ":is(.closing, .found) .said",
+  ))
+    line.dataset.line ??= "waits";
   look();
   return true;
 }
