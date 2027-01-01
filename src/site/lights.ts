@@ -188,8 +188,8 @@ const MOODS = [
   {
     key: essayLight(1),
     hues: [4.45, 4.7, 4.3, 5],
-    light: tone(0.885, 0.014, 0.022),
-    dark: tone(0.235, 0.02, 0.02),
+    light: tone(0.885, 0.014, 0.014),
+    dark: tone(0.235, 0.02, 0.018),
   },
   {
     key: essayLight(2),
@@ -207,14 +207,14 @@ const MOODS = [
   {
     key: "essay-2-a",
     hues: [4.45, 4.7, 4.3, 5],
-    light: tone(0.855, 0.016, 0.022),
-    dark: tone(0.213, 0.018, 0.02),
+    light: tone(0.855, 0.016, 0.018),
+    dark: tone(0.213, 0.018, 0.018),
   },
   {
     key: "essay-2-c",
     hues: [4.45, 4.7, 4.3, 5],
-    light: tone(0.91, 0.014, 0.022),
-    dark: tone(0.255, 0.022, 0.02),
+    light: tone(0.91, 0.014, 0.012),
+    dark: tone(0.255, 0.022, 0.018),
   },
 ];
 const mood = (hues: readonly number[], { middle, spread, color }: Tone) =>
