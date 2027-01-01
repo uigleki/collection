@@ -34,7 +34,7 @@
   opacity: 0;
   transition: opacity 0.6s cubic-bezier(0.3, 0, 0.3, 1);
 }
-#ground[data-slow] i {
+#ground[data-pace="reading"] i {
   transition-duration: 2.5s;
 }
 #ground:has(canvas[data-shown]) i {

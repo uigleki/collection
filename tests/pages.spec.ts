@@ -444,6 +444,9 @@ test.describe("under a finger", () => {
   const across = (...xs: number[]) => xs.map((x): [number, number] => [x, 400]);
   const down = (...ys: number[]) => ys.map((y): [number, number] => [200, y]);
   const COVER = "[data-work] [data-cover]";
+  const TO_THE_NEXT = across(350, 320, 270, 200, 130, 60);
+  const PULL = [200, 215, 240, 290, 350, 420, 500];
+  const A_LITTLE = down(200, 215, 225, 235, 236, 236);
 
   test.beforeEach(async ({ page }) => {
     await atTheList(page);
@@ -455,17 +458,17 @@ test.describe("under a finger", () => {
   test("a swipe brings the next work, and can be caught and turned back", async ({
     page,
   }) => {
-    await drag(page, across(350, 320, 270, 200, 130, 60), "[data-slide]");
+    await drag(page, TO_THE_NEXT, "[data-slide]");
     await expect(heading(page, "偽物語")).toBeFocused();
     await atRest(page);
-    await drag(page, across(350, 320, 270, 200, 130, 60), "[data-slide]");
+    await drag(page, TO_THE_NEXT, "[data-slide]");
     await drag(page, across(60, 100, 160, 230, 300, 380), "[data-slide]");
     await expect(heading(page, "偽物語")).toBeFocused();
     await atRest(page);
   });
 
   test("pulled a little, the cover returns", async ({ page }) => {
-    await drag(page, down(200, 215, 225, 235, 236, 236), COVER);
+    await drag(page, A_LITTLE, COVER);
     await expect(heading(page, "化物語")).toBeVisible();
     await atRest(page);
   });
@@ -476,11 +479,12 @@ test.describe("under a finger", () => {
     const before = await page
       .locator(COVER)
       .evaluate((el) => el.getBoundingClientRect().top);
-    const ys = [200, 215, 240, 290, 350, 420, 500];
-    const seen = await drag(page, down(...ys), COVER);
+    const seen = await drag(page, down(...PULL), COVER);
     // The first move only tells that it is a pull.
     for (const [i, { y }] of seen.entries())
-      expect(Math.abs(y - before - ((ys[i + 1] ?? 0) - 215))).toBeLessThan(1.5);
+      expect(Math.abs(y - before - ((PULL[i + 1] ?? 0) - 215))).toBeLessThan(
+        1.5,
+      );
     await expect(heading(page, COLLECTION)).toBeVisible();
     await atRest(page);
     await expect(page).toHaveURL("/");
@@ -498,7 +502,7 @@ test.describe("under a finger", () => {
     await work.click();
     await expect(heading(page, "化物語")).toBeFocused();
     await atRest(page);
-    await drag(page, down(200, 215, 240, 290, 350, 420, 500), COVER);
+    await drag(page, down(...PULL), COVER);
     await expect(work).toBeFocused();
     await atRest(page);
     await settled(page);
@@ -523,7 +527,7 @@ test.describe("under a finger", () => {
       };
       look();
     });
-    await drag(page, down(200, 215, 225, 235, 236, 236), COVER);
+    await drag(page, A_LITTLE, COVER);
     await atRest(page);
     expect(
       await page.evaluate(() => [
@@ -535,8 +539,8 @@ test.describe("under a finger", () => {
   test("caught on its way to the next work, it is not pulled down", async ({
     page,
   }) => {
-    await drag(page, across(350, 320, 270, 200, 130, 60), "[data-slide]");
-    await drag(page, down(200, 215, 240, 290, 350, 420, 500), "[data-slide]");
+    await drag(page, TO_THE_NEXT, "[data-slide]");
+    await drag(page, down(...PULL), "[data-slide]");
     await expect(heading(page, "偽物語")).toBeFocused();
     await atRest(page);
     await expect(page).toHaveURL(/nisemonogatari$/);

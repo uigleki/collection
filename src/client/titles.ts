@@ -92,12 +92,14 @@ export class Titles {
       const right = own.at(-1)?.getBoundingClientRect().right ?? 0;
       return { row, drift, own, length: right - left, start: row.offsetLeft };
     });
+    // To read it after a write makes a phone's browser lay out the page again.
+    const width = innerWidth;
     for (const { row, drift, own, length, start } of sizes) {
       if (!length) continue;
-      const times = timesFor(length, innerWidth);
+      const times = timesFor(length, width);
       while (row.childElementCount < times * own.length)
         row.append(...copies(own));
-      drift.measure(length, row.childElementCount / own.length, start);
+      drift.measure(length, row.childElementCount / own.length, start, width);
     }
   }
   pause(on: boolean) {

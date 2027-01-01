@@ -5,7 +5,7 @@ import type { Way } from "./travel.ts";
  * Returns what flies, standing in the list, over `to`, a part of `line`, whose own text is to be hidden meanwhile.
  */
 function letters(from: HTMLElement, to: HTMLElement, line: HTMLElement) {
-  /** Every character with its place, in the order of reading. */
+  /** Every character with its place, in the order of reading. A browser that translates the page puts elements of its own around the text. */
   const places = (el: HTMLElement) => {
     const range = document.createRange();
     const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);

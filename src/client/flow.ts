@@ -107,7 +107,7 @@ void main() {
 const PACES = {
   usual: { pace: 3.2, push: 1 },
   slow: { pace: 2.4, push: 0.35 },
-  /** Over several seconds: somebody is reading on it. */
+  /** Over several seconds: somebody is reading on it, and notices it only afterwards. ground.css has it too. */
   reading: { pace: 0.32, push: 0.12 },
 };
 export type Pace = keyof typeof PACES;

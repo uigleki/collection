@@ -142,13 +142,15 @@ test("in the essay it follows what is being read, and the moon waits until no te
       "opacity",
       "1",
     );
-  /** Until the part begins this far down the screen. */
+  /** Until the part begins this far down the screen, and what fades then has done so: it takes seconds. */
   const to = (key: string, part: number) =>
     page.evaluate(
-      ([key, part]) => {
+      async ([key, part]) => {
         const el = document.querySelector(`[data-ground="${key}"]`);
         const top = el?.getBoundingClientRect().top ?? 0;
         scrollBy(0, top - innerHeight * Number(part));
+        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+        for (const fade of document.getAnimations()) fade.finish();
       },
       [key, part] as const,
     );

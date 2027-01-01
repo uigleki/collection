@@ -146,25 +146,21 @@ class Ground {
     this.#tell?.({ resting: on });
   }
 
-  /** To this light. `fresh`: it was never anything else. */
-  to(key = "all", fresh = false) {
+  /** To this light. `fresh`: it was never anything else. `pace`: where it is not the light's own. `moon`: where it waits for something else than the light. */
+  to(
+    key = "all",
+    {
+      fresh = false,
+      pace,
+      moon = key === "end",
+    }: { fresh?: boolean; pace?: Pace | undefined; moon?: boolean } = {},
+  ) {
     if (!this.#keys.includes(key)) return;
     this.#here = key;
-    this.moon(key === "end");
-    delete this.#root.dataset.slow;
+    document.documentElement.toggleAttribute("data-moon", moon);
+    this.#root.dataset.pace = pace ?? "";
     if (!this.#flows) this.#lights.to(key, fresh);
-    this.#send(fresh);
-  }
-  /** To this light under somebody who reads: so slowly that they notice it only afterwards. */
-  follow(key = "all") {
-    if (!this.#keys.includes(key)) return;
-    this.#here = key;
-    this.#root.dataset.slow = "";
-    if (!this.#flows) this.#lights.to(key);
-    this.#send(false, "reading");
-  }
-  moon(on: boolean) {
-    document.documentElement.toggleAttribute("data-moon", on);
+    this.#send(fresh, pace);
   }
   /** Between two works, as far as the finger has gone. */
   mix(from: string, to: string, part: number) {

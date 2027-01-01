@@ -232,12 +232,13 @@ export function meet(layer: HTMLElement): Home {
   const keep = ({ el, at }: Mark) =>
     scrollToPlace(topOf(el) - at * innerHeight);
   const measure = () => {
-    const all = [...works.children, ...songs.children] as HTMLElement[];
+    const shelf = [...works.children] as HTMLElement[];
+    const all = [...shelf, ...songs.children] as HTMLElement[];
     rows = all.map((el) => ({ el, y: topOf(el) }));
     [tall, width] = [height(), innerWidth];
     ground.measure([
       { key: "all", el: overview },
-      ...([...works.children] as HTMLElement[]).map((el) => ({
+      ...shelf.map((el) => ({
         key: el.id,
         el: el.querySelector<HTMLElement>("[data-mover]") ?? el,
       })),
@@ -253,7 +254,7 @@ export function meet(layer: HTMLElement): Home {
   const jumped = (y: number, fresh = false) => {
     view.jump(y);
     arrivals.settle();
-    ground.to(ground.look(), fresh);
+    ground.to(ground.look(), { fresh });
     remember();
     wake();
   };

@@ -75,6 +75,17 @@ const single = (color: Color): Patch[] =>
     places,
   }));
 
+/** Each color where its patch is, running softly into the others. */
+const blend = (
+  colors: readonly Color[],
+  of: readonly Pick<Patch, "places">[],
+): Light =>
+  Array.from({ length: SIDE * SIDE }, (_, i) =>
+    mix(
+      colors.map((color, n) => [color, (of[n]?.places[i] ?? 0) ** 1.4 + 1e-6]),
+    ),
+  );
+
 /** A yellow that is made dark looks green. To the eye its dark form is amber. */
 function amber(h: number, l: number) {
   const [from, to] = [1.35, 2.15];
@@ -121,9 +132,7 @@ function toned(of: readonly Patch[], tone: Tone, accent: Color): Light {
     const with_ = polar(l, lent, amber(hue(accent), l));
     return [l, plain[1] + with_[1], plain[2] + with_[2]];
   });
-  return Array.from({ length: SIDE * SIDE }, (_, i) =>
-    mix(own.map((color, n) => [color, (of[n]?.places[i] ?? 0) ** 1.4 + 1e-6])),
-  );
+  return blend(own, of);
 }
 
 /** All the works at once, each where its cover is in a phone's overview: the cool ones as the blue of an evening, the warm ones as its rose. */
@@ -159,40 +168,43 @@ function together(all: readonly Patch[][], tone: Tone): Light {
   });
 }
 
-/** All the songs stand on one light, blue and violet with a little rose: there are many of them, and they follow each other quickly. */
-const MUSIC = [4.55, 5.2, 4.2, 0.2];
-/** The parts of the essay: what is true is warm, what is false grey and cold, and at the recognition the first rose is in the blue. */
-const ESSAY = [
+export const essayLight = (part: number) => `essay-${part + 1}`;
+/** The lights that are no cover's, each out of a few hues. */
+const MOODS = [
+  // All the songs stand on one, blue and violet with a little rose: there are many of them, and they follow each other quickly.
   {
+    key: "music",
+    hues: [4.55, 5.2, 4.2, 0.2],
+    light: tone(0.92, 0.014, 0.024),
+    dark: tone(0.25, 0.022, 0.034),
+  },
+  // The parts of the essay: what is true is warm, what is false grey and cold, and at the recognition the first rose is in the blue.
+  {
+    key: essayLight(0),
     hues: [1.2, 0.75, 1.45, 0.3],
     light: tone(0.93, 0.014, 0.022),
     dark: tone(0.29, 0.024, 0.034),
   },
   {
+    key: essayLight(1),
     hues: [4.45, 4.7, 4.3, 5],
     light: tone(0.82, 0.02, 0.022),
     dark: tone(0.19, 0.016, 0.02),
   },
   {
+    key: essayLight(2),
     hues: [4.6, 5.4, 0.4, 1.1],
     light: tone(0.94, 0.014, 0.026),
     dark: tone(0.27, 0.024, 0.03),
   },
 ];
-export const essayLight = (part: number) => `essay-${part + 1}`;
-/** A light that is no cover's, out of a few hues. */
-const mood = (
-  hues: readonly number[],
-  { middle, spread, color }: Tone,
-): Light => {
-  const own = spots.map(
-    ({ l }, n): Color =>
+const mood = (hues: readonly number[], { middle, spread, color }: Tone) =>
+  blend(
+    spots.map(({ l }, n) =>
       polar(middle + (l - 0.575) * 7 * spread, color, hues[n] ?? 0),
+    ),
+    spots,
   );
-  return Array.from({ length: SIDE * SIDE }, (_, i) =>
-    mix(own.map((c, n) => [c, (spots[n]?.places[i] ?? 0) ** 1.4 + 1e-6])),
-  );
-};
 
 /** The hour before the sun, from top to bottom: at night hardly a color, by day a blue deep enough for a pale moon to show, and rose near the ground. */
 const NIGHT: Light = paint((x, y) => {
@@ -224,12 +236,10 @@ const TONES = {
   light: {
     work: tone(0.85, 0.042, 0.06),
     all: tone(0.94, 0.012, 0.02),
-    music: tone(0.92, 0.014, 0.024),
   },
   dark: {
     work: tone(0.32, 0.05, 0.058),
     all: tone(0.23, 0.022, 0.022),
-    music: tone(0.25, 0.022, 0.034),
   },
 };
 
@@ -258,9 +268,8 @@ export async function sheets() {
           TONES[theme].all,
         ),
     },
-    { key: "music", draw: (theme) => mood(MUSIC, TONES[theme].music) },
-    ...ESSAY.map(({ hues, ...tones }, n) => ({
-      key: essayLight(n),
+    ...MOODS.map(({ key, hues, ...tones }) => ({
+      key,
       draw: (theme: Theme) => mood(hues, tones[theme]),
     })),
     { key: "end", draw: (theme) => (theme === "dark" ? NIGHT : DAY) },
