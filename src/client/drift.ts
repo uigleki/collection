@@ -18,10 +18,10 @@ export const timesFor = (length: number, width: number) =>
 export class Drift {
   readonly #track: HTMLElement;
   readonly #pace: number;
-  /** Its content once, all of the track, and where on the screen the track begins. */
+  /** Its content once, and between which places the track fills the screen. */
   #length = 0;
-  #whole = 0;
-  #start = 0;
+  #least = 0;
+  #most = 0;
   #paused = false;
   #resting = false;
   #animation: Animation | null = null;
@@ -33,11 +33,12 @@ export class Drift {
     this.#track = track;
     this.#pace = pace;
   }
-  measure(length: number, times: number, start: number) {
+  /** `start`: where on the screen, which is so wide, the track begins. */
+  measure(length: number, times: number, start: number, width: number) {
     const [x] = this.now();
     this.#length = length;
-    this.#whole = length * times;
-    this.#start = start;
+    this.#least = width - length * times - start;
+    this.#most = -start;
     this.place(x);
   }
   now(): [x: number, v: number] {
@@ -46,11 +47,9 @@ export class Drift {
   /** The same picture, moved by whole lengths where it has to be, so that the track fills the screen from here until it has gone `way`. */
   #fit(x: number, way = 0) {
     const l = this.#length || 1;
-    const most = -this.#start;
-    const least = innerWidth - this.#whole - this.#start;
     const [low, high] = [Math.min(x, x + way), Math.max(x, x + way)];
-    if (high > most) return x - Math.ceil((high - most) / l) * l;
-    if (low < least) return x + Math.ceil((least - low) / l) * l;
+    if (high > this.#most) return x - Math.ceil((high - this.#most) / l) * l;
+    if (low < this.#least) return x + Math.ceil((this.#least - low) / l) * l;
     return x;
   }
   #stop(x: number) {

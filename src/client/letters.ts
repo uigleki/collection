@@ -1,27 +1,21 @@
 import type { Way } from "./travel.ts";
 
+/** Where every character of a name is, which is a single run of text, in the order of reading. */
+function places(el: HTMLElement) {
+  const text = el.firstChild as Text;
+  const range = document.createRange();
+  return Array.from({ length: text.length }, (_, at) => {
+    range.setStart(text, at);
+    range.setEnd(text, at + 1);
+    return { at, box: range.getBoundingClientRect() };
+  });
+}
+
 /**
  * A name goes from one place to another, letter for letter, and takes on the size it has there. Where it has one row in the overview and more in the list, every row goes its own way.
  * Returns what flies, standing in the list, over `to`, a part of `line`, whose own text is to be hidden meanwhile.
  */
 function letters(from: HTMLElement, to: HTMLElement, line: HTMLElement) {
-  /** Every character with its place, in the order of reading. */
-  const places = (el: HTMLElement) => {
-    const range = document.createRange();
-    const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    const all: { node: Text; at: number; box: DOMRect }[] = [];
-    for (let node = texts.nextNode(); node; node = texts.nextNode())
-      for (let at = 0; at < (node as Text).length; at++) {
-        range.setStart(node, at);
-        range.setEnd(node, at + 1);
-        all.push({
-          node: node as Text,
-          at,
-          box: range.getBoundingClientRect(),
-        });
-      }
-    return all;
-  };
   const there = places(from);
   const here = places(to);
   const base = line.getBoundingClientRect();
@@ -35,21 +29,18 @@ function letters(from: HTMLElement, to: HTMLElement, line: HTMLElement) {
     if (row && last && one.box.top < last.box.bottom - 4) row.push(one);
     else rows.push([one]);
   }
-  let n = 0;
   return rows.flatMap((row) => {
-    const index = n;
-    n += row.length;
-    const [first, last] = [row[0], row.at(-1)];
-    const start = there[index];
-    if (!first || !last || !start) return [];
-    const range = document.createRange();
-    range.setStart(first.node, first.at);
-    range.setEnd(last.node, last.at + 1);
+    const [first] = row;
+    const start = first && there[first.at];
+    if (!start) return [];
     const el = document.createElement("span");
     el.className = "flying";
     el.setAttribute("aria-hidden", "true");
     const copy = to.cloneNode() as HTMLElement;
-    copy.append(range.cloneContents());
+    copy.textContent = (to.textContent ?? "").slice(
+      first.at,
+      first.at + row.length,
+    );
     el.append(copy);
     el.style.left = `${first.box.left - base.left}px`;
     el.style.top = `${first.box.top - base.top}px`;
