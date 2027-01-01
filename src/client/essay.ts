@@ -1,6 +1,7 @@
 /** The essay: while it is read, the ground follows what it speaks of, and its last two lines come in, once. */
+import type { Pace } from "./flow.ts";
 import { ground } from "./ground.ts";
-import { currentLayer, reduced, view } from "./screen.ts";
+import { currentLayer, view } from "./screen.ts";
 
 /** A part begins when it has come this far up the screen. */
 const EYE = 0.55;
@@ -11,34 +12,31 @@ let essay: HTMLElement | null = null;
 let parts: HTMLElement[] = [];
 let lines: HTMLElement[] = [];
 
-function look(way: "to" | "follow") {
+function look(pace?: Pace) {
   if (!essay || currentLayer() !== essay) return;
   view.look(performance.now());
-  const above = (part: HTMLElement, line: number) =>
-    part.getBoundingClientRect().top <= innerHeight * line;
-  const part = parts.findLast((one) => above(one, EYE));
-  const light = part?.dataset.ground;
-  ground[way](light);
-  ground.moon(light === "end" && !!part && above(part, CLEAR));
-  lines = lines.filter((line) => {
-    const waits = line.getBoundingClientRect().bottom > innerHeight;
-    if (!waits) line.dataset.line = "here";
-    return waits;
-  });
+  /** The light of the last part that has come so far up the screen. */
+  const lightAt = (line: number) =>
+    parts.findLast(
+      (part) => part.getBoundingClientRect().top <= innerHeight * line,
+    )?.dataset.ground;
+  ground.to(lightAt(EYE), { pace, moon: lightAt(CLEAR) === "end" });
+  for (const line of lines)
+    if (line.getBoundingClientRect().bottom <= innerHeight)
+      line.dataset.line = "here";
 }
 for (const change of ["scroll", "resize"])
-  addEventListener(change, () => look("follow"), { passive: true });
+  addEventListener(change, () => look("reading"), { passive: true });
 
 /** The page has become the current one. False if it is not the essay. */
 export function openEssay(layer: HTMLElement) {
   essay = layer.querySelector(".essay") && layer;
   if (!essay) return false;
   parts = [...essay.querySelectorAll<HTMLElement>("[data-ground]")];
-  if (!reduced())
-    lines = [...essay.querySelectorAll<HTMLElement>("[data-line]")].filter(
-      (line) => line.dataset.line !== "here",
-    );
-  for (const line of lines) line.dataset.line = "waits";
-  look("to");
+  lines = [
+    ...essay.querySelectorAll<HTMLElement>(":is(.closing, .found) .said"),
+  ];
+  for (const line of lines) line.dataset.line ??= "waits";
+  look();
   return true;
 }

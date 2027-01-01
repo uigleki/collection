@@ -82,35 +82,29 @@ function workPage({ work }: Entry, n: number, asset: Asset): string {
 
 /** What is said in a line or two stands large, also where the text has it in bold, and there each sentence keeps to its own line where it can. */
 const SHORT = 80;
-function passage(text: RichText, more = "") {
+function passage(text: RichText) {
   const plain = textOf(text);
   if (plain.length >= SHORT) return `<p>${rich(text)}</p>`;
   const sentences = plain.split(/(?<=[.?!]) /);
-  return `<p class="said"${more}>${sentences.map((one) => `<span>${esc(one)}</span>`).join(" ")}</p>`;
+  return `<p class="said">${sentences.map((one) => `<span>${esc(one)}</span>`).join(" ")}</p>`;
 }
 /** The essay, word for word. Each part names the light it is read on (lights.ts). */
 function essay(): string {
   const { meta, data } = why;
-  const paragraphs = (all: readonly RichText[], more = "") =>
-    each(all, (text) => passage(text, more));
   const concept = ({ title, explanation }: WhyConcept) => {
-    const [plain, labeled] = [[""], [""]];
-    for (const e of explanation)
-      if ("label" in e)
-        labeled.push(`<p><b>${esc(e.label)}:</b> ${rich(e.text)}</p>`);
-      else plain.push(`<p>${rich(e)}</p>`);
-    const pair = labeled.join("");
-    return `<h3>${esc(title)}</h3>${plain.join("")}${pair && `<div class="pair">${pair}</div>`}`;
+    const plain = each(explanation, (e) =>
+      "label" in e ? "" : `<p>${rich(e)}</p>`,
+    );
+    const pair = each(explanation, (e) =>
+      "label" in e ? `<p><b>${esc(e.label)}:</b> ${rich(e.text)}</p>` : "",
+    );
+    return `<h3>${esc(title)}</h3>${plain}${pair && `<div class="pair">${pair}</div>`}`;
   };
-  const comes = " data-line";
-  return `<main id="main" class="text essay">${backLink()}${controls()}<article><header><h1 tabindex="-1">${esc(meta.title)}</h1><p class="epigraph">${esc(meta.description)}</p></header><section>${paragraphs(data.opening)}</section>${data.sections
-    .map(
-      (s, n) =>
-        `<section class="part" data-ground="${essayLight(n)}"><h2>${esc(s.title)}</h2><p class="intro">${rich(s.intro)}</p>${each(s.concepts, concept)}<div class="outro">${passage(s.outro)}</div></section>`,
-    )
-    .join(
-      "",
-    )}<section class="closing" data-ground="${essayLight(data.sections.length)}">${paragraphs(data.closing.slice(0, -1), comes)}</section><section class="found" data-ground="end">${paragraphs(data.closing.slice(-1), comes)}<footer>${esc(meta.footer)}</footer></section></article></main>`;
+  return `<main id="main" class="text essay">${backLink()}${controls()}<article><header><h1 tabindex="-1">${esc(meta.title)}</h1><p class="epigraph">${esc(meta.description)}</p></header><section>${each(data.opening, passage)}</section>${each(
+    data.sections,
+    (s, n) =>
+      `<section class="part" data-ground="${essayLight(n)}"><h2>${esc(s.title)}</h2><p class="intro">${rich(s.intro)}</p>${each(s.concepts, concept)}<div class="outro">${passage(s.outro)}</div></section>`,
+  )}<section class="closing" data-ground="${essayLight(data.sections.length)}">${each(data.closing.slice(0, -1), passage)}</section><section class="found" data-ground="end">${each(data.closing.slice(-1), passage)}<footer>${esc(meta.footer)}</footer></section></article></main>`;
 }
 
 function credits(): string {
