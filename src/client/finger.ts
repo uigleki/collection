@@ -134,7 +134,7 @@ export class Finger {
     const now = this.#now;
     if (e.pointerId !== now?.id) return false;
     this.#end(e.type === "pointerup" ? now.trail.speed(e) : null);
-    return now.has !== null;
+    return now.went;
   }
   #end(speed: Pair | null) {
     const now = this.#now;
