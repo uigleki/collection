@@ -1,7 +1,8 @@
 /** The essay: while it is read, the ground follows what it speaks of, and its last two lines come in, once. */
 import type { Pace } from "./flow.ts";
 import { ground } from "./ground.ts";
-import { currentLayer, view } from "./screen.ts";
+import { currentLayer } from "./screen.ts";
+import { view } from "./sight.ts";
 
 /** A part begins when it has come this far up the screen. */
 const EYE = 0.55;

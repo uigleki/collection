@@ -5,13 +5,8 @@
  */
 import type { Order, Pace } from "./flow.ts";
 import { Lights } from "./lights.ts";
-import { isDark, night, paused, reduced, topOf, view } from "./screen.ts";
-
-interface Mark {
-  key: string;
-  top: number;
-  bottom: number;
-}
+import { isDark, night, paused, reduced, topOf } from "./screen.ts";
+import { type Part, partAt, view } from "./sight.ts";
 
 class Ground {
   readonly #root = document.getElementById("ground") as HTMLElement;
@@ -20,7 +15,7 @@ class Ground {
   ].map((el) => el.dataset.light ?? "");
   readonly #lights = new Lights(this.#root);
   readonly #sheets = new Map<boolean, Promise<Blob>>();
-  #marks: Mark[] = [];
+  #parts: Part[] = [];
   /** The light that is shown. */
   #here = "all";
   #flows = false;
@@ -174,23 +169,14 @@ class Ground {
   // ---- on the home page -------------------------------------------------------------
 
   measure(parts: { key: string; el: HTMLElement }[]) {
-    this.#marks = parts.map(({ key, el }) => {
+    this.#parts = parts.map(({ key, el }) => {
       const top = topOf(el);
       return { key, top, bottom: top + el.offsetHeight };
     });
   }
-  /** What the screen is about. Between two it stays with the one it was. */
+  /** The light of what the screen is about. */
   look() {
-    const { y, height } = view;
-    const eye = y + height * 0.46;
-    const far = ({ top, bottom, key }: Mark) =>
-      Math.max(0, top - eye, eye - bottom) -
-      (key === this.#here ? height * 0.04 : 0);
-    const best = this.#marks.reduce<Mark | undefined>(
-      (a, b) => (a && far(a) <= far(b) ? a : b),
-      undefined,
-    );
-    return best?.key ?? "all";
+    return partAt(this.#parts, view, this.#here) ?? "all";
   }
 }
 export const ground = new Ground();

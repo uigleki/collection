@@ -67,7 +67,7 @@ describe("who gets the finger", () => {
   it("is nobody where nothing can be moved upwards", () => {
     const { told, lands, goes } = onThePage({ across: {}, down: {} });
     lands();
-    goes([2, -20], [3, -60]);
+    goes([12, -20], [15, -60]);
     expect(told).toEqual([]);
   });
 
