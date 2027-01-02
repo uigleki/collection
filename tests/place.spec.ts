@@ -104,9 +104,11 @@ test.describe("the reader's place", { tag: "@every-browser" }, () => {
       page,
     }) => {
       await atTheOverview(page);
-      await bring(page, ".end", 300);
+      const link = page.getByRole("link", { name: "Why These Works" });
+      await link.scrollIntoViewIfNeeded();
+      await settled(page);
       const y = await scrolled(page);
-      await page.getByRole("link", { name: "Why These Works" }).click();
+      await link.click();
       const title = heading(page, "Why These Works");
       await isAt(page, "Why These Works", 0, title);
       await page.evaluate(() => scrollTo(0, 900));

@@ -19,7 +19,7 @@ const page = await browser.newPage({
 });
 // With ?gl the ground is drawn without a GPU too.
 await page.goto("http://localhost:4173/?gl");
-await page.waitForSelector("#ground canvas[data-shown]");
+await page.locator("#ground canvas[data-shown]").waitFor();
 // The controls are of no use in a picture.
 await page
   .locator(".controls")

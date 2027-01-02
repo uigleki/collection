@@ -109,14 +109,19 @@ test.describe("where it stands still", () => {
     await page.goto("/why");
     await ready(page);
     await isOn(page, "all");
-    for (const light of ["essay-1", "essay-2", "essay-3"]) {
-      await bring(page, `[data-ground="${light}"]`, 200);
+    const read = async (light: string, down: number) => {
+      await bring(page, `[data-ground="${light}"]`, down);
+      // While somebody reads, a light takes seconds to fade in.
+      await page.evaluate(() => {
+        for (const fade of document.getAnimations()) fade.finish();
+      });
       await isOn(page, light);
-    }
-    await bring(page, '[data-ground="end"]', 300);
-    await isOn(page, "end");
+    };
+    for (const light of ["essay-1", "essay-2", "essay-3"])
+      await read(light, 200);
+    await read("end", 300);
     await expect(moon(page)).toHaveCSS("opacity", "0");
-    await bring(page, '[data-ground="end"]', 0);
+    await read("end", 0);
     await expect(moon(page)).toHaveCSS("opacity", "1");
   });
 });

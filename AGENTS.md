@@ -31,6 +31,13 @@ Perfect Collection — works that enrich rather than diminish.
 - The preview of a PR is the `Preview` commit status on its latest commit, with the address as its target URL.
   It appears once CI passes, and `check-runs` doesn't list it.
 
+## Tests
+
+- What needs no browser is a unit test next to its source; `tests/` holds only what a browser alone can show.
+- Test one behavior at a time, as the visitor sees it, and not how the code does it.
+- Wait for a result, never for time: `expect(locator)`, `expect.poll`, `settled` in `tests/helpers.ts`, or `page.clock` for what happens after a while.
+- An E2E test runs in Chromium. Tag it `@every-browser` only when it depends on the engine: history, scrolling, the focus, and what flies or follows a finger.
+
 ## Git
 
 - Make atomic commits as you go, without asking.

@@ -12,12 +12,17 @@
     "indentStyle": "space"
   },
   "linter": {
+    "domains": {
+      "playwright": "all",
+      "test": "recommended"
+    },
     "rules": {
       "correctness": {
         "useImportExtensions": "error"
       },
-      "suspicious": {
-        "noPlaywrightWaitForTimeout": "error"
+      "nursery": {
+        "noFloatingPromises": "error",
+        "usePlaywrightWebFirstAssertions": "error"
       }
     }
   }
