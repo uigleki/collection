@@ -80,7 +80,7 @@ export class Travel {
     motion.stop();
     this.#run(
       goal,
-      now.map(() => 1),
+      now.map(({ left }) => 1 - left),
       now.map(({ speed }) => -speed),
     );
     return true;
