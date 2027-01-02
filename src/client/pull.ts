@@ -186,7 +186,7 @@ export function createPull({ slug, under, away, busy, back }: Host) {
   const claim = (e: TouchEvent) => {
     const [touch, second] = e.touches;
     if (!touch || second || !e.cancelable) return;
-    if (scrollY <= 0 && finger.leads(grip, touch)) e.preventDefault();
+    if (scrollY < -9 && finger.leads(grip, touch)) e.preventDefault();
   };
 
   return {
