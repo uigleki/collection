@@ -90,7 +90,7 @@ export class Travel {
     this.#motion?.stop();
     this.#motion = null;
     this.#way?.done?.();
-
+    for (const { style } of this.#cut) style.visibility = style.clipPath = "";
     this.#cut = [];
     this.#way = null;
   }

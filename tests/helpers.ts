@@ -68,7 +68,7 @@ export async function atTheOverview(page: Page) {
 export async function atTheList(page: Page) {
   await page.goto("/");
   await ready(page);
-  await bring(page, ".works li", 150);
+  await bring(page, ".works li:first-child", 150);
 }
 
 /** A page's h1, which receives the focus when the page changes. */
@@ -88,13 +88,12 @@ export const pauseButton = (page: Page) =>
 
 /** Scrolls at once to where something stands so far down the screen. */
 export async function bring(page: Page, selector: string, down: number) {
-  await page.evaluate(
-    ([selector, down]) => {
-      const top = document.querySelector(selector)?.getBoundingClientRect().top;
-      scrollBy(0, (top ?? 0) - down);
-    },
-    [selector, down] as const,
-  );
+  await page
+    .locator(selector)
+    .evaluate(
+      (el, down) => scrollBy(0, el.getBoundingClientRect().top - down),
+      down,
+    );
   await settled(page);
 }
 
@@ -113,9 +112,11 @@ export const drag = (page: Page, path: [number, number][], watch: string) =>
             clientY,
           }),
         );
+      const watched = document.querySelector(watch);
+      if (!watched) throw new Error(`drag: no ${watch}`);
       const at = () => {
-        const r = document.querySelector(watch)?.getBoundingClientRect();
-        return { x: r?.left ?? 0, y: r?.top ?? 0 };
+        const { left: x, top: y } = watched.getBoundingClientRect();
+        return { x, y };
       };
       const seen: ReturnType<typeof at>[] = [];
       const start = path[0] ?? [0, 0];

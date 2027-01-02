@@ -40,7 +40,8 @@ export class Arrivals {
   look() {
     const line = view.y + view.height * LINE + view.ahead;
     for (const row of this.#rows)
-      if (row.y < line) this.#show(row, !view.rushing && row.y > view.y);
+      if (!row.seen && row.y < line)
+        this.#show(row, !view.rushing && row.y > view.y);
   }
   #show(row: Row, comes: boolean) {
     row.seen = true;

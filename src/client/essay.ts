@@ -6,7 +6,7 @@ import { currentLayer, view } from "./screen.ts";
 /** A part begins when it has come this far up the screen. */
 const EYE = 0.55;
 /** The moon is out once the text before it has gone past the place it stands in. */
-const CLEAR = 0.55;
+const CLEAR = 0.15;
 
 let essay: HTMLElement | null = null;
 let parts: HTMLElement[] = [];
