@@ -1,7 +1,8 @@
 /**
  * The overview's rows of songs. Each drifts by itself and goes round unseen, and stands while the mouse or the keyboard is on it.
  */
-import { Drift, handle, timesFor } from "./drift.ts";
+import { Drift, gripOn, timesFor } from "./drift.ts";
+import { finger } from "./finger.ts";
 import { paused } from "./screen.ts";
 
 /** What a row holds, once more, for the eye only: the keyboard gets to the one in the page. */
@@ -38,10 +39,13 @@ export class Titles {
 
     const rowOf = (target: EventTarget | null) =>
       (target as Element).closest<HTMLElement>("ul");
-    handle(area, (target) => {
-      const row = rowOf(target);
-      return row ? this.#rows.get(row) : undefined;
-    });
+    finger.add(
+      gripOn((target) => {
+        const row = rowOf(target);
+        return row ? this.#rows.get(row) : undefined;
+      }),
+    );
+    area.addEventListener("dragstart", (e) => e.preventDefault());
     // What the pointer is on, or the keyboard, does not drift away.
     const point = (row: HTMLElement | null) => {
       const both = new Set([this.#over, row]);

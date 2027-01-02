@@ -2,7 +2,7 @@
  * Scrolling down the list, each work comes in as its place comes into sight: a short way from the side, and then it stands. It does so once. What has been seen, and what flies past too fast to be looked at, is simply there.
  */
 import { ACROSS, DOWN, Motion } from "./motion.ts";
-import { view } from "./screen.ts";
+import { view } from "./sight.ts";
 
 /** Something in the list, and how far down the page it stands. */
 export interface Place {

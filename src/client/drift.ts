@@ -3,7 +3,7 @@
  *
  * Only while the finger moves does a script place it. Let go, its whole way back to its own pace is known at once (a speed that fades like a scroll view's), so the compositor runs it.
  */
-import { Trail } from "./throw.ts";
+import type { Grip } from "./finger.ts";
 
 /** How fast a throw fades: a scroll view on iOS loses this share of its speed, e^-2 a second. */
 const FADE = 2;
@@ -124,69 +124,23 @@ export class Drift {
   }
 }
 
-/** Gives a finger or a mouse the drifting things inside `area`. */
-export function handle(
-  area: HTMLElement,
-  of: (target: Element) => Drift | undefined,
-) {
-  let held: {
-    drift: Drift;
-    id: number;
-    x: number;
-    from: number;
-    moving: boolean;
-    trail: Trail;
-  } | null = null;
-  let dragged = false;
-  area.addEventListener("pointerdown", (e) => {
-    const drift = e.isPrimary && of(e.target as Element);
-    dragged = false;
-    if (!drift || e.button > 0) return;
-    held = {
-      drift,
-      id: e.pointerId,
-      x: e.clientX,
-      from: 0,
-      moving: false,
-      trail: new Trail(),
-    };
-    drift.hold();
-  });
-  addEventListener("pointermove", (e) => {
-    if (!held || e.pointerId !== held.id) return;
-    if (!held.moving) {
-      if (Math.abs(e.clientX - held.x) < 8) return;
-      held.moving = true;
-      // From here on it is under the finger; the few pixels that told a pull from a tap are not made up for.
-      held.x = e.clientX;
-      held.from = held.drift.now()[0];
-      return;
-    }
-    held.drift.place(held.from + e.clientX - held.x);
-    held.trail.add(e);
-  });
-  const end = (e: PointerEvent) => {
-    if (!held || e.pointerId !== held.id) return;
-    const { drift, moving, trail } = held;
-    held = null;
-    dragged = moving;
-    setTimeout(() => {
-      dragged = false;
-    });
-    drift.coast(trail.speed(e)[0] || undefined);
-  };
-  addEventListener("pointerup", end);
-  addEventListener("pointercancel", end);
-  area.addEventListener("dragstart", (e) => e.preventDefault());
-  // A pull is not a tap.
-  area.addEventListener(
-    "click",
-    (e) => {
-      if (!dragged) return;
-      dragged = false;
-      e.preventDefault();
-      e.stopPropagation();
+/** Gives a finger or a mouse what drifts where it lands. */
+export function gripOn(of: (target: Element) => Drift | undefined): Grip {
+  let drift: Drift | undefined;
+  let from = 0;
+  return {
+    way: "across",
+    lands(e) {
+      drift = of(e.target as Element);
+      drift?.hold();
+      return drift ? "maybe" : "no";
     },
-    { capture: true },
-  );
+    takes() {
+      from = drift?.now()[0] ?? 0;
+      return true;
+    },
+    moves: (x) => drift?.place(from + x),
+    // Not thrown, it goes on from the speed it has.
+    ends: (speed) => drift?.coast(speed?.[0] || undefined),
+  };
 }

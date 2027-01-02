@@ -5,6 +5,7 @@
  * On release one spring takes over at the finger's speed.
  * The change of page itself (which page is in the document's flow, the address, the title) happens in one go at the release and moves nothing on the screen, so the strip can be caught, thrown on or turned around at any moment.
  */
+import { finger, isTouch } from "./finger.ts";
 import { Motion } from "./motion.ts";
 import { scrollToPlace } from "./place.ts";
 import {
@@ -15,7 +16,7 @@ import {
   reduced,
   setAside,
 } from "./screen.ts";
-import { project, Trail, throwSpring, zoomed } from "./throw.ts";
+import { project, throwSpring } from "./throw.ts";
 
 type Side = 1 | -1;
 
@@ -36,8 +37,6 @@ interface Host {
   layerFor(path: string): HTMLElement | null;
   /** The page is the current one now; the two have already changed places. */
   arrived(layer: HTMLElement, url: string): void;
-  /** The finger has been taken by something else. */
-  taken(): boolean;
   /** The strip is being dragged this far towards a neighbor, 0 to 1. */
   dragged(towards: HTMLElement | null, progress: number): void;
 }
@@ -57,7 +56,7 @@ export function reset(layer: HTMLElement) {
   if (cover) cover.style.translate = "";
 }
 
-export function createPager({ layerFor, arrived, dragged, taken }: Host) {
+export function createPager({ layerFor, arrived, dragged }: Host) {
   /** The pages on the strip, by their place relative to the current one. */
   const strip = new Map<HTMLElement, number>();
   let motion: Motion | null = null;
@@ -180,18 +179,10 @@ export function createPager({ layerFor, arrived, dragged, taken }: Host) {
 
   // ---- the finger -------------------------------------------------------------
 
-  let drag: {
-    id: number;
-    x: number;
-    y: number;
-    base: number;
-    locked: boolean;
-    caught: boolean;
-    trail: Trail;
-  } | null = null;
+  /** Where the strip was when the finger took it. Null while no finger has it. */
+  let base: number | null = null;
 
   function release(speed: number) {
-    dragged(null, 0);
     // Where the finger was taking the strip, not only where it let go.
     const aim = rest + project(speed);
     const side: Side = aim < 0 ? 1 : -1;
@@ -201,76 +192,51 @@ export function createPager({ layerFor, arrived, dragged, taken }: Host) {
     const outward = !linkOf(currentLayer(), rest < 0 ? 1 : -1);
     settle(outward && rest * speed > 0 ? 0 : speed);
   }
-  function letGo() {
-    if (!drag) return;
-    const { locked, caught } = drag;
-    drag = null;
-    dragged(null, 0);
-    if (locked || caught) settle(0);
-  }
-
-  addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "touch") return;
-    // A second finger zooms.
-    if (!e.isPrimary) return letGo();
-    const layer = currentLayer();
-    if (!layer || !slideOf(layer) || zoomed()) return;
-    if (e.clientX < EDGE || e.clientX > innerWidth - EDGE) return;
-    // A moving strip stops under the finger.
-    const caught = motion !== null;
-    if (caught) {
+  finger.add({
+    way: "across",
+    lands(e) {
+      const layer = currentLayer();
+      if (!isTouch(e) || !layer || !slideOf(layer)) return "no";
+      if (e.clientX < EDGE || e.clientX > innerWidth - EDGE) return "no";
+      if (!motion) return "maybe";
       stop();
       place(rest);
-    }
-    drag = {
-      id: e.pointerId,
-      x: e.clientX,
-      y: e.clientY,
-      base: rest,
-      locked: false,
-      caught,
-      trail: new Trail(),
-    };
-  });
-  addEventListener("pointermove", (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    if (!drag.locked) {
-      if (taken()) return letGo();
-      const dx = Math.abs(e.clientX - drag.x);
-      if (dx < 10 || dx < Math.abs(e.clientY - drag.y)) return;
-      drag.locked = true;
-      // From here, so the page does not jump by the distance it took to tell a swipe from a scroll.
-      drag.x = e.clientX;
-    }
-    const raw = drag.base + e.clientX - drag.x;
-    const side: Side = raw < 0 ? 1 : -1;
-    const next = attach(side);
-    const open = next !== null || Math.abs(raw) > innerWidth;
-    place(open ? raw : rubberBand(raw, innerWidth));
-    dragged(next, Math.min(1, Math.abs(raw) / innerWidth));
-    drag.trail.add(e);
-  });
-  addEventListener("pointerup", (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const { locked, trail } = drag;
-    if (!locked) return letGo();
-    drag = null;
-    release(trail.speed(e)[0]);
-  });
-  addEventListener("pointercancel", (e) => {
-    if (e.pointerId === drag?.id) letGo();
+      base = rest;
+      return "caught";
+    },
+    takes() {
+      // The page may have changed under a finger that rested.
+      const layer = currentLayer();
+      if (!layer || !slideOf(layer)) return false;
+      base = rest;
+      return true;
+    },
+    moves(x) {
+      if (base === null) return;
+      const raw = base + x;
+      const next = attach(raw < 0 ? 1 : -1);
+      const open = next !== null || Math.abs(raw) > innerWidth;
+      place(open ? raw : rubberBand(raw, innerWidth));
+      dragged(next, Math.min(1, Math.abs(raw) / innerWidth));
+    },
+    ends(speed) {
+      if (base === null) return;
+      base = null;
+      dragged(null, 0);
+      if (speed) release(speed[0]);
+      else settle(0);
+    },
   });
 
   return {
     step,
-    /** A finger or a spring moves the strip, or a finger holds it where it was on its way. */
-    busy: () =>
-      motion !== null || (drag !== null && (drag.locked || drag.caught)),
+    /** A spring moves the strip. */
+    busy: () => motion !== null,
     /** The strip's speed, for a cover that leaves it. */
     speed: () => state().v,
     /** The page changes to one that is not on the strip: the current page stays where it is as it fades, and the others go. */
     leave() {
-      drag = null;
+      base = null;
       const current = currentLayer();
       for (const [layer, at] of strip) if (at !== 0) drop(layer);
       strip.clear();

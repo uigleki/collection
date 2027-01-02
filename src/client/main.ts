@@ -1,5 +1,6 @@
 import { arrived, controls } from "./controls.ts";
 import { openEssay } from "./essay.ts";
+import { listen } from "./finger.ts";
 import { ground } from "./ground.ts";
 import { type Home, meet } from "./home.ts";
 import { idle } from "./idle.ts";
@@ -48,6 +49,7 @@ lessMotion.addEventListener("change", () => {
   if (home?.layer === currentLayer()) home?.reload();
   location.reload();
 });
+listen();
 document.documentElement.dataset.ready = "";
 // For a tap that came before this (head.js).
 dispatchEvent(new Event("ready"));
