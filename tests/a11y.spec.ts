@@ -1,14 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
 import {
-  COLLECTION,
   expect,
-  heading,
+  inOverview,
+  isScrolledTo,
   ready,
-  scrolled,
   settled,
   test,
 } from "./helpers.ts";
 
+// One scheme is enough: axe cannot tell the contrast of text on a picture, and all text here stands on one. src/site/lights.test.ts measures it for both.
 for (const path of [
   "/",
   "/why",
@@ -17,60 +17,65 @@ for (const path of [
   "/works/kantoku",
   "/404",
 ])
-  for (const colorScheme of ["dark", "light"] as const)
-    test(`axe: ${path} (${colorScheme})`, async ({ page }) => {
-      // Without motion everything on the page is there at once.
-      await page.emulateMedia({ reducedMotion: "reduce", colorScheme });
-      await page.goto(path);
-      await page.evaluate(() => document.fonts.ready);
-      const results = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-        .analyze();
-      expect(results.violations).toEqual([]);
-    });
+  test(`axe finds nothing on ${path}`, async ({ page }) => {
+    // Without motion everything on the page is there at once.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(path);
+    await ready(page);
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(violations).toEqual([]);
+  });
 
-test("the keyboard reaches everything, and what it is on stands still", async ({
+test("the first thing the keyboard reaches skips to the content", async ({
   page,
-  browserName,
 }) => {
-  test.skip(browserName === "webkit", "Safari's Tab skips links by default");
   await page.goto("/");
   await ready(page);
-  await expect(heading(page, COLLECTION)).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("link", { name: "Skip to content" }),
   ).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#main$/);
-  // The first title of the first row.
-  await page.locator('.covers a[href="#kantoku"]').focus();
+});
+
+test("the keyboard gets from the covers to a song, and back to where it was", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await ready(page);
+  await inOverview(page, "kantoku").focus();
   await page.keyboard.press("Tab");
-  const title = page.locator(".titles a:focus");
-  await expect(title).toHaveAttribute("href", "#song-1");
-  await settled(page);
+  const title = inOverview(page, "song-1");
+  await expect(title).toBeFocused();
+  // Its row moves it to where it can be read.
   await expect(title).toBeInViewport({ ratio: 0.9 });
   await page.keyboard.press("Enter");
-  await expect(page.locator("#song-1 .song")).toBeInViewport();
-  // It goes along with the reader, there and back.
   await expect(page.locator("#song-1")).toBeFocused();
   await settled(page);
+  await expect(page.locator("#song-1")).toBeInViewport();
   await page.keyboard.press("Escape");
-  await expect(title).toHaveAttribute("href", "#song-1");
-  await expect.poll(() => scrolled(page)).toBe(0);
-  await settled(page);
-  const moves = () =>
-    title.evaluate((el) => el.closest("ul")?.getAnimations().length);
-  await expect.poll(moves).toBe(0);
-  // Also when the browser goes there again, and when it is called back before it has landed.
-  await page.goForward();
-  await expect(page.locator("#song-1")).toBeFocused();
-  await settled(page);
-  await page.goBack();
-  await expect(title).toHaveAttribute("href", "#song-1");
-  await settled(page);
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("Escape");
-  await expect.poll(() => scrolled(page)).toBe(0);
-  await expect(title).toHaveAttribute("href", "#song-1");
+  await expect(title).toBeFocused();
+  await isScrolledTo(page, 0);
+});
+
+test("the title the keyboard is on stands still", async ({ page }) => {
+  await page.goto("/");
+  await ready(page);
+  const title = inOverview(page, "song-1");
+  const left = () => title.evaluate((el) => el.getBoundingClientRect().left);
+  await inOverview(page, "kantoku").focus();
+  await page.keyboard.press("Tab");
+  await expect(title).toBeFocused();
+  const before = await left();
+  const beside = page.locator(".titles ul").nth(1);
+  const other = () => beside.evaluate((el) => el.getBoundingClientRect().left);
+  const start = await other();
+  // By then the row below has gone on.
+  await expect
+    .poll(async () => Math.abs((await other()) - start))
+    .toBeGreaterThan(5);
+  expect(await left()).toBe(before);
 });

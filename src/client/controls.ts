@@ -65,7 +65,7 @@ function themes() {
       if (!own) m.media = `(prefers-color-scheme: ${theme})`;
       else m.media = theme === name ? "all" : "not all";
     }
-    ground.theme();
+    void ground.theme();
   });
 }
 

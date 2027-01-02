@@ -14,12 +14,15 @@ const ROOT = resolve(import.meta.dirname, "../..");
 const read = (path: string) => readFileSync(join(ROOT, path));
 const STYLES = ["base", "ground", "home", "work", "text"];
 
-/** The color of the page itself in each theme, for the browser's own bars. */
-function paper(css: string) {
+/** A color of the style sheets in each theme. */
+export function themed(css: string, name: string) {
   const [, light, dark] =
-    css.match(/--paper:\s*light-dark\((#[0-9a-f]{6}),\s*(#[0-9a-f]{6})\)/) ??
-    [];
-  if (!light || !dark) throw new Error("site: base.css defines no --paper");
+    css.match(
+      new RegExp(
+        `${name}:\\s*light-dark\\((#[0-9a-f]{6}),\\s*(#[0-9a-f]{6})\\)`,
+      ),
+    ) ?? [];
+  if (!light || !dark) throw new Error(`site: the styles define no ${name}`);
   return { light, dark };
 }
 
@@ -58,7 +61,8 @@ export async function site(script: string, live = "") {
     exclude: Features.LightDark,
     code: Buffer.from(css),
   }).code.toString();
-  const theme = paper(own);
+  // For the browser's own bars.
+  const theme = themed(own, "--paper");
 
   const ground = `<div id="ground" aria-hidden="true" data-columns="${COLUMNS}" data-day="${light}" data-night="${dark}" style="--columns:${COLUMNS};--rows:${lights.rows}">${lights.keys.map((key, n) => `<i data-light="${key}" style="--x:${n % COLUMNS};--y:${Math.floor(n / COLUMNS)}" hidden></i>`).join("")}<b class="moon"></b></div>`;
   const shell = {
