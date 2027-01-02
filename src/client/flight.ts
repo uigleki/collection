@@ -183,7 +183,7 @@ export function fly(cover: HTMLElement, from: Box, twin: HTMLElement) {
   if (words) {
     // What comes after them stays where it is.
     const around = words.el.parentElement;
-    void around;
+    if (around) around.style.height = getComputedStyle(around).height;
     raise(words.el, words.to);
     parts.push({
       el: words.el,

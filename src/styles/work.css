@@ -41,7 +41,7 @@
 /* A work: the light is all its own. */
 html:has([data-slide]) {
   /* Sideways a finger moves the works, and pulled down it takes the cover along: the browser may only scroll. */
-
+  touch-action: pan-y pinch-zoom;
   overscroll-behavior: none;
 }
 .sheet {

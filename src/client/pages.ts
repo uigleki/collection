@@ -273,7 +273,7 @@ export function start(hooks: Hooks) {
         hooks.attached(home);
         show(y);
         const cell = coverIn(home, slug);
-        void cell;
+        if (cell && !inSight(cell, y)) show(hooks.reveal(slug) ?? y);
       }
       Object.assign(layer.style, { position: "relative", zIndex: "1" });
       return home;
