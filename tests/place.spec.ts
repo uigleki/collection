@@ -225,7 +225,7 @@ test("ORIGINAL /why 900 LAPTOP: a reload keeps the place", {
   await page.goto("/why");
   await ready(page);
   await settled(page);
-  if (900) await page.evaluate(() => scrollTo(0, 900));
+  await page.evaluate(() => scrollTo(0, 900));
   await settled(page);
   const y = await scrolled(page);
   await page.route(/\.woff2$/, async (route) => {
@@ -245,7 +245,7 @@ test("ORIGINAL /why 900 PHONE: a reload keeps the place", {
   await page.goto("/why");
   await ready(page);
   await settled(page);
-  if (900) await page.evaluate(() => scrollTo(0, 900));
+  await page.evaluate(() => scrollTo(0, 900));
   await settled(page);
   const y = await scrolled(page);
   await page.route(/\.woff2$/, async (route) => {
@@ -265,7 +265,7 @@ test("ORIGINAL / 3000 PHONE: a reload keeps the place", {
   await page.goto("/");
   await ready(page);
   await settled(page);
-  if (3000) await page.evaluate(() => scrollTo(0, 3000));
+  await page.evaluate(() => scrollTo(0, 3000));
   await settled(page);
   const y = await scrolled(page);
   await page.route(/\.woff2$/, async (route) => {
@@ -285,7 +285,7 @@ test("ORIGINAL / 3000 LAPTOP: a reload keeps the place", {
   await page.goto("/");
   await ready(page);
   await settled(page);
-  if (3000) await page.evaluate(() => scrollTo(0, 3000));
+  await page.evaluate(() => scrollTo(0, 3000));
   await settled(page);
   const y = await scrolled(page);
   await page.route(/\.woff2$/, async (route) => {
@@ -305,7 +305,6 @@ test("ORIGINAL /#edith-finch 0 PHONE: a reload keeps the place", {
   await page.goto("/#edith-finch");
   await ready(page);
   await settled(page);
-  if (0) await page.evaluate(() => scrollTo(0, 0));
   await settled(page);
   const y = await scrolled(page);
   await page.route(/\.woff2$/, async (route) => {
@@ -325,7 +324,7 @@ test("ORIGINAL /why 3000 PHONE: a reload keeps the place", {
   await page.goto("/why");
   await ready(page);
   await settled(page);
-  if (3000) await page.evaluate(() => scrollTo(0, 3000));
+  await page.evaluate(() => scrollTo(0, 3000));
   await settled(page);
   const y = await scrolled(page);
   await page.route(/\.woff2$/, async (route) => {
@@ -345,7 +344,7 @@ test("ORIGINAL /credits 400 PHONE: a reload keeps the place", {
   await page.goto("/credits");
   await ready(page);
   await settled(page);
-  if (400) await page.evaluate(() => scrollTo(0, 400));
+  await page.evaluate(() => scrollTo(0, 400));
   await settled(page);
   const y = await scrolled(page);
   await page.route(/\.woff2$/, async (route) => {
