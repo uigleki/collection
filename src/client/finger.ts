@@ -108,7 +108,9 @@ export class Finger {
         e.clientX - now.x,
         e.clientY - now.y,
       );
-      if (far < SLOP || far < aside) continue;
+      if (far < SLOP) continue;
+      // Aside, a finger may be meant to scroll. A mouse never is.
+      if (far < aside && e.pointerType !== "mouse") continue;
       now.may = now.may.filter((one) => one !== grip);
       if (!grip.takes()) {
         grip.ends(null);

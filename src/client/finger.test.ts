@@ -32,6 +32,7 @@ function onThePage(answers: Partial<Record<Grip["way"], Answer>>) {
     finger,
     grips,
     told,
+    event,
     lands: (more = {}) => finger.down(event(0, 0, more)),
     goes(...points: [number, number][]) {
       for (const [x, y] of points) {
@@ -69,6 +70,14 @@ describe("who gets the finger", () => {
     lands();
     goes([12, -20], [15, -60]);
     expect(told).toEqual([]);
+  });
+
+  it("is what a mouse pulls, however much it goes aside", () => {
+    const { told, finger, lands, event } = onThePage({ across: {} });
+    lands();
+    finger.move(event(20, 50, { pointerType: "mouse" }));
+    finger.move(event(30, 90, { pointerType: "mouse" }));
+    expect(told).toEqual(["across moves 10,40"]);
   });
 
   it("is not one that cannot be moved now, and that is asked once", () => {

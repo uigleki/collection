@@ -86,29 +86,38 @@ describe("something that drifts", () => {
 });
 
 describe("a finger on something that drifts", () => {
-  const touch = { target: null } as PointerEvent;
-
-  it("stops it, moves it along, and throws it", () => {
+  /** It drifts at its own pace, and a finger has landed on it. */
+  function held() {
     const { drift, end } = drifting();
     const grip = gripOn(() => drift);
     drift.coast();
     end();
-    grip.lands(touch);
+    grip.lands({ target: null } as PointerEvent);
     end();
-    expect(speedOf(drift)).toBe(0);
+    return { drift, grip, end };
+  }
+
+  it("stops it", () => {
+    expect(speedOf(held().drift)).toBe(0);
+  });
+
+  it("moves it along", () => {
+    const { drift, grip } = held();
     const [before] = drift.now();
     grip.takes();
     grip.moves(-70, 0);
     expect(drift.now()[0]).toBeCloseTo(before - 70);
+  });
+
+  it("throws it", () => {
+    const { drift, grip } = held();
+    grip.takes();
     grip.ends([-900, 0]);
     expect(speedOf(drift)).toBe(-900);
   });
 
   it("lets it go on after a tap", () => {
-    const { drift, end } = drifting();
-    const grip = gripOn(() => drift);
-    grip.lands(touch);
-    end();
+    const { drift, grip, end } = held();
     grip.ends(null);
     end();
     expect(speedOf(drift)).toBe(PACE);

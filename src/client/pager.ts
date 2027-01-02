@@ -205,6 +205,9 @@ export function createPager({ layerFor, arrived, dragged }: Host) {
       return "caught";
     },
     takes() {
+      // The page may have changed under a finger that rested.
+      const layer = currentLayer();
+      if (!layer || !slideOf(layer)) return false;
       base = rest;
       return true;
     },

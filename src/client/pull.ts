@@ -161,6 +161,7 @@ export function createPull({ slug, under, away, busy, back }: Host) {
       pull.motion.stop();
       pull.motion = null;
       from = pull.at = [x?.left ?? 0, y?.left ?? 0];
+      pull.speed = [0, 0];
       show();
       return "held";
     },
