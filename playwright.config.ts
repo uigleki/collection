@@ -19,9 +19,9 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   // The retries tell a test that fails now and then from one that always does; both fail the run.
   failOnFlakyTests: !!process.env.CI,
-  // Two reporters in CI: `github` annotates the failure on the diff, and only `html` writes the playwright-report/ directory the workflow uploads.
+  // In CI `list` writes the time of each test to the log, `github` annotates a failure on the diff, and `html` writes the playwright-report/ directory the workflow uploads.
   reporter: process.env.CI
-    ? [["github"], ["html", { open: "never" }]]
+    ? [["list"], ["github"], ["html", { open: "never" }]]
     : [["dot"], ["html", { open: "never" }]],
 
   // Longer than Playwright's default of five seconds: every change of page is an animation, and a busy machine can delay its frames.
