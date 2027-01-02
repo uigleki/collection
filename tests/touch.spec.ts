@@ -146,24 +146,43 @@ test("behind a pulled work the list is there, around that work", async ({
     await expect(page.locator(`#${slug}`)).toHaveCSS("opacity", "1");
 });
 
-test("the browser leaves a swipe between works to the page", async ({
+test.describe("the browser, which could scroll with it, leaves a real touch to the page", () => {
+  /** A touch through the browser itself. */
+  async function touch(page: Page, path: [number, number][]) {
+    const devtools = await page.context().newCDPSession(page);
+    const send = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      ...touchPoints: { x: number; y: number }[]
+    ) => devtools.send("Input.dispatchTouchEvent", { type, touchPoints });
+    for (const [i, [x, y]] of path.entries()) {
+      await send(i ? "touchMove" : "touchStart", { x, y });
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+    }
+    await send("touchEnd");
+  }
+
+  test("when it swipes to the next work", async ({ page }) => {
+    await open(page, "bakemonogatari", "化物語");
+    await touch(page, across(340, 320, 300, 260, 220, 180, 140, 100, 60));
+    await expect(heading(page, "偽物語")).toBeFocused();
+  });
+
+  test("when it pulls a work down", async ({ page }) => {
+    await open(page, "bakemonogatari", "化物語");
+    await touch(page, down(200, 210, 230, 270, 320, 380, 440, 500));
+    await expect(heading(page, COLLECTION)).toBeVisible();
+    await expect(page).toHaveURL("/");
+  });
+});
+
+test("a tap on the way back still counts while a pulled cover returns", async ({
   page,
 }) => {
-  // The browser takes a touch for itself where the style sheet allows it, and only a real one shows that.
   await open(page, "bakemonogatari", "化物語");
-  const devtools = await page.context().newCDPSession(page);
-  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
-    devtools.send("Input.dispatchTouchEvent", {
-      type,
-      touchPoints: x === undefined ? [] : [{ x, y: 500 }],
-    });
-  await touch("touchStart", 340);
-  for (let x = 320; x > 60; x -= 20) {
-    await touch("touchMove", x);
-    await page.evaluate(() => new Promise(requestAnimationFrame));
-  }
-  await touch("touchEnd");
-  await expect(heading(page, "偽物語")).toBeFocused();
+  await drag(page, A_LITTLE, COVER);
+  await page.getByRole("link", { name: "Back to the collection" }).tap();
+  await expect(page).toHaveURL("/");
+  await expect(row(page, "bakemonogatari")).toBeFocused();
 });
 
 test("only a work's page makes the browser wait for the script before it scrolls", async ({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Drift, timesFor } from "./drift.ts";
+import { Drift, gripOn, timesFor } from "./drift.ts";
 import { animated, asElement } from "./fake-animation.ts";
 
 const PACE = -15;
@@ -82,5 +82,35 @@ describe("something that drifts", () => {
       drift.coast(speed);
       expect(Math.max(...way().map(empty))).toBeLessThanOrEqual(0.001);
     }
+  });
+});
+
+describe("a finger on something that drifts", () => {
+  const touch = { target: null } as PointerEvent;
+
+  it("stops it, moves it along, and throws it", () => {
+    const { drift, end } = drifting();
+    const grip = gripOn(() => drift);
+    drift.coast();
+    end();
+    grip.lands(touch);
+    end();
+    expect(speedOf(drift)).toBe(0);
+    const [before] = drift.now();
+    grip.takes();
+    grip.moves(-70, 0);
+    expect(drift.now()[0]).toBeCloseTo(before - 70);
+    grip.ends([-900, 0]);
+    expect(speedOf(drift)).toBe(-900);
+  });
+
+  it("lets it go on after a tap", () => {
+    const { drift, end } = drifting();
+    const grip = gripOn(() => drift);
+    grip.lands(touch);
+    end();
+    grip.ends(null);
+    end();
+    expect(speedOf(drift)).toBe(PACE);
   });
 });

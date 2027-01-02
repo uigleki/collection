@@ -248,7 +248,6 @@ export function start(hooks: Hooks) {
       finish(here, layer);
     },
     dragged: hooks.dragged,
-    taken: () => pull.active(),
   });
   const pull = createPull({
     slug: () => slugOf(here),

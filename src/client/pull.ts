@@ -3,6 +3,7 @@
  *
  * The cover is under the finger from the point where the finger took it, and the home page comes up behind it, with the cover's place under the cover. Let go, it is either thrown home or returns; on its way back it can be caught again.
  */
+import { finger, type Grip, isTouch } from "./finger.ts";
 import {
   type Camera,
   cameraFor,
@@ -14,7 +15,7 @@ import {
 } from "./flight.ts";
 import { Motion, type Part } from "./motion.ts";
 import { currentLayer, reduced } from "./screen.ts";
-import { project, Trail, throwSpring, zoomed } from "./throw.ts";
+import { project, throwSpring } from "./throw.ts";
 
 interface Host {
   /** The work that is shown, if one is. */
@@ -142,14 +143,8 @@ export function createPull({ slug, under, away, busy, back }: Host) {
 
   // ---- the finger -------------------------------------------------------------
 
-  let finger: {
-    id: number;
-    x: number;
-    y: number;
-    state: "undecided" | "ours" | "theirs";
-    from: [x: number, y: number];
-    trail: Trail;
-  } | null = null;
+  /** Where the cover was when the finger took it. */
+  let from: [x: number, y: number] = [0, 0];
 
   function release(speed: [x: number, y: number]) {
     if (!pull) return;
@@ -157,74 +152,41 @@ export function createPull({ slug, under, away, busy, back }: Host) {
     if (pull.at[1] + project(speed[1]) > innerHeight * 0.3) back();
     else settle();
   }
-  /** A touch that begins to pull a page at its top down belongs to the pull, not to the browser's scroll or reload. */
-  const claim = (e: TouchEvent) => {
-    const t = e.touches[0];
-    if (!finger || !t || e.touches.length !== 1 || !e.cancelable) return;
-    const dy = t.clientY - finger.y;
-    const dx = Math.abs(t.clientX - finger.x);
-    if (
-      finger.state === "ours" ||
-      (finger.state === "undecided" && scrollY <= 0 && dy > 0 && dy > dx)
-    )
-      e.preventDefault();
-  };
-  addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "touch" || !e.isPrimary) {
-      if (finger?.state === "ours") release([0, 0]);
-      finger = null;
-      return;
-    }
-    if (!slug() || zoomed()) return;
-    finger = {
-      id: e.pointerId,
-      x: e.clientX,
-      y: e.clientY,
-      state: "undecided",
-      from: [0, 0],
-      trail: new Trail(),
-    };
-    // Caught on its way back.
-    if (pull?.motion) {
+  const grip: Grip = {
+    way: "down",
+    lands(e) {
+      if (!slug() || !isTouch(e)) return "no";
+      if (!pull?.motion) return "maybe";
       const [x, y] = pull.motion.now();
       pull.motion.stop();
       pull.motion = null;
-      pull.at = [x?.left ?? 0, y?.left ?? 0];
-      finger.from = pull.at;
-      finger.state = "ours";
+      from = pull.at = [x?.left ?? 0, y?.left ?? 0];
       show();
-    }
-  });
-  addEventListener("pointermove", (e) => {
-    if (!finger || e.pointerId !== finger.id || finger.state === "theirs")
-      return;
-    const dx = e.clientX - finger.x;
-    const dy = e.clientY - finger.y;
-    if (finger.state === "undecided") {
-      if (Math.hypot(dx, dy) < 10) return;
-      const ours = dy >= Math.abs(dx) && scrollY <= 0 && !busy() && begin();
-      finger.state = ours ? "ours" : "theirs";
-      finger.x = e.clientX;
-      finger.y = e.clientY;
-      return;
-    }
-    if (!pull) return;
-    const y = finger.from[1] + dy;
-    // Upwards there is nothing to reach.
-    pull.at = [finger.from[0] + dx, y > 0 ? y : y * 0.25];
-    finger.trail.add(e);
-    show();
-  });
-  const lift = (e: PointerEvent) => {
-    if (!finger || e.pointerId !== finger.id) return;
-    const { state, trail } = finger;
-    finger = null;
-    if (state !== "ours") return;
-    if (e.type === "pointercancel") settle();
-    else release(trail.speed(e));
+      return "held";
+    },
+    takes() {
+      from = [0, 0];
+      return scrollY <= 0 && !busy() && begin();
+    },
+    moves(x, down) {
+      if (!pull) return;
+      const y = from[1] + down;
+      // Upwards there is nothing to reach.
+      pull.at = [from[0] + x, y > 0 ? y : y * 0.25];
+      show();
+    },
+    ends(speed) {
+      if (speed) release(speed);
+      else settle();
+    },
   };
-  addEventListener("pointerup", lift);
-  addEventListener("pointercancel", lift);
+  finger.add(grip);
+  /** A touch that begins to pull a page at its top down belongs to the pull, not to the browser's scroll or reload. */
+  const claim = (e: TouchEvent) => {
+    const [touch, second] = e.touches;
+    if (!touch || second || !e.cancelable) return;
+    if (scrollY <= 0 && finger.leads(grip, touch)) e.preventDefault();
+  };
 
   return {
     /** The page has changed. While `claim` listens, the browser asks it before it scrolls, so it only does on a page that can be pulled. */
@@ -235,7 +197,6 @@ export function createPull({ slug, under, away, busy, back }: Host) {
     end,
     speedOf: (cover: HTMLElement) =>
       pull?.cover === cover ? pull.speed : null,
-    active: () => pull !== null,
     /** The home page that is seen under the pulled work. */
     home: () => pull?.home ?? null,
   };
