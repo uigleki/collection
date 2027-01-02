@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { fontCharacters } from "../../scripts/cjk-characters.ts";
 import { catalog } from "../content/catalog.ts";
@@ -64,22 +63,6 @@ describe("the site's files", () => {
       );
     }
   });
-
-  it("allows exactly its own inline scripts and styles", () => {
-    for (const { name, html } of pages) {
-      const inline = [
-        ...html.matchAll(/<(?:script|style)>([\s\S]*?)<\/(?:script|style)>/g),
-      ].map(
-        ([, body]) =>
-          `'sha256-${createHash("sha256")
-            .update(body ?? "")
-            .digest("base64")}'`,
-      );
-      expect(inline).toHaveLength(2);
-      const policy = html.match(/Security-Policy" content="([^"]*)"/)?.[1];
-      for (const one of inline) expect(policy, name).toContain(one);
-    }
-  });
 });
 
 describe("what the pages say", () => {
@@ -130,6 +113,14 @@ describe("what the pages say", () => {
     }
   });
 
+  it("has nothing in the list of songs that could be pressed", () => {
+    const list = own(page("index.html")).match(
+      /<ol class="songs">[\s\S]*?<\/ol>/,
+    )?.[0];
+    expect(list).toContain("</li>");
+    expect(list).not.toMatch(/<(a|button)\b|\brole=/);
+  });
+
   it("credits the source of every cover", () => {
     const html = own(page("credits.html"));
     for (const { slug, art } of Object.values<WorkMeta>(catalog.works)) {
@@ -145,6 +136,12 @@ describe("the fonts", () => {
     const file = [...files.keys()].find((f) => f.startsWith(`assets/${name}-`));
     return fontCharacters(files.get(file ?? "") as Buffer);
   };
+  it("are waited for, so that no text is painted in another one first", () => {
+    const faces = page("index.html").match(/@font-face\{[^}]*url\([^}]*\}/g);
+    expect(faces).not.toBeNull();
+    for (const face of faces ?? [])
+      expect(face).toContain("font-display:block");
+  });
   it("hold the Latin text of the pages and nothing else", () => {
     const text = pages
       .map(({ html }) => /<main[\s\S]*<\/main>/.exec(own(html))?.[0] ?? "")

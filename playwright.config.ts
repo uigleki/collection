@@ -16,8 +16,8 @@ export default defineConfig({
   // On a smaller machine two make WebKit time out, and tests fail for lack of resources, not because of the site.
   workers: process.env.CI ? 2 : 1,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  // The retries tell a test that fails now and then from one that always does; both fail the run.
+  // The retry tells a test that fails now and then from one that always does, and records a trace; both fail the run.
+  retries: process.env.CI ? 1 : 0,
   failOnFlakyTests: !!process.env.CI,
   // In CI `list` writes the time of each test to the log, `github` annotates a failure on the diff, and `html` writes the playwright-report/ directory the workflow uploads.
   reporter: process.env.CI
@@ -32,25 +32,25 @@ export default defineConfig({
     trace: "on-first-retry",
   },
 
-  // Animations, scrolling and history behave differently per engine.
   projects: [
     {
       name: "chromium",
       use: chromium,
       testIgnore: /dev\.spec\.ts/,
     },
+    // Only what depends on the engine is tested in every one: history, scrolling, the focus, and what flies or follows a finger.
     // The dev shell has no Firefox or WebKit, so these run only when named: `--project firefox`.
     {
       name: "firefox",
       default: false,
       use: { ...devices["Desktop Firefox"] },
-      testIgnore: /dev\.spec\.ts/,
+      grep: /@every-browser/,
     },
     {
       name: "webkit",
       default: false,
       use: { ...devices["Desktop Safari"] },
-      testIgnore: /dev\.spec\.ts/,
+      grep: /@every-browser/,
     },
     // The development server makes the pages in another way (src/site/plugin.ts).
     {

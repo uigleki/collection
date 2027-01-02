@@ -12,7 +12,7 @@ export const LAPTOP = { width: 1440, height: 900 };
 export const ready = (page: Page) =>
   expect(page.locator("html[data-ready]")).toBeAttached();
 
-/** What is still on its way. What never comes to rest by itself is left out: that is every endless animation, and the rows of songs. */
+/** What is still on its way. What never comes to rest by itself is left out, and that is every endless animation and the rows of songs, and so is the light on the ground: nothing changes its place with it. */
 const underway = (page: Page) =>
   page.evaluate(async () => {
     const seen = new Set<string>();
@@ -22,13 +22,16 @@ const underway = (page: Page) =>
       await new Promise(requestAnimationFrame);
       if (scrollY !== y) seen.add("the page");
       y = scrollY;
+      if (document.querySelectorAll("[data-layer]").length > 1)
+        seen.add("another page");
+      if (document.querySelector(":popover-open")) seen.add("a cover");
       for (const { effect, playState } of document.getAnimations()) {
         const { target, pseudoElement } = effect as KeyframeEffect;
         const { endTime } = (effect as KeyframeEffect).getComputedTiming();
         if (
           playState === "running" &&
           endTime !== Number.POSITIVE_INFINITY &&
-          !target?.matches(".titles ul")
+          !target?.matches(".titles ul, #ground *")
         )
           seen.add(
             `${target?.id || target?.className || target?.localName}${pseudoElement ?? ""}`,
@@ -37,11 +40,15 @@ const underway = (page: Page) =>
     }
     return [...seen];
   });
-/** Everything that was on its way is there. */
+/** Everything that was on its way is there. Wait for what begins it first: before that, everything stands still too. */
 export const settled = (page: Page) =>
-  expect.poll(() => underway(page)).toEqual([]);
+  // Each look takes five frames, so there is nothing to wait for between them.
+  expect.poll(() => underway(page), { intervals: [0] }).toEqual([]);
 
 export const scrolled = (page: Page) => page.evaluate(() => scrollY);
+/** The page is scrolled to here, give or take a rounded pixel. */
+export const isScrolledTo = (page: Page, y: number) =>
+  expect.poll(async () => Math.abs((await scrolled(page)) - y)).toBeLessThan(2);
 /** Ten steps, one a frame, as a reader goes on or turns back. */
 export const scroll = (page: Page, by: number) =>
   page.evaluate(async (by) => {
@@ -51,42 +58,44 @@ export const scroll = (page: Page, by: number) =>
     }
   }, by);
 
+/** Opens the home page, and everything on it stands still. */
+export async function atTheOverview(page: Page) {
+  await page.goto("/");
+  await ready(page);
+  await settled(page);
+}
 /** Opens the home page with the first work in sight and everything standing still: Playwright only clicks what does not move. */
 export async function atTheList(page: Page) {
   await page.goto("/");
   await ready(page);
-  await page.evaluate(() => {
-    const first = document.querySelector(".works li");
-    scrollTo(0, (first?.getBoundingClientRect().top ?? 0) - innerHeight * 0.2);
-  });
-  await settled(page);
+  await bring(page, ".works li", 150);
 }
 
 /** A page's h1, which receives the focus when the page changes. */
 export const heading = (page: Page, name: string | RegExp) =>
   page.getByRole("heading", { level: 1, name });
 
+/** A work in the overview, or a song by its number. */
+export const inOverview = (page: Page, id: string) =>
+  page.locator(`.overview a[href="#${id}"]:not([tabindex="-1"])`);
 /** A work's row in the list. */
 export const row = (page: Page, slug: string) =>
   page.locator(`[data-home] a[href="/works/${slug}"]`);
 export const backLink = (page: Page) =>
   page.getByRole("link", { name: "Back to the collection" });
+export const pauseButton = (page: Page) =>
+  page.getByRole("button", { name: /^Pause/ });
 
-/** One page, nothing in the air, nothing left on anything that flew. */
-export async function atRest(page: Page) {
-  await expect(page.locator("[data-layer]")).toHaveCount(1);
-  await expect(page.locator(":popover-open")).toHaveCount(0);
-  await expect
-    .poll(() =>
-      page
-        .locator("[data-cover], [data-camera], [data-body], [data-words]")
-        .evaluateAll((all) =>
-          all
-            .map((el) => (el as HTMLElement).style.cssText)
-            .filter((css) => css !== ""),
-        ),
-    )
-    .toEqual([]);
+/** Scrolls at once to where something stands so far down the screen. */
+export async function bring(page: Page, selector: string, down: number) {
+  await page.evaluate(
+    ([selector, down]) => {
+      const top = document.querySelector(selector)?.getBoundingClientRect().top;
+      scrollBy(0, (top ?? 0) - down);
+    },
+    [selector, down] as const,
+  );
+  await settled(page);
 }
 
 /** A finger, as pointer events: every engine takes them. Tells where `watch` was after each frame. */

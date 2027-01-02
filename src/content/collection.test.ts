@@ -107,6 +107,13 @@ describe("assemble", () => {
     expect(() => assemble(readme, reviews(), noLanguage)).toThrow(/凉雨/);
   });
 
+  it("throws for a Han artist with no language in the catalog", () => {
+    const half = { "COP feat. 洛天依 - 凉雨": { lang: "zh-Hans" } } as const;
+    expect(() =>
+      assemble(readme, reviews(), { ...catalog(), songs: half }),
+    ).toThrow(/artist/);
+  });
+
   // Han and kana outside the common blocks: half-width katakana, a katakana extension, a compatibility ideograph and an ideograph beyond the Basic Multilingual Plane.
   // All are written as escapes.
   // Normalization replaces a compatibility ideograph with its unified form, so a literal one might not stay one.
