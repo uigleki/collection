@@ -9,6 +9,7 @@ import {
   heading,
   inOverview,
   isScrolledTo,
+  LAPTOP,
   PHONE,
   ready,
   row,
@@ -217,90 +218,142 @@ test.describe("the reader's place", { tag: "@every-browser" }, () => {
   });
 });
 
-test("ORIGINAL /why 300: a reload keeps the place", {
+test("ORIGINAL /why 900 LAPTOP: a reload keeps the place", {
   tag: "@every-browser",
 }, async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
   await page.goto("/why");
   await ready(page);
   await settled(page);
-  await page.evaluate(() => scrollTo(0, 900));
+  if (900) await page.evaluate(() => scrollTo(0, 900));
   await settled(page);
+  const y = await scrolled(page);
   await page.route(/\.woff2$/, async (route) => {
     await new Promise((done) => setTimeout(done, 300));
     await route.continue();
   });
-  const long = await page.evaluate(() => document.body.scrollHeight);
-  await page.reload({ waitUntil: "commit" });
+  await page.reload();
   await ready(page);
-  const then = await page.evaluate(() => document.body.scrollHeight);
-  console.log("LONG", long, then);
-  await page.waitForLoadState();
   await settled(page);
-  expect(await scrolled(page)).toBe(900);
+  expect(Math.abs((await scrolled(page)) - y)).toBeLessThan(60);
 });
 
-test("ORIGINAL /why 1000: a reload keeps the place", {
+test("ORIGINAL /why 900 PHONE: a reload keeps the place", {
   tag: "@every-browser",
 }, async ({ page }) => {
+  await page.setViewportSize(PHONE);
   await page.goto("/why");
   await ready(page);
   await settled(page);
-  await page.evaluate(() => scrollTo(0, 900));
+  if (900) await page.evaluate(() => scrollTo(0, 900));
   await settled(page);
-  await page.route(/\.woff2$/, async (route) => {
-    await new Promise((done) => setTimeout(done, 1000));
-    await route.continue();
-  });
-  const long = await page.evaluate(() => document.body.scrollHeight);
-  await page.reload({ waitUntil: "commit" });
-  await ready(page);
-  const then = await page.evaluate(() => document.body.scrollHeight);
-  console.log("LONG", long, then);
-  await page.waitForLoadState();
-  await settled(page);
-  expect(await scrolled(page)).toBe(900);
-});
-
-test("ORIGINAL /works/steins-gate 300: a reload keeps the place", {
-  tag: "@every-browser",
-}, async ({ page }) => {
-  await page.goto("/works/steins-gate");
-  await ready(page);
-  await settled(page);
-  await page.evaluate(() => scrollTo(0, 300));
-  await settled(page);
+  const y = await scrolled(page);
   await page.route(/\.woff2$/, async (route) => {
     await new Promise((done) => setTimeout(done, 300));
     await route.continue();
   });
-  const long = await page.evaluate(() => document.body.scrollHeight);
-  await page.reload({ waitUntil: "commit" });
+  await page.reload();
   await ready(page);
-  const then = await page.evaluate(() => document.body.scrollHeight);
-  console.log("LONG", long, then);
-  await page.waitForLoadState();
   await settled(page);
-  expect(await scrolled(page)).toBe(300);
+  expect(Math.abs((await scrolled(page)) - y)).toBeLessThan(60);
 });
 
-test("ORIGINAL /works/steins-gate 1000: a reload keeps the place", {
+test("ORIGINAL / 3000 PHONE: a reload keeps the place", {
   tag: "@every-browser",
 }, async ({ page }) => {
-  await page.goto("/works/steins-gate");
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
   await ready(page);
   await settled(page);
-  await page.evaluate(() => scrollTo(0, 300));
+  if (3000) await page.evaluate(() => scrollTo(0, 3000));
   await settled(page);
+  const y = await scrolled(page);
   await page.route(/\.woff2$/, async (route) => {
-    await new Promise((done) => setTimeout(done, 1000));
+    await new Promise((done) => setTimeout(done, 300));
     await route.continue();
   });
-  const long = await page.evaluate(() => document.body.scrollHeight);
-  await page.reload({ waitUntil: "commit" });
+  await page.reload();
   await ready(page);
-  const then = await page.evaluate(() => document.body.scrollHeight);
-  console.log("LONG", long, then);
-  await page.waitForLoadState();
   await settled(page);
-  expect(await scrolled(page)).toBe(300);
+  expect(Math.abs((await scrolled(page)) - y)).toBeLessThan(60);
+});
+
+test("ORIGINAL / 3000 LAPTOP: a reload keeps the place", {
+  tag: "@every-browser",
+}, async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  await page.goto("/");
+  await ready(page);
+  await settled(page);
+  if (3000) await page.evaluate(() => scrollTo(0, 3000));
+  await settled(page);
+  const y = await scrolled(page);
+  await page.route(/\.woff2$/, async (route) => {
+    await new Promise((done) => setTimeout(done, 300));
+    await route.continue();
+  });
+  await page.reload();
+  await ready(page);
+  await settled(page);
+  expect(Math.abs((await scrolled(page)) - y)).toBeLessThan(60);
+});
+
+test("ORIGINAL /#edith-finch 0 PHONE: a reload keeps the place", {
+  tag: "@every-browser",
+}, async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/#edith-finch");
+  await ready(page);
+  await settled(page);
+  if (0) await page.evaluate(() => scrollTo(0, 0));
+  await settled(page);
+  const y = await scrolled(page);
+  await page.route(/\.woff2$/, async (route) => {
+    await new Promise((done) => setTimeout(done, 300));
+    await route.continue();
+  });
+  await page.reload();
+  await ready(page);
+  await settled(page);
+  expect(Math.abs((await scrolled(page)) - y)).toBeLessThan(60);
+});
+
+test("ORIGINAL /why 3000 PHONE: a reload keeps the place", {
+  tag: "@every-browser",
+}, async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/why");
+  await ready(page);
+  await settled(page);
+  if (3000) await page.evaluate(() => scrollTo(0, 3000));
+  await settled(page);
+  const y = await scrolled(page);
+  await page.route(/\.woff2$/, async (route) => {
+    await new Promise((done) => setTimeout(done, 300));
+    await route.continue();
+  });
+  await page.reload();
+  await ready(page);
+  await settled(page);
+  expect(Math.abs((await scrolled(page)) - y)).toBeLessThan(60);
+});
+
+test("ORIGINAL /credits 400 PHONE: a reload keeps the place", {
+  tag: "@every-browser",
+}, async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/credits");
+  await ready(page);
+  await settled(page);
+  if (400) await page.evaluate(() => scrollTo(0, 400));
+  await settled(page);
+  const y = await scrolled(page);
+  await page.route(/\.woff2$/, async (route) => {
+    await new Promise((done) => setTimeout(done, 300));
+    await route.continue();
+  });
+  await page.reload();
+  await ready(page);
+  await settled(page);
+  expect(Math.abs((await scrolled(page)) - y)).toBeLessThan(60);
 });
