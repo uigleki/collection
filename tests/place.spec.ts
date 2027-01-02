@@ -216,3 +216,91 @@ test.describe("the reader's place", { tag: "@every-browser" }, () => {
     });
   });
 });
+
+test("ORIGINAL /why 300: a reload keeps the place", {
+  tag: "@every-browser",
+}, async ({ page }) => {
+  await page.goto("/why");
+  await ready(page);
+  await settled(page);
+  await page.evaluate(() => scrollTo(0, 900));
+  await settled(page);
+  await page.route(/\.woff2$/, async (route) => {
+    await new Promise((done) => setTimeout(done, 300));
+    await route.continue();
+  });
+  const long = await page.evaluate(() => document.body.scrollHeight);
+  await page.reload({ waitUntil: "commit" });
+  await ready(page);
+  const then = await page.evaluate(() => document.body.scrollHeight);
+  console.log("LONG", long, then);
+  await page.waitForLoadState();
+  await settled(page);
+  expect(await scrolled(page)).toBe(900);
+});
+
+test("ORIGINAL /why 1000: a reload keeps the place", {
+  tag: "@every-browser",
+}, async ({ page }) => {
+  await page.goto("/why");
+  await ready(page);
+  await settled(page);
+  await page.evaluate(() => scrollTo(0, 900));
+  await settled(page);
+  await page.route(/\.woff2$/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1000));
+    await route.continue();
+  });
+  const long = await page.evaluate(() => document.body.scrollHeight);
+  await page.reload({ waitUntil: "commit" });
+  await ready(page);
+  const then = await page.evaluate(() => document.body.scrollHeight);
+  console.log("LONG", long, then);
+  await page.waitForLoadState();
+  await settled(page);
+  expect(await scrolled(page)).toBe(900);
+});
+
+test("ORIGINAL /works/steins-gate 300: a reload keeps the place", {
+  tag: "@every-browser",
+}, async ({ page }) => {
+  await page.goto("/works/steins-gate");
+  await ready(page);
+  await settled(page);
+  await page.evaluate(() => scrollTo(0, 300));
+  await settled(page);
+  await page.route(/\.woff2$/, async (route) => {
+    await new Promise((done) => setTimeout(done, 300));
+    await route.continue();
+  });
+  const long = await page.evaluate(() => document.body.scrollHeight);
+  await page.reload({ waitUntil: "commit" });
+  await ready(page);
+  const then = await page.evaluate(() => document.body.scrollHeight);
+  console.log("LONG", long, then);
+  await page.waitForLoadState();
+  await settled(page);
+  expect(await scrolled(page)).toBe(300);
+});
+
+test("ORIGINAL /works/steins-gate 1000: a reload keeps the place", {
+  tag: "@every-browser",
+}, async ({ page }) => {
+  await page.goto("/works/steins-gate");
+  await ready(page);
+  await settled(page);
+  await page.evaluate(() => scrollTo(0, 300));
+  await settled(page);
+  await page.route(/\.woff2$/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1000));
+    await route.continue();
+  });
+  const long = await page.evaluate(() => document.body.scrollHeight);
+  await page.reload({ waitUntil: "commit" });
+  await ready(page);
+  const then = await page.evaluate(() => document.body.scrollHeight);
+  console.log("LONG", long, then);
+  await page.waitForLoadState();
+  await settled(page);
+  expect(await scrolled(page)).toBe(300);
+});
