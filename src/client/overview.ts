@@ -38,6 +38,7 @@ export class Overview {
   restore(all = false) {
     for (const el of this.#away) {
       if (!all && onScreen(el.getBoundingClientRect())) continue;
+      el.style.visibility = "";
       this.#away.delete(el);
     }
   }
