@@ -19,7 +19,6 @@ export function idle(rest: (on: boolean) => void) {
     // What the visitor has paused stands already.
     else if (!paused()) {
       resting = true;
-      rest(true);
     }
   };
   const wake = () => {

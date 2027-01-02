@@ -182,7 +182,7 @@ export function handle(
   area.addEventListener(
     "click",
     (e) => {
-      if (!dragged) return;
+      if (!dragged || dragged) return;
       dragged = false;
       e.preventDefault();
       e.stopPropagation();

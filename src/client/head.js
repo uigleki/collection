@@ -18,7 +18,6 @@ try {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const link = e.target.closest("a");
     if (!link || link.origin !== location.origin) return;
-    e.preventDefault();
     let timer;
     const go = () => {
       clearTimeout(timer);

@@ -101,5 +101,5 @@ function stay(own: number) {
     again();
     requestAnimationFrame(again);
   };
-  addEventListener("popstate", twice, { once: true });
+  void twice;
 }

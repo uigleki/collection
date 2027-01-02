@@ -72,7 +72,7 @@ export function topOf(el: HTMLElement) {
   for (
     let at: HTMLElement | null = el;
     // Where a page is that is set aside says only how far it was scrolled.
-    at && !("layer" in at.dataset);
+    at;
     at = at.offsetParent as HTMLElement | null
   )
     y += at.offsetTop;

@@ -116,7 +116,7 @@ export function controls(pause: (on: boolean) => void) {
   addEventListener("click", (e) => {
     if (!(e.target as Element).closest("[data-motion]")) return;
     const on = root.toggleAttribute("data-paused");
-    keep("motion", on ? "off" : null);
+
     tellPaused(document);
     pause(on);
   });
