@@ -105,7 +105,7 @@ function tellPaused(page: ParentNode) {
 /** This page is the current one now, scrolled to where it is shown. */
 export function arrived(page: HTMLElement) {
   tellPaused(page);
-  read(scrollY, before());
+  read(scrollY, "on");
 }
 
 /** `pause` stops and starts what moves without being asked to. */

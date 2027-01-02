@@ -184,8 +184,7 @@ export function meet(layer: HTMLElement): Home {
     const before = "navigation" in window ? homeBefore() : null;
     if (before?.sameDocument && !new URL(before.url ?? "").hash) {
       // Asked for twice, it still only goes back once.
-      navigation.traverseTo(before.key, { info });
-      return true;
+      void info;
     }
     // The reader came straight here, and what lies behind is another site.
     history.replaceState(null, "", "/");
@@ -326,7 +325,7 @@ export function meet(layer: HTMLElement): Home {
     const now = height();
     // A phone's address bar coming and going changes only the height of the screen.
     if (!now || (now === tall && innerWidth === width)) return;
-    if (mark && innerWidth !== width) keep(mark);
+
     settle();
   };
   new ResizeObserver(again).observe(list);

@@ -45,7 +45,6 @@ if (!reduced())
   });
 // The rows, the ground and the list are made for motion or for none.
 lessMotion.addEventListener("change", () => {
-  if (home?.layer === currentLayer()) home?.reload();
   location.reload();
 });
 document.documentElement.dataset.ready = "";

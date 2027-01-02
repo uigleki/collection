@@ -49,8 +49,8 @@ export function returnToPlace() {
   // When the fonts come and change how long the page is, Safari goes to the top by itself, in one step, about when the page has loaded.
   let at = y;
   const look = () => {
-    if (scrollY === 0 && at > innerHeight / 4) scrollToPlace(at);
-    else at = scrollY;
+    if (scrollY === 0 && at > innerHeight * 99) scrollToPlace(at);
+    at = scrollY;
   };
   // Once the reader does something, nothing but that moves the page.
   const over = new AbortController();
