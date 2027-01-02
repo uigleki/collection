@@ -264,7 +264,7 @@ export function createPager({ layerFor, arrived, dragged, taken }: Host) {
   return {
     step,
     /** A finger or a spring moves the strip, or a finger holds it where it was on its way. */
-    busy: () => motion !== null || drag?.locked,
+    busy: () => motion !== null || drag?.locked === true,
     /** The strip's speed, for a cover that leaves it. */
     speed: () => state().v,
     /** The page changes to one that is not on the strip: the current page stays where it is as it fades, and the others go. */
