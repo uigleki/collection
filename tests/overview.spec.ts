@@ -21,39 +21,34 @@ const far = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /**
  * Presses a link of the overview, and tells where the thing itself is: before that, when it sets out, and after each frame.
- * `turn`: after so many frames the reader goes back.
  */
-const follow = (page: Page, id: string, turn = -1) =>
-  page.evaluate(
-    async ([id, turn]) => {
-      const link = document.querySelector<HTMLElement>(
-        `.overview a[href="#${id}"]:not([tabindex="-1"])`,
+const follow = (page: Page, id: string) =>
+  page.evaluate(async (id) => {
+    const link = document.querySelector<HTMLElement>(
+      `.overview a[href="#${id}"]:not([tabindex="-1"])`,
+    );
+    const row = document.getElementById(id);
+    const at = (el?: Element | null) => {
+      const { left: x = 0, top: y = 0 } = el?.getBoundingClientRect() ?? {};
+      return { x, y };
+    };
+    const from = at(link?.querySelector(".box, .title"));
+    link?.click();
+    const thing = () =>
+      at(
+        row?.querySelector("[data-mover], .flying .title") ??
+          row?.querySelector(".title"),
       );
-      const row = document.getElementById(id);
-      const at = (el?: Element | null) => {
-        const { left: x = 0, top: y = 0 } = el?.getBoundingClientRect() ?? {};
-        return { x, y };
-      };
-      const from = at(link?.querySelector(".box, .title"));
-      link?.click();
-      const thing = () =>
-        at(
-          row?.querySelector("[data-mover], .flying .title") ??
-            row?.querySelector(".title"),
-        );
-      // However late the browser is with its first frame.
-      for (const one of document.getAnimations()) one.currentTime = 0;
-      const start = thing();
-      const seen: Point[] = [];
-      for (let i = 0; i < 60; i++) {
-        if (i === turn) history.back();
-        await new Promise(requestAnimationFrame);
-        seen.push(thing());
-      }
-      return { from, start, seen };
-    },
-    [id, turn] as const,
-  );
+    // However late the browser is with its first frame.
+    for (const one of document.getAnimations()) one.currentTime = 0;
+    const start = thing();
+    const seen: Point[] = [];
+    for (let i = 0; i < 60; i++) {
+      await new Promise(requestAnimationFrame);
+      seen.push(thing());
+    }
+    return { from, start, seen };
+  }, id);
 
 /** Nothing is hidden any more that made room for what flew. */
 const everythingShows = (page: Page) =>
@@ -99,13 +94,41 @@ for (const [what, id] of [
 test("turned round halfway, a cover goes back from where it is", async ({
   page,
 }) => {
-  const { from, seen } = await follow(page, "edith-finch", 8);
-  const ways = seen.slice(1).map((now, i) => far(now, seen[i] ?? now));
-  // Back in the list, it is thousands of pixels further down.
-  const end = ways.findIndex((way) => way > 1000);
-  expect(Math.max(...ways.slice(0, end))).toBeLessThan(PHONE.height * 0.4);
-  expect(far(seen[end] ?? { x: 0, y: 0 }, from)).toBeLessThan(20);
+  const { from, before, after } = await page.evaluate(async () => {
+    const link = document.querySelector('.covers a[href="#edith-finch"]');
+    const cover = document.querySelector("#edith-finch [data-mover]");
+    const at = (el?: Element | null) => {
+      const { left: x = 0, top: y = 0 } = el?.getBoundingClientRect() ?? {};
+      return { x, y };
+    };
+    const arrived = () =>
+      new Promise((done) =>
+        navigation.addEventListener("navigatesuccess", done, { once: true }),
+      );
+    /** Everything is so far on its way, in ms, and waits there. */
+    const wait = (time: number) => {
+      for (const one of document.getAnimations()) {
+        one.pause();
+        one.currentTime = time;
+      }
+      return at(cover);
+    };
+    const from = at(link?.querySelector(".box"));
+    const there = arrived();
+    (link as HTMLElement).click();
+    await there;
+    const before = wait(120);
+    const back = arrived();
+    history.back();
+    await back;
+    const after = wait(0);
+    for (const one of document.getAnimations()) one.play();
+    return { from, before, after };
+  });
+  expect(far(before, from)).toBeGreaterThan(50);
+  expect(far(after, before)).toBeLessThan(2);
   await isScrolledTo(page, 0);
+  await settled(page);
   await everythingShows(page);
 });
 

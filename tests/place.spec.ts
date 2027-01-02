@@ -177,40 +177,33 @@ test.describe("the reader's place", { tag: "@every-browser" }, () => {
     });
   });
 
-  test.describe("when the fonts come late", () => {
+  test.describe("when the page is loaded again and the fonts come late", () => {
     test.beforeEach(async ({ page }) => {
       await page.goto("/why");
       await ready(page);
       await settled(page);
       await page.evaluate(() => scrollTo(0, 900));
       await settled(page);
-    });
-    /** The fonts of the next page wait until they are let go. */
-    async function hold(page: Page) {
       const { promise: released, resolve: release } =
         Promise.withResolvers<void>();
       await page.route(/\.woff2$/, async (route) => {
         await released;
         await route.continue();
       });
-      return release;
-    }
-
-    test("a reload keeps the place", async ({ page }) => {
-      const release = await hold(page);
       await page.reload({ waitUntil: "commit" });
       await ready(page);
-      release();
-      await settled(page);
+      // They change how long the page is, and it has been painted without them.
       await isScrolledTo(page, 900);
+      release();
+      await page.waitForLoadState();
+      await settled(page);
     });
 
-    test("the reader can go to the top after a reload", async ({ page }) => {
-      const release = await hold(page);
-      await page.reload({ waitUntil: "commit" });
-      await ready(page);
-      release();
-      await settled(page);
+    test("the place is kept", async ({ page }) => {
+      expect(await scrolled(page)).toBe(900);
+    });
+
+    test("the reader can go to the top", async ({ page }) => {
       // As a finger or the scroll bar does it, which the page is not told of.
       await page.evaluate(async () => {
         while (scrollY > 0) {

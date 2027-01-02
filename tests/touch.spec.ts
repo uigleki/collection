@@ -177,9 +177,14 @@ test("only a work's page makes the browser wait for the script before it scrolls
     const { listeners } = await devtools.send("DOMDebugger.getEventListeners", {
       objectId: result.objectId ?? "",
     });
-    return listeners
-      .filter(({ type, passive }) => /^(touch|wheel)/.test(type) && !passive)
-      .map(({ type }) => type);
+    return (
+      listeners
+        // Playwright listens to the other touches itself.
+        .filter(
+          ({ type, passive }) => /^(touchmove|wheel)$/.test(type) && !passive,
+        )
+        .map(({ type }) => type)
+    );
   };
   await atTheList(page);
   expect(await waits()).toEqual([]);
